@@ -1,0 +1,36 @@
+{
+  "name": "venta-vasos-ecommerce",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "prisma:migrate": "prisma migrate dev --name",
+    "prisma:generate": "prisma generate",
+    "prisma:studio": "prisma studio"
+  },
+  "dependencies": {
+    "next": "14.0.0",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "prisma": "5.7.0",
+    "@prisma/client": "5.7.0",
+    "bcrypt": "5.1.0",
+    "zod": "3.22.4",
+    "jsonwebtoken": "9.0.2",
+    "ioredis": "5.3.2"
+  },
+  "devDependencies": {
+    "typescript": "5.3.3",
+    "@types/node": "20.10.5",
+    "@types/react": "18.2.42",
+    "@types/react-dom": "18.2.17",
+    "@types/bcrypt": "5.0.2",
+    "@types/jsonwebtoken": "9.0.6",
+    "eslint": "8.55.0",
+    "eslint-config-next": "14.0.0",
+    "prettier": "3.1.0"
+  }
+}

@@ -17,10 +17,11 @@
 6. [SEO y Marketing](#6-seo-y-marketing)
 7. [Integraciones Chilenas](#7-integraciones-chilenas)
 8. [Funcionalidades Críticas de Negocio](#8-funcionalidades-críticas-de-negocio)
-9. [Infraestructura y DevOps](#9-infraestructura-y-devops)
-10. [Testing y Calidad de Código](#10-testing-y-calidad-de-código)
-11. [Monitoreo y Observabilidad](#11-monitoreo-y-observabilidad)
-12. [Runbooks Operacionales](#12-runbooks-operacionales)
+9. [Cache con Redis](#91-cache-con-redis-nuevamente-agregado-para-4000-usuarios)
+10. [Infraestructura y DevOps](#92-infraestructura-y-devops)
+11. [Testing y Calidad de Código](#10-testing-y-calidad-de-código)
+12. [Monitoreo y Observabilidad](#11-monitoreo-y-observabilidad)
+13. [Runbooks Operacionales](#12-runbooks-operacionales)
 
 ---
 
@@ -50,6 +51,11 @@ Stack moderno ("Modern Stack") priorizando seguridad de tipos, escalabilidad, pe
 
 - **MinIO**: Object Storage compatible con S3, self-hosted en Docker
 - **Formatos**: WebP/AVIF para optimización de imágenes
+
+### Cache y Colas
+
+- **Redis 7+**: In-memory data store para cache, rate limiting y operaciones críticas
+- **Implementación**: Self-hosted en Docker con persistencia (AOF)
 
 ### Infraestructura
 
@@ -1170,4 +1176,403 @@ export async function actualizarStock(datos: unknown) {
 export async function obtenerProductosBajoStock(umbral: number = 5) {
   return await prisma.producto.findMany({
     where: {
+      stock: {
+        lte: umbral
+      }
+    }
+  });
+}
+```
+
+---
+
+## 9.1 Cache con Redis (Nuevamente agregado para 4000 usuarios)
+
+### Justificación
+
+Para una población de ~4000 usuarios potenciales en Copiapó con picos de concurrencia (50-100 usuarios simultáneos), Redis mejora significativamente:
+
+1. **Tiempo de respuesta**: Queries de 50-100ms → 5-10ms (10x más rápido)
+2. **Reducción de carga BD**: Cache de productos, precios, filtros frecuentes
+3. **Rate limiting**: Protección contra fraude en checkout
+4. **Stock real-time**: Actualización instantánea sin consultar BD
+5. **Sesiones distribuidas**: Escalabilidad futura
+
+### Configuración Docker
+
+```yaml
+# docker-compose.yml (actualización)
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: vasos_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+    driver: local
+```
+
+### Cliente Redis (ioredis)
+
+```bash
+# Instalar dependencia
+npm install ioredis
+```
+
+```typescript
+// src/lib/redis.ts
+import Redis from 'ioredis';
+
+export const redis = new Redis({
+  host: process.env.REDIS_HOST || 'localhost',
+  port: parseInt(process.env.REDIS_PORT || '6379'),
+  password: process.env.REDIS_PASSWORD,
+  retryStrategy: (times) => {
+    const delay = Math.min(times * 50, 2000);
+    return delay;
+  },
+  maxRetriesPerRequest: null,
+  enableReadyCheck: false,
+  enableOfflineQueue: false
+});
+
+redis.on('error', (err) => {
+  console.error('Redis error:', err);
+});
+
+redis.on('connect', () => {
+  console.log('✓ Redis conectado');
+});
+```
+
+### Casos de Uso Principales
+
+#### 1. Cache de Productos Frecuentes (30 min TTL)
+
+```typescript
+// src/lib/cache/productos.ts
+import { redis } from '@/lib/redis';
+import { prisma } from '@/lib/prisma';
+
+const CACHE_PRODUCTOS_KEY = 'productos:activos';
+const CACHE_TTL = 30 * 60; // 30 minutos
+
+export async function obtenerProductosConCache() {
+  // Intentar desde cache primero
+  const cached = await redis.get(CACHE_PRODUCTOS_KEY);
+  if (cached) {
+    console.log('✓ Cache hit: productos');
+    return JSON.parse(cached);
+  }
+
+  // Si no está en cache, obtener de BD
+  const productos = await prisma.producto.findMany({
+    where: { activo: true },
+    orderBy: { nombre: 'asc' }
+  });
+
+  // Guardar en cache
+  await redis.setex(
+    CACHE_PRODUCTOS_KEY,
+    CACHE_TTL,
+    JSON.stringify(productos)
+  );
+
+  console.log('✓ Cache miss: productos guardadas');
+  return productos;
+}
+
+// Invalidar cache cuando se actualiza un producto
+export async function invalidarCacheProductos() {
+  await redis.del(CACHE_PRODUCTOS_KEY);
+}
+```
+
+En Server Component:
+
+```typescript
+// src/app/productos/page.tsx
+import { obtenerProductosConCache } from '@/lib/cache/productos';
+
+export default async function ProductosPage() {
+  const productos = await obtenerProductosConCache();
+  
+  return (
+    <div className={styles.grid}>
+      {productos.map(p => (
+        <ProductCard key={p.id} producto={p} />
+      ))}
+    </div>
+  );
+}
+```
+
+#### 2. Stock Real-time
+
+```typescript
+// src/lib/cache/stock.ts
+import { redis } from '@/lib/redis';
+import { prisma } from '@/lib/prisma';
+
+const STOCK_KEY_PREFIX = 'stock:';
+
+export async function obtenerStockEnCache(productoId: string) {
+  const cached = await redis.get(`${STOCK_KEY_PREFIX}${productoId}`);
+  
+  if (cached !== null) {
+    return parseInt(cached);
+  }
+
+  // Obtener de BD y cachear
+  const producto = await prisma.producto.findUnique({
+    where: { id: productoId },
+    select: { stock: true }
+  });
+
+  if (producto) {
+    await redis.setex(
+      `${STOCK_KEY_PREFIX}${productoId}`,
+      5 * 60, // 5 minutos
+      producto.stock.toString()
+    );
+  }
+
+  return producto?.stock ?? 0;
+}
+
+// Actualizar stock cuando se realiza una compra
+export async function actualizarStockEnCache(
+  productoId: string,
+  nuevaCantidad: number
+) {
+  await redis.setex(
+    `${STOCK_KEY_PREFIX}${productoId}`,
+    5 * 60,
+    nuevaCantidad.toString()
+  );
+}
+```
+
+Uso en crear pedido:
+
+```typescript
+// src/actions/pedido.ts
+'use server';
+
+import { actualizarStockEnCache } from '@/lib/cache/stock';
+
+export async function crearPedido(usuarioId: string, items: any[]) {
+  try {
+    const pedido = await prisma.$transaction(async (tx) => {
+      // ... validaciones y creación del pedido
+      
+      // Actualizar cache de stock
+      for (const item of items) {
+        const productoActualizado = await tx.producto.findUnique({
+          where: { id: item.productoId },
+          select: { stock: true }
+        });
+        
+        if (productoActualizado) {
+          await actualizarStockEnCache(
+            item.productoId,
+            productoActualizado.stock
+          );
+        }
+      }
+
+      return pedido;
+    });
+
+    return { exito: true, datos: pedido };
+  } catch (error) {
+    return { exito: false, error: error.message };
+  }
+}
+```
+
+#### 3. Rate Limiting (Anti-fraude en Checkout)
+
+```typescript
+// src/lib/rateLimit.ts
+import { redis } from '@/lib/redis';
+
+export async function verificarRateLimitCheckout(usuarioId: string) {
+  const key = `checkout:${usuarioId}`;
+  const intentos = await redis.incr(key);
+
+  if (intentos === 1) {
+    // Primera vez, establecer expiración
+    await redis.expire(key, 60); // 60 segundos
+  }
+
+  if (intentos > 3) {
+    // Máximo 3 intentos por minuto
+    return {
+      permitido: false,
+      error: 'Demasiados intentos. Espera 1 minuto.',
+      reintentos_disponibles: 0
+    };
+  }
+
+  return {
+    permitido: true,
+    reintentos_disponibles: 3 - intentos
+  };
+}
+```
+
+En Server Action de checkout:
+
+```typescript
+// src/actions/checkout.ts
+'use server';
+
+import { verificarRateLimitCheckout } from '@/lib/rateLimit';
+
+export async function procesarPago(usuarioId: string, pedidoId: string) {
+  const { permitido, error } = await verificarRateLimitCheckout(usuarioId);
+
+  if (!permitido) {
+    return { exito: false, error };
+  }
+
+  // ... procesar pago
+}
+```
+
+#### 4. Caché de Filtros Comunes
+
+```typescript
+// src/lib/cache/filtros.ts
+import { redis } from '@/lib/redis';
+import { prisma } from '@/lib/prisma';
+
+export async function obtenerProductosFiltradosConCache(
+  categoria?: string,
+  precioMin?: number,
+  precioMax?: number,
+  ordenar: 'precio' | 'nombre' | 'reciente' = 'reciente'
+) {
+  // Crear clave única para esta combinación
+  const cacheKey = `filtro:${categoria || 'todos'}:${precioMin || 0}-${precioMax || 99999}:${ordenar}`;
+
+  const cached = await redis.get(cacheKey);
+  if (cached) {
+    console.log('✓ Cache hit:', cacheKey);
+    return JSON.parse(cached);
+  }
+
+  // Query a BD
+  const productos = await prisma.producto.findMany({
+    where: {
+      activo: true,
+      ...(categoria && { categoria }),
+      ...(precioMin || precioMax) && {
+        precio: {
+          ...(precioMin && { gte: precioMin }),
+          ...(precioMax && { lte: precioMax })
+        }
+      }
+    },
+    orderBy: getOrderBy(ordenar)
+  });
+
+  // Guardar en cache
+  await redis.setex(cacheKey, 60 * 60, JSON.stringify(productos)); // 1 hora
+
+  return productos;
+}
+
+function getOrderBy(ordenar: string) {
+  switch (ordenar) {
+    case 'precio':
+      return { precio: 'asc' };
+    case 'nombre':
+      return { nombre: 'asc' };
+    case 'reciente':
+    default:
+      return { createdAt: 'desc' };
+  }
+}
+```
+
+### Invalidación de Cache
+
+Importante: Invalidar cuando cambien los datos:
+
+```typescript
+// src/actions/productos.ts
+'use server';
+
+import { invalidarCacheProductos } from '@/lib/cache/productos';
+import { redis } from '@/lib/redis';
+
+export async function actualizarProducto(
+  productoId: string,
+  datos: ProductoActualizacion
+) {
+  const producto = await prisma.producto.update({
+    where: { id: productoId },
+    data: datos
+  });
+
+  // Invalidar caches relacionados
+  await invalidarCacheProductos();
+  await redis.del(`stock:${productoId}`);
+  
+  // Limpiar todos los caches de filtros
+  const keys = await redis.keys('filtro:*');
+  if (keys.length > 0) {
+    await redis.del(...keys);
+  }
+
+  return { exito: true, datos: producto };
+}
+```
+
+### Monitoreo de Redis
+
+```bash
+# Ver conexión
+redis-cli -a ${REDIS_PASSWORD} ping
+# > PONG
+
+# Revisar uso de memoria
+redis-cli -a ${REDIS_PASSWORD} info memory
+
+# Ver todas las claves
+redis-cli -a ${REDIS_PASSWORD} keys '*'
+
+# Revisar TTL de una clave
+redis-cli -a ${REDIS_PASSWORD} ttl nombreClave
+```
+
+### Variables de Entorno
+
+```env
+# .env.local
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=tu_contrasena_fuerte_aqui
+```
+
+---
+
+## 9.2 Infraestructura y DevOps
+
+### Docker Compose (Actualizado)
+
+**Definición actualizada con Redis**, PostgreSQL, MinIO:
 ```

@@ -1,0 +1,28 @@
+/* Estilos de Mi Cuenta */
+.mi-cuenta-container {
+  padding: 2rem;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.mi-cuenta-container .title {
+  margin-bottom: 2rem;
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.mi-cuenta-container .card {
+  background-color: #fff;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.mi-cuenta-container .card p {
+  margin: 0.5rem 0;
+  font-size: 1rem;
+}
+
+.mi-cuenta-container .card strong {
+  color: #333;
+}

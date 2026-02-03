@@ -1,0 +1,183 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  nombre        String
+  passwordHash  String
+  telefono      String?
+  direccion     String?
+  ciudad        String?
+  region        String?
+  codigoPostal  String?
+  
+  esAdmin       Boolean   @default(false)
+  activo        Boolean   @default(true)
+  
+  pedidos       Pedido[]
+  resenas       Resena[]
+  favoritos     Favorito[]
+  referidor     Referido[] @relation("Referidor")
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@index([email])
+  @@index([esAdmin])
+}
+
+model Producto {
+  id            String    @id @default(cuid())
+  nombre        String
+  descripcion   String?
+  precio        Float
+  stock         Int       @default(0)
+  imagenUrl     String?
+  activo        Boolean   @default(true)
+  categoria     String?
+  
+  itemsPedido   ItemPedido[]
+  resenas       Resena[]
+  favoritos     Favorito[]
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@index([activo])
+  @@index([nombre])
+  @@index([categoria])
+}
+
+model Pedido {
+  id            String    @id @default(cuid())
+  usuarioId     String
+  usuario       Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  
+  estado        String    @default("pendiente") // pendiente, pagado, enviado, entregado, cancelado
+  total         Float
+  metodoPago    String?
+  
+  items         ItemPedido[]
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@index([usuarioId])
+  @@index([estado])
+  @@index([createdAt])
+}
+
+model ItemPedido {
+  id            String    @id @default(cuid())
+  pedidoId      String
+  pedido        Pedido    @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  
+  productoId    String
+  producto      Producto  @relation(fields: [productoId], references: [id])
+  
+  cantidad      Int
+  precioUnitario Float
+  
+  createdAt     DateTime  @default(now())
+  
+  @@index([pedidoId])
+  @@index([productoId])
+}
+
+model Resena {
+  id            String    @id @default(cuid())
+  productoId    String
+  producto      Producto  @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  
+  usuarioId     String
+  usuario       Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  
+  rating        Int       // 1-5
+  titulo        String?
+  contenido     String?
+  
+  estado        String    @default("pendiente") // pendiente, aprobada, rechazada
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@unique([productoId, usuarioId])
+  @@index([productoId])
+  @@index([rating])
+}
+
+model Coupon {
+  id            String    @id @default(cuid())
+  codigo        String    @unique
+  tipo          String    // "porcentaje" | "montoFijo"
+  valor         Float
+  
+  usoMaximo     Int?
+  usoActual     Int       @default(0)
+  
+  descuentoMinimo Float?
+  
+  activo        Boolean   @default(true)
+  
+  fechaInicio   DateTime
+  fechaVencimiento DateTime
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@index([codigo])
+  @@index([activo])
+}
+
+model Favorito {
+  id            String    @id @default(cuid())
+  usuarioId     String
+  usuario       Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  
+  productoId    String
+  producto      Producto  @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime  @default(now())
+  
+  @@unique([usuarioId, productoId])
+  @@index([usuarioId])
+}
+
+model Referido {
+  id                  String    @id @default(cuid())
+  usuarioId           String
+  usuario             Usuario   @relation("Referidor", fields: [usuarioId], references: [id], onDelete: Cascade)
+  
+  codigoReferencia    String    @unique
+  referidosCount      Int       @default(0)
+  descuentoAcumulado  Float     @default(0)
+  
+  createdAt           DateTime  @default(now())
+  
+  @@index([usuarioId])
+  @@index([codigoReferencia])
+}
+
+model ContactoFormulario {
+  id        String    @id @default(cuid())
+  nombre    String
+  email     String
+  mensaje   String
+  leido     Boolean   @default(false)
+  
+  createdAt DateTime  @default(now())
+  
+  @@index([leido])
+  @@index([createdAt])
+}
