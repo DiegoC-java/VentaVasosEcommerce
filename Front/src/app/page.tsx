@@ -1,5 +1,3 @@
-'use client';
-
 import { ShopReference } from '@/app/(shop)/ShopReference';
 
 export const revalidate = 3600; // Revalidar cada 1 hora

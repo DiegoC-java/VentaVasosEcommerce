@@ -1,0 +1,31 @@
+{
+  "name": "ecommerce-tests",
+  "version": "1.0.0",
+  "description": "Test suite para verificar páginas del e-commerce",
+  "scripts": {
+    "test:pages": "ts-node --project tsconfig.json test-pages.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:debug": "playwright test --debug",
+    "test:e2e:report": "playwright show-report",
+    "test:endpoints": "bash check-endpoints.sh",
+    "test:all": "npm run test:endpoints && npm run test:pages && npm run test:e2e",
+    "install:browsers": "playwright install"
+  },
+  "keywords": [
+    "testing",
+    "e2e",
+    "playwright",
+    "ecommerce"
+  ],
+  "dependencies": {
+    "node-fetch": "^2.7.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "@types/node": "^20.10.5",
+    "@types/node-fetch": "^2.6.7",
+    "typescript": "^5.3.3",
+    "ts-node": "^10.9.2"
+  }
+}

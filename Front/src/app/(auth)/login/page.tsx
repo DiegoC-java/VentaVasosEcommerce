@@ -1,7 +1,5 @@
 'use client';
 
-'use client';
-
 import { useState } from 'react';
 import { login } from '@/actions/auth';
 import Link from 'next/link';

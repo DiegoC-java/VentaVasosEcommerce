@@ -1,3 +1,4 @@
+import { AddToCartButton } from '@/components/shop/AddToCartButton';
 import Link from 'next/link';
 import { obtenerProductos } from '@/services/productService';
 
@@ -106,6 +107,13 @@ export async function ShopReference({ searchParams }: PageProps) {
                       ⭐ {(producto.resenas.reduce((sum: number, r: { rating: number }) => sum + r.rating, 0) / producto.resenas.length).toFixed(1)} ({producto.resenas.length})
                     </p>
                   )}
+                  <AddToCartButton
+                    id={producto.id}
+                    nombre={producto.nombre}
+                    precio={producto.precio}
+                    imagenUrl={producto.imagenUrl}
+                    stock={producto.stock}
+                  />
                   <Link
                     href={`/productos/${producto.id}`}
                     className="btn-detalles"
