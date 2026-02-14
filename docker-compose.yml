@@ -56,9 +56,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    volumes:
-      - ./Front:/app
-      - /app/node_modules
     restart: unless-stopped
 
 volumes:

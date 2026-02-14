@@ -1,24 +1,3 @@
-# Build stage
-FROM node:20-alpine AS builder
-
-WORKDIR /app
-
-# Copiar package files
-COPY package*.json ./
-
-# Instalar dependencias
-RUN npm install
-
-# Copiar código fuente
-COPY . .
-
-# Generar Prisma Client
-RUN npx prisma generate
-
-# Build de Next.js
-RUN npm run build
-
-# Runtime stage
 FROM node:20-alpine
 
 WORKDIR /app
@@ -29,27 +8,21 @@ RUN apk add --no-cache openssl dumb-init postgresql-client ca-certificates
 # Copiar package files
 COPY package*.json ./
 
-# Instalar dependencias completas para poder ejecutar prisma
+# Instalar todas las dependencias
 RUN npm install
 
-# Copiar prisma schema y archivos necesarios PRIMERO
-COPY prisma ./prisma
+# Copiar todo el código
+COPY . .
 
-# Generar Prisma Client en runtime
+# Generar Prisma Client
 RUN npx prisma generate
 
-# Copiar build desde stage anterior
-COPY --from=builder /app/.next ./.next
-
-# Copiar node_modules/@prisma (incluyendo client y engine)
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
+# Build de Next.js
+RUN npm run build
 
 # Copiar el script de entrypoint
 COPY entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
-
-# Crear carpeta public
-RUN mkdir -p ./public
 
 # Exponer puerto
 EXPOSE 3000

@@ -33,7 +33,7 @@ echo "✅ PostgreSQL está listo!"
 echo ""
 
 echo "Ejecutando migraciones de Prisma..."
-npx prisma db push --skip-generate || true
+npx prisma migrate deploy || npx prisma db push --skip-generate || true
 
 echo ""
 echo "✅ Setup completado!"
@@ -41,4 +41,11 @@ echo "Iniciando aplicación en puerto 3000..."
 echo "========================================"
 echo ""
 
+# Si .next no existe, compilar primero
+if [ ! -d ".next" ]; then
+  echo "Compilando Next.js en primer tiempo..."
+  npm run build
+fi
+
 exec npm start
+
