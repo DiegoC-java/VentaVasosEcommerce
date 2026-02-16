@@ -1,28 +1,28 @@
-/* Estilos de Mi Cuenta */
-.mi-cuenta-container {
-  padding: 2rem;
-  max-width: 800px;
-  margin: 0 auto;
-}
+@tailwind components;
 
-.mi-cuenta-container .title {
-  margin-bottom: 2rem;
-  font-size: 2rem;
-  font-weight: 600;
-}
+/* Mi Cuenta con Tailwind */
+@layer components {
+  .mi-cuenta-container {
+    @apply py-8 px-4 max-w-3xl mx-auto;
+  }
 
-.mi-cuenta-container .card {
-  background-color: #fff;
-  padding: 2rem;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
+  .mi-cuenta-container .title {
+    @apply mb-8 text-4xl font-bold text-gray-900;
+  }
 
-.mi-cuenta-container .card p {
-  margin: 0.5rem 0;
-  font-size: 1rem;
-}
+  .mi-cuenta-container .card {
+    @apply bg-white p-6 sm:p-8 rounded-lg shadow-md border border-gray-200 mb-6 last:mb-0;
+  }
 
-.mi-cuenta-container .card strong {
-  color: #333;
+  .mi-cuenta-container .card p {
+    @apply my-2 text-base text-gray-700;
+  }
+
+  .mi-cuenta-container .card strong {
+    @apply text-gray-900 font-semibold;
+  }
+
+  .mi-cuenta-container .card h2 {
+    @apply text-xl font-bold text-gray-900 mb-4 mt-6 first:mt-0;
+  }
 }

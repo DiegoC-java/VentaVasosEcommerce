@@ -4,7 +4,7 @@
 # Verificar que todo esté en su lugar
 # ============================================
 
-echo "📋 Verificando estructura del proyecto..."
+echo "📋 Verificando estrdockuctura del proyecto..."
 echo ""
 
 CHECK="✅"

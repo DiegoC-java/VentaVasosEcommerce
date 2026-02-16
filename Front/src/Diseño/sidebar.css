@@ -1,0 +1,117 @@
+@tailwind components;
+
+/* Sidebar de Filtros con Tailwind */
+@layer components {
+  .sidebar-container {
+    @apply w-full md:w-64 lg:w-72 flex-shrink-0;
+  }
+
+  .sidebar {
+    @apply bg-white rounded-lg shadow-md p-6 sticky top-24 max-h-[calc(100vh-150px)] overflow-y-auto;
+  }
+
+  .sidebar-title {
+    @apply text-xl font-bold text-gray-900 mb-6 pb-4 border-b-2 border-blue-500;
+  }
+
+  .filter-section {
+    @apply mb-8 last:mb-0;
+  }
+
+  .filter-title {
+    @apply text-lg font-semibold text-gray-800 mb-4;
+  }
+
+  .price-range-container {
+    @apply space-y-4;
+  }
+
+  .price-input-group {
+    @apply flex items-center gap-2;
+  }
+
+  .price-label {
+    @apply text-sm text-gray-600 font-medium w-20;
+  }
+
+  .price-input {
+    @apply flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition;
+  }
+
+  .price-currency {
+    @apply text-sm text-gray-500 font-medium;
+  }
+
+  .range-display {
+    @apply bg-blue-50 px-4 py-3 rounded-lg border border-blue-200;
+  }
+
+  .range-display p {
+    @apply text-sm text-gray-700 m-0;
+  }
+
+  .range-display .price-text {
+    @apply font-bold text-blue-600;
+  }
+
+  .filter-btn {
+    @apply w-full mt-6 px-4 py-3 bg-gradient-to-r from-blue-500 via-blue-600 to-purple-600 text-white rounded-lg font-bold cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0;
+  }
+
+  .clear-filters-btn {
+    @apply w-full mt-3 px-4 py-2 bg-gray-200 text-gray-800 rounded-lg font-semibold cursor-pointer transition-colors hover:bg-gray-300;
+  }
+
+  .category-list {
+    @apply space-y-1;
+  }
+
+  .category-item {
+    @apply flex items-center;
+  }
+
+  .category-checkbox {
+    @apply w-5 h-5 text-blue-500 rounded border-gray-300 cursor-pointer mr-3 focus:ring-2 focus:ring-blue-200;
+  }
+
+  .category-label {
+    @apply text-sm text-gray-700 cursor-pointer flex-1;
+  }
+
+  .category-checkbox:checked + .category-label {
+    @apply font-semibold text-blue-600;
+  }
+
+  /* Mediaqueries */
+  @media (max-width: 768px) {
+    .sidebar-container {
+      @apply w-full md:w-64;
+    }
+
+    .sidebar {
+      @apply sticky top-20 max-h-[calc(100vh-100px)];
+    }
+
+    .sidebar-title {
+      @apply text-lg mb-4 pb-2;
+    }
+
+    .filter-section {
+      @apply mb-6;
+    }
+
+    .filter-title {
+      @apply text-base mb-3;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .sidebar-container {
+      @apply w-full;
+    }
+
+    .sidebar {
+      @apply sticky top-16 max-h-[calc(100vh-80px)] rounded-none rounded-b-lg;
+    }
+  }
+}

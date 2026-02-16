@@ -1,78 +1,57 @@
-/* Estilos del Footer */
-.footer {
-  background: linear-gradient(135deg, #333 0%, #1a1a1a 100%);
-  color: #fff;
-  padding: 3rem 2rem 1rem;
-  margin-top: 3rem;
-  border-top: 1px solid #667eea;
-}
+@tailwind components;
 
-.footer-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 2rem;
-  margin-bottom: 2rem;
-}
-
-.footer-section h3 {
-  color: #667eea;
-  margin-bottom: 1rem;
-  font-size: 1.1rem;
-}
-
-.footer-section p,
-.footer-section a {
-  color: rgba(255, 255, 255, 0.8);
-  text-decoration: none;
-  font-size: 0.95rem;
-  margin: 0.5rem 0;
-  transition: color 0.3s;
-}
-
-.footer-section a:hover {
-  color: #667eea;
-}
-
-.footer-bottom {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  padding-top: 1.5rem;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 0.9rem;
-}
-
-.footer-social {
-  display: flex;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-.footer-social a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background-color: rgba(102, 126, 234, 0.1);
-  color: #667eea;
-  transition: all 0.3s;
-}
-
-.footer-social a:hover {
-  background-color: #667eea;
-  color: #fff;
-  transform: translateY(-2px);
-}
-
-@media (max-width: 768px) {
+/* Footer con Tailwind */
+@layer components {
   .footer {
-    padding: 2rem 1rem 1rem;
+    @apply bg-gradient-to-r from-gray-900 to-gray-800 text-white py-12 px-4 sm:px-6 lg:px-8 mt-12 border-t border-blue-500 border-opacity-30;
   }
 
   .footer-content {
-    grid-template-columns: 1fr;
+    max-width: 72rem;
+    margin-left: auto;
+    margin-right: auto;
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  @media (min-width: 640px) {
+    .footer-content {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .footer-content {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .footer-section h3 {
+    @apply text-blue-400 mb-4 text-lg font-semibold;
+  }
+
+  .footer-section p,
+  .footer-section a {
+    @apply text-gray-300 no-underline text-sm mb-2 transition duration-300 hover:text-blue-400;
+  }
+
+  .footer-bottom {
+    @apply border-t border-gray-700 pt-6 text-center text-gray-500 text-sm;
+  }
+
+  .footer-social {
+    @apply flex gap-4 mt-4;
+  }
+
+  .footer-social a {
+    @apply inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-500 bg-opacity-10 text-blue-400 transition duration-300 hover:bg-blue-500 hover:text-white hover:translate-y-[-2px];
+  }
+
+  @media (max-width: 768px) {
+    .footer {
+      @apply py-8 px-4;
+    }
   }
 }

@@ -7,6 +7,7 @@ import '@/Diseño/footer.css';
 import '@/Diseño/auth.css';
 import '@/Diseño/account.css';
 import '@/Diseño/shop.css';
+import '@/Diseño/sidebar.css';
 import '@/Diseño/product-detail.css';
 import '@/Diseño/cart.css';
 

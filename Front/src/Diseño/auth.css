@@ -1,99 +1,48 @@
-/* Estilos de Autenticación */
-.auth-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: calc(100vh - 200px);
-  padding: 1rem;
-}
+@tailwind components;
 
-.auth-card {
-  background-color: #fff;
-  padding: 2rem;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  width: 100%;
-  max-width: 400px;
-}
+/* Autenticación con Tailwind */
+@layer components {
+  .auth-container {
+    @apply flex justify-center items-center min-h-[calc(100vh-200px)] px-4 py-8;
+  }
 
-.auth-title {
-  text-align: center;
-  margin-bottom: 2rem;
-  color: #333;
-}
+  .auth-card {
+    @apply bg-white p-8 rounded-lg shadow-md w-full max-w-md border border-gray-200;
+  }
 
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
+  .auth-title {
+    @apply text-center mb-8 text-gray-900 text-2xl font-bold;
+  }
 
-.auth-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
+  .auth-form {
+    @apply flex flex-col gap-6;
+  }
 
-.auth-label {
-  font-weight: bold;
-  color: #333;
-}
+  .auth-group {
+    @apply flex flex-col gap-2;
+  }
 
-.auth-input {
-  padding: 0.75rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  font-size: 1rem;
-}
+  .auth-label {
+    @apply font-semibold text-gray-900 text-sm;
+  }
 
-.auth-input:focus {
-  outline: none;
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-}
+  .auth-input {
+    @apply px-3 py-2 border border-gray-300 rounded-lg text-base focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition;
+  }
 
-.auth-button {
-  padding: 0.75rem;
-  background-color: #667eea;
-  color: #fff;
-  border: none;
-  border-radius: 4px;
-  font-size: 1rem;
-  font-weight: bold;
-  cursor: pointer;
-  transition: background-color 0.3s;
-}
+  .auth-button {
+    @apply px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-base font-bold cursor-pointer transition duration-300 border-0 disabled:bg-gray-300 disabled:cursor-not-allowed;
+  }
 
-.auth-button:hover {
-  background-color: #5568d3;
-}
+  .auth-error {
+    @apply bg-red-100 text-red-800 px-3 py-2 rounded-lg mb-4 border border-red-300 text-sm;
+  }
 
-.auth-button:disabled {
-  background-color: #ccc;
-  cursor: not-allowed;
-}
+  .auth-redirect {
+    @apply text-center mt-6 text-gray-600 text-sm;
+  }
 
-.auth-error {
-  background-color: #f8d7da;
-  color: #721c24;
-  padding: 0.75rem;
-  border-radius: 4px;
-  margin-bottom: 1rem;
-  border: 1px solid #f5c6cb;
-}
-
-.auth-redirect {
-  text-align: center;
-  margin-top: 1.5rem;
-  color: #666;
-}
-
-.auth-link {
-  color: #667eea;
-  text-decoration: none;
-  font-weight: bold;
-}
-
-.auth-link:hover {
-  text-decoration: underline;
+  .auth-link {
+    @apply text-blue-500 no-underline font-bold hover:underline;
+  }
 }
