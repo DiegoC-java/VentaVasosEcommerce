@@ -1,0 +1,47 @@
+# Binaries
+*/cmd/server/main
+**/main
+
+# Go build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go coverage
+*.coverprofile
+coverage.out
+coverage.html
+
+# Air (hot reload)
+.air.toml
+tmp/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+
+# Vendor (si usas vendoring)
+vendor/
+
+# Test cache
+go.test.cache

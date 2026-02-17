@@ -1,0 +1,167 @@
+package handlers
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+
+	"github.com/gorilla/mux"
+	"github.com/tu-org/VentaVasosEcommerce/Servicios/catalog-service/internal/services"
+	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/models"
+	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/response"
+)
+
+type ProductHandler struct {
+	service *services.ProductService
+}
+
+func NewProductHandler(service *services.ProductService) *ProductHandler {
+	return &ProductHandler{
+		service: service,
+	}
+}
+
+// ListProducts handles GET /api/v1/products
+func (h *ProductHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	// Parse query parameters
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	if page < 1 {
+		page = 1
+	}
+
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	if limit < 1 || limit > 100 {
+		limit = 20
+	}
+
+	// Build filters
+	filters := make(map[string]interface{})
+	if material := r.URL.Query().Get("material"); material != "" {
+		filters["material"] = material
+	}
+	if minPrice := r.URL.Query().Get("min_price"); minPrice != "" {
+		if price, err := strconv.ParseFloat(minPrice, 64); err == nil {
+			filters["min_price"] = price
+		}
+	}
+	if maxPrice := r.URL.Query().Get("max_price"); maxPrice != "" {
+		if price, err := strconv.ParseFloat(maxPrice, 64); err == nil {
+			filters["max_price"] = price
+		}
+	}
+
+	// Get products
+	products, total, err := h.service.ListProducts(ctx, filters, page, limit)
+	if err != nil {
+		response.InternalError(w, "Failed to retrieve products")
+		return
+	}
+
+	response.WithPagination(w, products, page, limit, total)
+}
+
+// GetProduct handles GET /api/v1/products/{id}
+func (h *ProductHandler) GetProduct(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid product ID")
+		return
+	}
+
+	product, err := h.service.GetProduct(ctx, id)
+	if err != nil {
+		response.NotFound(w, "Product not found")
+		return
+	}
+
+	response.Success(w, product)
+}
+
+// CreateProduct handles POST /api/v1/products
+func (h *ProductHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	var product models.Product
+	if err := json.NewDecoder(r.Body).Decode(&product); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if err := h.service.CreateProduct(ctx, &product); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Created(w, product)
+}
+
+// UpdateProduct handles PUT /api/v1/products/{id}
+func (h *ProductHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
+	// TODO: Implement update logic
+	response.Success(w, map[string]string{"message": "Update not implemented yet"})
+}
+
+// UpdateStock handles PATCH /api/v1/products/{id}/stock
+func (h *ProductHandler) UpdateStock(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid product ID")
+		return
+	}
+
+	var req struct {
+		Quantity int `json:"quantity"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if err := h.service.UpdateStock(ctx, id, req.Quantity); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Stock updated successfully"})
+}
+
+// GetProductPrice handles GET /api/v1/products/{id}/price
+func (h *ProductHandler) GetProductPrice(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid product ID")
+		return
+	}
+
+	region := r.URL.Query().Get("region")
+	if region == "" {
+		region = "SANTIAGO"
+	}
+
+	price, multiplier, err := h.service.GetProductPrice(ctx, id, region)
+	if err != nil {
+		response.InternalError(w, "Failed to get price")
+		return
+	}
+
+	result := map[string]interface{}{
+		"product_id":         id,
+		"region":             region,
+		"price":              price,
+		"demand_multiplier":  multiplier,
+		"currency":           "CLP",
+	}
+
+	response.Success(w, result)
+}

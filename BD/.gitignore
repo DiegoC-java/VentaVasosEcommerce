@@ -1,0 +1,18 @@
+# Ignorar datos persistentes (no subir a Git)
+postgres/data/*
+postgres/pgadmin/*
+redis/data/*
+
+# Mantener carpetas vacías
+!postgres/data/.gitkeep
+!postgres/pgadmin/.gitkeep
+!redis/data/.gitkeep
+
+# Logs
+*.log
+postgres/log/*
+
+# Backups locales
+*.sql.gz
+*.dump
+backups/*

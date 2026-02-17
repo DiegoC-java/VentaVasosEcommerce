@@ -1,0 +1,140 @@
+package handlers
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/gorilla/mux"
+	"github.com/tu-org/VentaVasosEcommerce/Servicios/tracking-service/internal/services"
+	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/response"
+)
+
+type TrackingHandler struct {
+	service *services.TrackingService
+}
+
+func NewTrackingHandler(service *services.TrackingService) *TrackingHandler {
+	return &TrackingHandler{
+		service: service,
+	}
+}
+
+func (h *TrackingHandler) GetShipment(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid shipment ID")
+		return
+	}
+
+	shipment, err := h.service.GetShipment(ctx, id)
+	if err != nil {
+		response.NotFound(w, "Shipment not found")
+		return
+	}
+
+	response.Success(w, shipment)
+}
+
+func (h *TrackingHandler) UpdateLocation(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid shipment ID")
+		return
+	}
+
+	var req struct {
+		Latitude  float64 `json:"latitude"`
+		Longitude float64 `json:"longitude"`
+		Status    string  `json:"status"`
+		Notes     string  `json:"notes"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if err := h.service.UpdateLocation(ctx, id, req.Latitude, req.Longitude, req.Status, req.Notes); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]interface{}{
+		"message":    "Location updated",
+		"shipment_id": id,
+		"latitude":   req.Latitude,
+		"longitude":  req.Longitude,
+		"timestamp":  time.Now().Unix(),
+	})
+}
+
+func (h *TrackingHandler) GetETA(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid shipment ID")
+		return
+	}
+
+	eta, distance, err := h.service.GetETA(ctx, id)
+	if err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]interface{}{
+		"shipment_id":     id,
+		"eta":             eta,
+		"eta_unix":        eta.Unix(),
+		"distance_km":     distance,
+		"calculated_at":   time.Now(),
+	})
+}
+
+func (h *TrackingHandler) GetUpdates(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid shipment ID")
+		return
+	}
+
+	updates, err := h.service.GetUpdates(ctx, id)
+	if err != nil {
+		response.InternalError(w, "Failed to get updates")
+		return
+	}
+
+	response.Success(w, updates)
+}
+
+func (h *TrackingHandler) GetDriverCurrent(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	driverID, err := strconv.Atoi(vars["driver_id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid driver ID")
+		return
+	}
+
+	shipment, err := h.service.GetDriverCurrentShipment(ctx, driverID)
+	if err != nil {
+		response.NotFound(w, "No active shipment for driver")
+		return
+	}
+
+	response.Success(w, shipment)
+}
