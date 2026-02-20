@@ -1,11 +1,10 @@
 'use server';
 
-import { prisma } from '@/lib/prisma';
-import { hashPassword, comparePassword } from '@/lib/password';
-import { generarToken } from '@/lib/jwt';
 import { verificarRateLimit } from '@/lib/rateLimit';
 import { RegisterSchema, LoginSchema } from '@/lib/validations';
 import { cookies } from 'next/headers';
+
+const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
 
 export async function register(datos: unknown) {
   try {
@@ -20,40 +19,30 @@ export async function register(datos: unknown) {
       };
     }
 
-    // Verificar si el usuario ya existe
-    const usuarioExistente = await prisma.usuario.findUnique({
-      where: { email: validado.email },
+    // Llamar al API Gateway para registrar usuario
+    const response = await fetch(`${API_URL}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: validado.email,
+        password: validado.password,
+        firstName: validado.nombre.split(' ')[0] || validado.nombre,
+        lastName: validado.nombre.split(' ').slice(1).join(' ') || '',
+      }),
     });
 
-    if (usuarioExistente) {
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
       return {
         exito: false,
-        error: 'El email ya está registrado',
+        error: data.error?.message || 'Error en el registro',
       };
     }
 
-    // Hash de la contraseña
-    const passwordHash = await hashPassword(validado.password);
-
-    // Crear usuario
-    const usuario = await prisma.usuario.create({
-      data: {
-        email: validado.email,
-        nombre: validado.nombre,
-        passwordHash,
-      },
-    });
-
-    // Generar token JWT
-    const token = generarToken({
-      usuarioId: usuario.id,
-      email: usuario.email,
-      esAdmin: usuario.esAdmin,
-    });
-
     // Guardar token en cookie
     const cookieStore = await cookies();
-    cookieStore.set('auth_token', token, {
+    cookieStore.set('auth_token', data.data.token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -62,11 +51,7 @@ export async function register(datos: unknown) {
 
     return {
       exito: true,
-      usuario: {
-        id: usuario.id,
-        email: usuario.email,
-        nombre: usuario.nombre,
-      },
+      usuario: data.data.user,
     };
   } catch (error) {
     if (error instanceof Error) {
@@ -95,48 +80,28 @@ export async function login(datos: unknown) {
       };
     }
 
-    // Buscar usuario
-    const usuario = await prisma.usuario.findUnique({
-      where: { email: validado.email },
+    // Llamar al API Gateway para login
+    const response = await fetch(`${API_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: validado.email,
+        password: validado.password,
+      }),
     });
 
-    if (!usuario) {
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
       return {
         exito: false,
-        error: 'Email o contraseña inválidos',
+        error: data.error?.message || 'Email o contraseña inválidos',
       };
     }
-
-    // Verificar contraseña
-    const contraseñaValida = await comparePassword(
-      validado.password,
-      usuario.passwordHash
-    );
-
-    if (!contraseñaValida) {
-      return {
-        exito: false,
-        error: 'Email o contraseña inválidos',
-      };
-    }
-
-    if (!usuario.activo) {
-      return {
-        exito: false,
-        error: 'La cuenta ha sido desactivada',
-      };
-    }
-
-    // Generar token JWT
-    const token = generarToken({
-      usuarioId: usuario.id,
-      email: usuario.email,
-      esAdmin: usuario.esAdmin,
-    });
 
     // Guardar token en cookie
     const cookieStore = await cookies();
-    cookieStore.set('auth_token', token, {
+    cookieStore.set('auth_token', data.data.token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -145,12 +110,7 @@ export async function login(datos: unknown) {
 
     return {
       exito: true,
-      usuario: {
-        id: usuario.id,
-        email: usuario.email,
-        nombre: usuario.nombre,
-        esAdmin: usuario.esAdmin,
-      },
+      usuario: data.data.user,
     };
   } catch (error) {
     if (error instanceof Error) {

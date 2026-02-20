@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # ============================================
   # BASE DE DATOS - PostgreSQL
@@ -16,8 +14,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - ./BD/postgres/data:/var/lib/postgresql/data
-      - ./BD/postgres/init:/docker-entrypoint-initdb.d
+      - postgres_data:/var/lib/postgresql/data
       - ./BD/postgres/config/postgresql.conf:/etc/postgresql/postgresql.conf
     command: postgres -c config_file=/etc/postgresql/postgresql.conf
     healthcheck:
@@ -39,7 +36,7 @@ services:
     ports:
       - "6379:6379"
     volumes:
-      - ./BD/redis/data:/data
+      - redis_data:/data
       - ./BD/redis/config/redis.conf:/usr/local/etc/redis/redis.conf
     healthcheck:
       test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
@@ -54,8 +51,8 @@ services:
   # ============================================
   frontend:
     build:
-      context: ./Front
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: Front/Dockerfile
     container_name: vasos-frontend
     restart: unless-stopped
     ports:
@@ -305,7 +302,7 @@ services:
     ports:
       - "5050:80"
     volumes:
-      - ./BD/postgres/pgadmin:/var/lib/pgadmin
+      - pgadmin_data:/var/lib/pgadmin
     depends_on:
       - postgres
     networks:
@@ -337,3 +334,4 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  pgadmin_data:

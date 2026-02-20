@@ -1,4 +1,4 @@
-import { prisma } from '@/lib/prisma';
+const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
 
 export interface ProductFilters {
   categoria?: string;
@@ -27,43 +27,34 @@ export async function obtenerProductos(
   const skip = (pagina - 1) * ITEMS_PER_PAGE;
   const { categoria, precioMin, precioMax, ordenar } = filters;
 
-  // Construir where clause dinámicamente
-  const where: any = {
-    activo: true,
-  };
+  // Construir query params para el API
+  const params = new URLSearchParams({
+    page: pagina.toString(),
+    limit: ITEMS_PER_PAGE.toString(),
+  });
 
   if (categoria) {
-    where.categoria = categoria;
+    params.append('material', categoria);
+  }
+  if (precioMin) {
+    params.append('minPrice', precioMin.toString());
+  }
+  if (precioMax) {
+    params.append('maxPrice', precioMax.toString());
+  }
+  if (ordenar) {
+    params.append('sort', ordenar);
   }
 
-  if (precioMin || precioMax) {
-    where.precio = {};
-    if (precioMin) where.precio.gte = precioMin;
-    if (precioMax) where.precio.lte = precioMax;
+  // Llamar al catalog-service a través del API Gateway
+  const response = await fetch(`${API_URL}/catalog/products?${params.toString()}`);
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    throw new Error(data.error?.message || 'Error al obtener productos');
   }
 
-  // Construir orderBy dinámicamente
-  const orderBy: any = { createdAt: 'desc' };
-  if (ordenar === 'precio') {
-    orderBy.precio = 'asc';
-  } else if (ordenar === 'nombre') {
-    orderBy.nombre = 'asc';
-  }
-
-  const [productos, total] = await Promise.all([
-    prisma.producto.findMany({
-      where,
-      orderBy,
-      skip,
-      take: ITEMS_PER_PAGE,
-      include: {
-        resenas: {
-          where: { estado: 'aprobada' },
-        },
-      },
-    }),
-    prisma.producto.count({ where }),
-  ]);
+  const { products: productos, total } = data.data;
 
   return {
     productos,

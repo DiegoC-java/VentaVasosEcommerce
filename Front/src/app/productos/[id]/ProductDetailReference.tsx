@@ -1,6 +1,7 @@
-import { prisma } from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+
+const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
 
 interface ProductDetailProps {
   params: Promise<{ id: string }>;
@@ -12,56 +13,71 @@ interface ProductDetailProps {
  */
 export default async function ProductDetailReference({ params }: ProductDetailProps) {
   const { id } = await params;
+  const productId = parseInt(id, 10);
 
-  const producto = await prisma.producto.findUnique({
-    where: { id },
-    include: {
-      resenas: {
-        where: { estado: 'aprobada' },
-      },
-    },
-  });
-
-  if (!producto || !producto.activo) {
+  if (isNaN(productId)) {
     notFound();
   }
 
-  const promedioCalificacion = producto.resenas.length > 0
-    ? (producto.resenas.reduce((sum: number, r) => sum + r.rating, 0) / producto.resenas.length).toFixed(1)
-    : 'Sin reseñas';
+  // Llamar al catalog-service a través del API Gateway
+  const response = await fetch(`${API_URL}/catalog/products/${productId}`);
+  
+  if (!response.ok) {
+    notFound();
+  }
+
+  const data = await response.json();
+  
+  if (!data.success) {
+    notFound();
+  }
+
+  const producto = data.data;
+
+  if (!producto || producto.stock === 0) {
+    notFound();
+  }
 
   return (
     <div className="product-detail-container">
       <Link href="/" className="back-link">← Volver al catálogo</Link>
 
       <div className="product-detail-content">
-        {producto.imagenUrl && (
+        {producto.images && producto.images[0] && (
           <div className="product-image-section">
             <img
-              src={producto.imagenUrl}
-              alt={producto.nombre}
+              src={producto.images[0]}
+              alt={producto.name}
               className="product-detail-image"
             />
           </div>
         )}
 
         <div className="product-info-section">
-          <h1 className="product-detail-title">{producto.nombre}</h1>
+          <h1 className="product-detail-title">{producto.name}</h1>
 
           <div className="product-meta">
-            {producto.resenas.length > 0 && (
-              <p className="product-rating">
-                ⭐ {promedioCalificacion} ({producto.resenas.length} reseñas)
+            <p className="product-rating">
+              ⭐ {producto.rating.toString()} ({producto.reviews} reseñas)
+            </p>
+            <p className="product-category">
+              Material: <strong>{producto.material || 'Sin especificar'}</strong>
+            </p>
+            {producto.capacity && (
+              <p className="product-capacity">
+                Capacidad: <strong>{producto.capacity}ml</strong>
               </p>
             )}
-            <p className="product-category">
-              Categoría: <strong>{producto.categoria || 'Sin categoría'}</strong>
-            </p>
+            {producto.color && (
+              <p className="product-color">
+                Color: <strong>{producto.color}</strong>
+              </p>
+            )}
           </div>
 
           <div className="product-price-section">
             <span className="product-detail-price">
-              ${producto.precio.toLocaleString('es-CL')}
+              ${Number(producto.basePriceClp).toLocaleString('es-CL')}
             </span>
             <span className={`product-stock ${producto.stock > 0 ? 'in-stock' : 'out-of-stock'}`}>
               {producto.stock > 0 ? `${producto.stock} disponibles` : 'Agotado'}
@@ -69,7 +85,7 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
           </div>
 
           <p className="product-detail-description">
-            {producto.descripcion || 'Sin descripción disponible'}
+            {producto.description || 'Sin descripción disponible'}
           </p>
 
           <div className="product-actions">
@@ -83,23 +99,6 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
           </div>
         </div>
       </div>
-
-      {producto.resenas.length > 0 && (
-        <div className="reviews-section">
-          <h2>Reseñas de clientes</h2>
-          <div className="reviews-list">
-            {producto.resenas.map((resena) => (
-              <div key={resena.id} className="review-item">
-                <div className="review-header">
-                  <span className="review-rating">{'⭐'.repeat(resena.rating)}</span>
-                  <span className="review-author">{resena.titulo || 'Reseña'}</span>
-                </div>
-                <p className="review-comment">{resena.contenido || 'Sin comentario'}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

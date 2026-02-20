@@ -72,13 +72,15 @@ REQUIRED_FILES=(
     "start.sh"
     "DOC.md"
     "README.md"
+    "QUICKSTART.md"
     "BD/docker-compose.yml"
-    "BD/postgres/init/01-init-database.sql"
     "BD/postgres/config/postgresql.conf"
     "BD/redis/config/redis.conf"
     "Front/Dockerfile"
     "Front/package.json"
     "Front/prisma/schema.prisma"
+    "Front/prisma/seed.ts"
+    "Front/entrypoint.sh"
 )
 
 for file in "${REQUIRED_FILES[@]}"; do

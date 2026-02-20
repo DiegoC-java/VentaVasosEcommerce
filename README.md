@@ -54,72 +54,57 @@ Plataforma de e-commerce especializada en venta de vasos con capacidad de escala
 
 ## 🚀 Inicio Rápido
 
+> **¡Súper Simple!** Todo funciona con solo 2 comandos.
+
 ### Requisitos Previos
 - **Docker Desktop** (incluye Docker Compose)
-- **Node.js 20+** y npm (opcional, para desarrollo)
-- **Make** (opcional, para comandos rápidos)
+- Eso es todo! 🎉
 
-### Opción 1: Inicio Automático (Recomendado)
+### Iniciar Todo el Sistema
 
 ```bash
 # Clonar el repositorio
 git clone https://github.com/tu-usuario/VentaVasosEcommerce.git
 cd VentaVasosEcommerce
 
-# Ejecutar script de inicio
-./start.sh
+# Construir e iniciar todo
+docker compose build
+docker compose up -d
 ```
 
-El script:
-1. ✅ Verifica Docker
-2. 📝 Crea `.env` desde `.env.example`
-3. 🐳 Levanta todos los servicios
-4. ⏳ Espera a que estén listos
-5. 📊 Muestra URLs y credenciales
+**Eso es todo!** En 3-5 minutos tendrás:
+- ✅ PostgreSQL corriendo y configurado
+- ✅ Redis corriendo y configurado
+- ✅ Base de datos inicializada con datos de prueba
+- ✅ Frontend Next.js en http://localhost:3000
+- ✅ 5 Microservicios Go corriendo
 
-### Opción 2: Manual con Docker Compose
+### Usuarios de Prueba
 
-```bash
-# 1. Copiar variables de entorno
-cp .env.example .env
-
-# 2. Crear carpetas necesarias
-mkdir -p BD/postgres/data BD/postgres/pgadmin BD/redis/data BD/backups
-
-# 3. Iniciar servicios
-docker-compose up -d
-
-# 4. Ver estado
-docker-compose ps
-```
-
-### Opción 3: Con Make (más limpio)
-
-```bash
-# Ver todos los comandos disponibles
-make help
-
-# Instalar dependencias + iniciar servicios
-make install
-make start
-
-# Ver estado
-make status
-```
+- **Admin**: admin@vasos.cl / admin123
+- **Conductor**: driver@vasos.cl / admin123
+- **Cliente**: cliente@example.com / admin123
 
 ### ✅ Verificar que todo funciona
 
 Abre tu navegador:
 - 🌐 **Frontend**: http://localhost:3000
-- 🐘 **PostgreSQL**: `localhost:5432`
-- 🔴 **Redis**: `localhost:6379`
+- 🔌 **API Gateway**: http://localhost:8080/health
+- 🗄️ **Catalog Service**: http://localhost:8081/health
+- 🛒 **Order Service**: http://localhost:8082/health
+- 📍 **Tracking Service**: http://localhost:8083/health
+- 📧 **Notification Service**: http://localhost:8084/health
+
+### 📖 Guía Completa
+
+Para más detalles, comandos útiles y solución de problemas, ver [QUICKSTART.md](./QUICKSTART.md)
 
 Herramientas opcionales (requiere `--profile tools`):
 ```bash
-docker-compose --profile tools up -d
+docker compose --profile tools up -d
 ```
-- 📊 **PgAdmin**: http://localhost:5050
-- 🔍 **Redis Commander**: http://localhost:8081
+- 📊 **PgAdmin**: http://localhost:5050 (admin@vasos.cl / admin123)
+- 🔍 **Redis Commander**: http://localhost:8085
 
 ## 📁 Estructura del Proyecto
 

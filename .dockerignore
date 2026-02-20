@@ -1,0 +1,36 @@
+# Node
+**/node_modules
+**/.next
+**/npm-debug.log
+**/yarn-error.log
+
+# BD Data (no copiar datos de BD al build context)
+BD/postgres/data/*
+!BD/postgres/data/.gitkeep
+BD/postgres/pgadmin/*
+!BD/postgres/pgadmin/.gitkeep
+BD/redis/data/*
+!BD/redis/data/.gitkeep
+
+# Git
+.git
+.gitignore
+**/.gitignore
+
+# IDE
+.vscode
+.idea
+**/.DS_Store
+
+# Docs
+*.md
+!README.md
+
+# Test
+Test/
+
+# Logs
+**/*.log
+
+# Backups
+BD/backups/
