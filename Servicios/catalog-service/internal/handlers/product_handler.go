@@ -102,8 +102,28 @@ func (h *ProductHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 
 // UpdateProduct handles PUT /api/v1/products/{id}
 func (h *ProductHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
-	// TODO: Implement update logic
-	response.Success(w, map[string]string{"message": "Update not implemented yet"})
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid product ID")
+		return
+	}
+
+	var product models.Product
+	if err := json.NewDecoder(r.Body).Decode(&product); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	product.ID = id
+	if err := h.service.UpdateProduct(ctx, &product); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, product)
 }
 
 // UpdateStock handles PATCH /api/v1/products/{id}/stock

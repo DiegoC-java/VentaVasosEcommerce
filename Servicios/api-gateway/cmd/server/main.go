@@ -13,12 +13,19 @@ import (
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/api-gateway/internal/handlers"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/api-gateway/internal/middleware"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/api-gateway/internal/proxy"
+	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/database"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/logger"
 	redisClient "github.com/tu-org/VentaVasosEcommerce/Servicios/shared/redis"
 )
 
 func main() {
 	logger.Info("Starting api-gateway...")
+
+	// Initialize Database
+	if err := database.ConnectFromEnv(); err != nil {
+		logger.Fatal("Failed to connect to database:", err)
+	}
+	defer database.Close()
 
 	// Initialize Redis
 	if err := redisClient.ConnectFromEnv(); err != nil {
@@ -37,6 +44,7 @@ func main() {
 
 	// Initialize handlers
 	healthHandler := handlers.NewHealthHandler(redis)
+	authHandler := handlers.NewAuthHandler(database.GetPool())
 
 	// Setup router
 	router := mux.NewRouter()
@@ -50,6 +58,10 @@ func main() {
 	api.Use(rateLimiter.Limit)
 	api.Use(middleware.LoggingMiddleware)
 
+	// Authentication routes (public, no JWT required)
+	api.HandleFunc("/auth/login", authHandler.Login).Methods("POST")
+	api.HandleFunc("/auth/register", authHandler.Register).Methods("POST")
+
 	// Public routes (no auth)
 	api.HandleFunc("/products", serviceProxy.ProxyToCatalog).Methods("GET")
 	api.HandleFunc("/products/{id}", serviceProxy.ProxyToCatalog).Methods("GET")
@@ -58,6 +70,9 @@ func main() {
 	protected := api.PathPrefix("").Subrouter()
 	protected.Use(authMiddleware.Authenticate)
 
+	// User profile
+	protected.HandleFunc("/auth/me", authHandler.GetProfile).Methods("GET")
+
 	// Cart & Orders
 	protected.HandleFunc("/cart", serviceProxy.ProxyToOrder).Methods("GET", "POST", "DELETE")
 	protected.HandleFunc("/cart/items", serviceProxy.ProxyToOrder).Methods("POST")
@@ -65,17 +80,6 @@ func main() {
 	protected.HandleFunc("/orders", serviceProxy.ProxyToOrder).Methods("GET", "POST")
 	protected.HandleFunc("/orders/{id}", serviceProxy.ProxyToOrder).Methods("GET")
 	protected.HandleFunc("/orders/{id}/payment", serviceProxy.ProxyToOrder).Methods("POST")
-
-	// Tracking
-	protected.HandleFunc("/shipments/{id}", serviceProxy.ProxyToTracking).Methods("GET")
-	protected.HandleFunc("/shipments/{id}/eta", serviceProxy.ProxyToTracking).Methods("GET")
-	protected.HandleFunc("/shipments/{id}/updates", serviceProxy.ProxyToTracking).Methods("GET")
-
-	// Driver routes (role: DRIVER)
-	driverRoutes := protected.PathPrefix("").Subrouter()
-	driverRoutes.Use(middleware.RequireRole("DRIVER"))
-	driverRoutes.HandleFunc("/shipments/{id}/location", serviceProxy.ProxyToTracking).Methods("POST")
-	driverRoutes.HandleFunc("/driver/{driver_id}/current", serviceProxy.ProxyToTracking).Methods("GET")
 
 	// Admin routes (role: ADMIN)
 	adminRoutes := protected.PathPrefix("").Subrouter()

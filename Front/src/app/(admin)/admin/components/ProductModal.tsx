@@ -1,0 +1,363 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+
+// Importamos las funciones del servicio sin la interfaz
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+
+async function createProduct(product: any) {
+  const response = await fetch(`${API_URL}/products`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(product),
+  });
+  if (!response.ok) throw new Error('Error al crear producto');
+  return response.json();
+}
+
+async function updateProduct(id: number, product: any) {
+  const response = await fetch(`${API_URL}/products/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(product),
+  });
+  if (!response.ok) throw new Error('Error al actualizar producto');
+  return response.json();
+}
+
+interface ProductModalProps {
+  product: any | null;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+export default function ProductModal({ product, onClose, onSuccess }: ProductModalProps) {
+  const isEdit = !!product;
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    sku: '',
+    name: '',
+    description: '',
+    base_price_clp: '',
+    stock: '',
+    material: '',
+    capacity: '',
+    color: '',
+    weight: '',
+    height: '',
+    width: '',
+    length: '',
+    images: [] as string[],
+  });
+
+  useEffect(() => {
+    if (product) {
+      setFormData({
+        sku: product.sku || '',
+        name: product.name || '',
+        description: product.description || '',
+        base_price_clp: product.base_price_clp?.toString() || '',
+        stock: product.stock?.toString() || '',
+        material: product.material || '',
+        capacity: product.capacity?.toString() || '',
+        color: product.color || '',
+        weight: product.weight?.toString() || '',
+        height: product.height?.toString() || '',
+        width: product.width?.toString() || '',
+        length: product.length?.toString() || '',
+        images: product.images || [],
+      });
+    }
+  }, [product]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const payload: any = {
+        sku: formData.sku,
+        name: formData.name,
+        description: formData.description,
+        base_price_clp: parseFloat(formData.base_price_clp),
+        stock: parseInt(formData.stock),
+        material: formData.material || undefined,
+        capacity: formData.capacity ? parseInt(formData.capacity) : undefined,
+        color: formData.color || undefined,
+        weight: formData.weight ? parseFloat(formData.weight) : undefined,
+        height: formData.height ? parseFloat(formData.height) : undefined,
+        width: formData.width ? parseFloat(formData.width) : undefined,
+        length: formData.length ? parseFloat(formData.length) : undefined,
+        images: formData.images.length > 0 ? formData.images : [],
+      };
+
+      if (isEdit) {
+        await updateProduct(product.id, payload);
+      } else {
+        await createProduct(payload);
+      }
+
+      alert(isEdit ? 'Producto actualizado exitosamente' : 'Producto creado exitosamente');
+      onSuccess();
+    } catch (error: any) {
+      console.error('Error saving product:', error);
+      alert(error.message || 'Error al guardar el producto');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="admin-modal-overlay" onClick={onClose}>
+      <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="admin-modal-header">
+          <h2 className="admin-modal-title">
+            {isEdit ? 'Editar Producto' : 'Crear Nuevo Producto'}
+          </h2>
+          <button className="admin-modal-close" onClick={onClose}>
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className="admin-modal-body">
+            {/* Información Básica */}
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', color: '#1e293b' }}>
+                📋 Información Básica
+              </h3>
+
+              <div className="admin-form-row">
+                <div className="admin-form-group">
+                  <label className="admin-form-label">SKU *</label>
+                  <input
+                    type="text"
+                    name="sku"
+                    className="admin-form-input"
+                    value={formData.sku}
+                    onChange={handleChange}
+                    required
+                    placeholder="Ej: VASO-TERM-001"
+                  />
+                </div>
+
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Nombre *</label>
+                  <input
+                    type="text"
+                    name="name"
+                    className="admin-form-input"
+                    value={formData.name}
+                    onChange={handleChange}
+                    required
+                    placeholder="Ej: Vaso Térmico Premium"
+                  />
+                </div>
+              </div>
+
+              <div className="admin-form-group">
+                <label className="admin-form-label">Descripción</label>
+                <textarea
+                  name="description"
+                  className="admin-form-textarea"
+                  value={formData.description}
+                  onChange={handleChange}
+                  placeholder="Descripción detallada del producto..."
+                  rows={3}
+                />
+              </div>
+            </div>
+
+            {/* Precio y Stock */}
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', color: '#1e293b' }}>
+                💰 Precio y Stock
+              </h3>
+
+              <div className="admin-form-row">
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Precio (CLP) *</label>
+                  <input
+                    type="number"
+                    name="base_price_clp"
+                    className="admin-form-input"
+                    value={formData.base_price_clp}
+                    onChange={handleChange}
+                    required
+                    min="0"
+                    step="1"
+                    placeholder="15000"
+                  />
+                </div>
+
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Stock *</label>
+                  <input
+                    type="number"
+                    name="stock"
+                    className="admin-form-input"
+                    value={formData.stock}
+                    onChange={handleChange}
+                    required
+                    min="0"
+                    placeholder="50"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Características */}
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', color: '#1e293b' }}>
+                🎨 Características
+              </h3>
+
+              <div className="admin-form-row">
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Material</label>
+                  <select
+                    name="material"
+                    className="admin-form-select"
+                    value={formData.material}
+                    onChange={handleChange}
+                  >
+                    <option value="">Seleccionar...</option>
+                    <option value="ACERO_INOXIDABLE">Acero Inoxidable</option>
+                    <option value="PLASTICO">Plástico</option>
+                    <option value="VIDRIO">Vidrio</option>
+                    <option value="CERAMICA">Cerámica</option>
+                    <option value="ALUMINIO">Aluminio</option>
+                  </select>
+                </div>
+
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Capacidad (ml)</label>
+                  <input
+                    type="number"
+                    name="capacity"
+                    className="admin-form-input"
+                    value={formData.capacity}
+                    onChange={handleChange}
+                    min="0"
+                    placeholder="500"
+                  />
+                </div>
+
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Color</label>
+                  <input
+                    type="text"
+                    name="color"
+                    className="admin-form-input"
+                    value={formData.color}
+                    onChange={handleChange}
+                    placeholder="Azul, Rojo, Negro..."
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Dimensiones y Peso */}
+            <div style={{ marginBottom: '24px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', color: '#1e293b' }}>
+                📦 Dimensiones y Peso (para envíos)
+              </h3>
+
+              <div className="admin-form-row">
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Peso (g)</label>
+                  <input
+                    type="number"
+                    name="weight"
+                    className="admin-form-input"
+                    value={formData.weight}
+                    onChange={handleChange}
+                    min="0"
+                    step="0.01"
+                    placeholder="250"
+                  />
+                </div>
+
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Alto (cm)</label>
+                  <input
+                    type="number"
+                    name="height"
+                    className="admin-form-input"
+                    value={formData.height}
+                    onChange={handleChange}
+                    min="0"
+                    step="0.1"
+                    placeholder="15.5"
+                  />
+                </div>
+
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Ancho (cm)</label>
+                  <input
+                    type="number"
+                    name="width"
+                    className="admin-form-input"
+                    value={formData.width}
+                    onChange={handleChange}
+                    min="0"
+                    step="0.1"
+                    placeholder="8.0"
+                  />
+                </div>
+
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Largo (cm)</label>
+                  <input
+                    type="number"
+                    name="length"
+                    className="admin-form-input"
+                    value={formData.length}
+                    onChange={handleChange}
+                    min="0"
+                    step="0.1"
+                    placeholder="8.0"
+                  />
+                </div>
+              </div>
+
+              <div style={{ 
+                fontSize: '13px', 
+                color: '#64748b', 
+                marginTop: '8px',
+                padding: '12px',
+                backgroundColor: '#f8fafc',
+                borderRadius: '6px',
+              }}>
+                💡 <strong>Importante:</strong> Las dimensiones son necesarias para calcular el costo de envío automáticamente.
+              </div>
+            </div>
+          </div>
+
+          <div className="admin-modal-footer">
+            <button
+              type="button"
+              className="admin-btn admin-btn-secondary"
+              onClick={onClose}
+              disabled={loading}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="admin-btn admin-btn-primary"
+              disabled={loading}
+            >
+              {loading ? 'Guardando...' : isEdit ? 'Actualizar Producto' : 'Crear Producto'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 'use server';
 
-import { verificarRateLimit } from '@/lib/rateLimit';
+// import { verificarRateLimit } from '@/lib/rateLimit'; // DESHABILITADO TEMPORALMENTE
 import { RegisterSchema, LoginSchema } from '@/lib/validations';
 import { cookies } from 'next/headers';
 
@@ -11,13 +11,14 @@ export async function register(datos: unknown) {
     const validado = RegisterSchema.parse(datos);
 
     // Rate limiting: máx 5 intentos por hora
-    const permitido = await verificarRateLimit(`register:${validado.email}`, 5, 3600);
-    if (!permitido) {
-      return {
-        exito: false,
-        error: 'Demasiados intentos. Intenta en 1 hora.',
-      };
-    }
+    // TEMPORALMENTE DESHABILITADO - TODO: Arreglar Redis
+    // const permitido = await verificarRateLimit(`register:${validado.email}`, 5, 3600);
+    // if (!permitido) {
+    //   return {
+    //     exito: false,
+    //     error: 'Demasiados intentos. Intenta en 1 hora.',
+    //   };
+    // }
 
     // Llamar al API Gateway para registrar usuario
     const response = await fetch(`${API_URL}/auth/register`, {
@@ -72,13 +73,14 @@ export async function login(datos: unknown) {
     const validado = LoginSchema.parse(datos);
 
     // Rate limiting: máx 5 intentos por 15 minutos
-    const permitido = await verificarRateLimit(`login:${validado.email}`, 5, 900);
-    if (!permitido) {
-      return {
-        exito: false,
-        error: 'Demasiados intentos. Intenta en 15 minutos.',
-      };
-    }
+    // TEMPORALMENTE DESHABILITADO - TODO: Arreglar Redis
+    // const permitido = await verificarRateLimit(`login:${validado.email}`, 5, 900);
+    // if (!permitido) {
+    //   return {
+    //     exito: false,
+    //     error: 'Demasiados intentos. Intenta en 15 minutos.',
+    //   };
+    // }
 
     // Llamar al API Gateway para login
     const response = await fetch(`${API_URL}/auth/login`, {

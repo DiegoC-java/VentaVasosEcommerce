@@ -88,3 +88,17 @@ export async function updateProductStock(productId: number, quantity: number): P
 export async function createProduct(product: Partial<Product>): Promise<Product> {
   return apiClient.post<Product>('/products', product);
 }
+
+/**
+ * Actualiza un producto existente (solo admin)
+ */
+export async function updateProduct(productId: number, product: Partial<Product>): Promise<Product> {
+  return apiClient.put<Product>(`/products/${productId}`, product);
+}
+
+/**
+ * Elimina un producto (solo admin)
+ */
+export async function deleteProduct(productId: number): Promise<{ message: string }> {
+  return apiClient.delete<{ message: string }>(`/products/${productId}`);
+}

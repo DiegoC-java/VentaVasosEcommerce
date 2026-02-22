@@ -20,7 +20,7 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
   }
 
   // Llamar al catalog-service a través del API Gateway
-  const response = await fetch(`${API_URL}/catalog/products/${productId}`);
+  const response = await fetch(`${API_URL}/products/${productId}`);
   
   if (!response.ok) {
     notFound();

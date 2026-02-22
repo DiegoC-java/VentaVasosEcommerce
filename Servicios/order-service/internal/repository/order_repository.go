@@ -3,12 +3,20 @@ package repository
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/models"
+)
+
+const (
+	maxRetries = 3
+	retryDelay = 100 * time.Millisecond
 )
 
 type OrderRepository struct {
@@ -23,8 +31,45 @@ func NewOrderRepository(db *pgxpool.Pool, redis *redis.Client) *OrderRepository 
 	}
 }
 
-// CreateOrder inserts a new order with items
+// isDeadlockError checks if the error is a deadlock or serialization failure
+func isDeadlockError(err error) bool {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) {
+		// 40P01: deadlock_detected
+		// 40001: serialization_failure
+		return pgErr.Code == "40P01" || pgErr.Code == "40001"
+	}
+	return strings.Contains(err.Error(), "deadlock") || strings.Contains(err.Error(), "serialization")
+}
+
+// CreateOrder inserts a new order with items (with deadlock retry logic)
 func (r *OrderRepository) CreateOrder(ctx context.Context, order *models.Order, items []models.OrderItem) error {
+	var lastErr error
+	
+	for attempt := 0; attempt < maxRetries; attempt++ {
+		if attempt > 0 {
+			// Wait before retrying
+			time.Sleep(retryDelay * time.Duration(attempt))
+		}
+		
+		err := r.createOrderTransaction(ctx, order, items)
+		if err == nil {
+			return nil
+		}
+		
+		// Retry only on deadlock errors
+		if !isDeadlockError(err) {
+			return err
+		}
+		
+		lastErr = err
+	}
+	
+	return fmt.Errorf("failed after %d retries due to deadlock: %w", maxRetries, lastErr)
+}
+
+// createOrderTransaction performs the actual transaction
+func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *models.Order, items []models.OrderItem) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -58,14 +103,25 @@ func (r *OrderRepository) CreateOrder(ctx context.Context, order *models.Order, 
 			return err
 		}
 
-		// Decrement stock
-		stockQuery := `UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock >= $1`
-		result, err := tx.Exec(ctx, stockQuery, item.Quantity, item.ProductID)
+		// Lock product row and check stock (SELECT FOR UPDATE)
+		var currentStock int
+		lockQuery := `SELECT stock FROM products WHERE id = $1 FOR UPDATE`
+		err = tx.QueryRow(ctx, lockQuery, item.ProductID).Scan(&currentStock)
 		if err != nil {
-			return err
+			return fmt.Errorf("failed to lock product %d: %w", item.ProductID, err)
 		}
-		if result.RowsAffected() == 0 {
-			return fmt.Errorf("insufficient stock for product %d", item.ProductID)
+
+		// Verify sufficient stock
+		if currentStock < item.Quantity {
+			return fmt.Errorf("insufficient stock for product %d (available: %d, requested: %d)",
+				item.ProductID, currentStock, item.Quantity)
+		}
+
+		// Decrement stock
+		stockQuery := `UPDATE products SET stock = stock - $1, updated_at = NOW() WHERE id = $2`
+		_, err = tx.Exec(ctx, stockQuery, item.Quantity, item.ProductID)
+		if err != nil {
+			return fmt.Errorf("failed to update stock for product %d: %w", item.ProductID, err)
 		}
 	}
 

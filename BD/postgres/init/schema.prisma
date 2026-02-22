@@ -57,6 +57,10 @@ model Product {
   images       String[]       @db.Text
   rating       Decimal        @default(0) @db.Decimal(3, 2)
   reviews      Int            @default(0)
+  weight       Decimal?       @db.Decimal(8, 2)
+  height       Decimal?       @db.Decimal(8, 2)
+  width        Decimal?       @db.Decimal(8, 2)
+  length       Decimal?       @db.Decimal(8, 2)
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
 

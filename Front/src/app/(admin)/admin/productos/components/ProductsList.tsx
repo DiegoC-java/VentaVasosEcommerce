@@ -1,0 +1,210 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { getProducts } from '@/services/catalogService';
+
+interface Product {
+  id: number;
+  sku: string;
+  name: string;
+  base_price_clp: number;
+  stock: number;
+  material?: string;
+  capacity?: number;
+  color?: string;
+  weight?: number;
+  height?: number;
+  width?: number;
+  length?: number;
+}
+
+interface ProductsListProps {
+  onEdit: (product: Product) => void;
+  refreshTrigger: number;
+}
+
+export default function ProductsList({ onEdit, refreshTrigger }: ProductsListProps) {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterMaterial, setFilterMaterial] = useState('');
+
+  useEffect(() => {
+    fetchProducts();
+  }, [refreshTrigger]);
+
+  const fetchProducts = async () => {
+    try {
+      setLoading(true);
+      const response = await getProducts();
+      const productsData = (response as any).products || response;
+      setProducts(productsData as Product[]);
+    } catch (error) {
+      console.error('Error fetching products:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    if (!confirm('¿Estás seguro de que deseas eliminar este producto?')) {
+      return;
+    }
+
+    try {
+      // TODO: Implementar deleteProduct en catalogService
+      console.log('Delete product:', id);
+      alert('Función de eliminar por implementar');
+      // await deleteProduct(id);
+      // fetchProducts();
+    } catch (error) {
+      console.error('Error deleting product:', error);
+      alert('Error al eliminar el producto');
+    }
+  };
+
+  const filteredProducts = products.filter((product) => {
+    const matchesSearch =
+      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.sku.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesMaterial = !filterMaterial || product.material === filterMaterial;
+    return matchesSearch && matchesMaterial;
+  });
+
+  const materials = Array.from(new Set(products.map((p) => p.material).filter(Boolean)));
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('es-CL', {
+      style: 'currency',
+      currency: 'CLP',
+    }).format(amount);
+  };
+
+  const getStockBadge = (stock: number) => {
+    if (stock === 0) return <span className="admin-badge danger">Sin Stock</span>;
+    if (stock < 10) return <span className="admin-badge warning">Stock Bajo</span>;
+    return <span className="admin-badge success">En Stock</span>;
+  };
+
+  return (
+    <div className="admin-table-container">
+      <div className="admin-table-header">
+        <h2 className="admin-table-title">Productos ({filteredProducts.length})</h2>
+        <div className="admin-table-search">
+          <input
+            type="text"
+            placeholder="Buscar por nombre o SKU..."
+            className="admin-search-input"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <select
+            className="admin-form-select"
+            style={{ width: '180px' }}
+            value={filterMaterial}
+            onChange={(e) => setFilterMaterial(e.target.value)}
+          >
+            <option value="">Todos los materiales</option>
+            {materials.map((material) => (
+              <option key={material} value={material}>
+                {material}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="admin-loading">Cargando productos...</div>
+      ) : filteredProducts.length === 0 ? (
+        <div className="admin-empty">
+          <div className="admin-empty-icon">📦</div>
+          <div className="admin-empty-text">
+            {searchTerm || filterMaterial
+              ? 'No se encontraron productos con los filtros aplicados'
+              : 'No hay productos registrados'}
+          </div>
+        </div>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Nombre</th>
+                <th>Material</th>
+                <th>Capacidad</th>
+                <th>Precio</th>
+                <th>Stock</th>
+                <th>Dimensiones</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredProducts.map((product) => (
+                <tr key={product.id}>
+                  <td>
+                    <strong>{product.sku}</strong>
+                  </td>
+                  <td>
+                    <div style={{ maxWidth: '200px' }}>
+                      <div style={{ fontWeight: 600 }}>{product.name}</div>
+                      {product.color && (
+                        <div style={{ fontSize: '12px', color: '#64748b' }}>
+                          Color: {product.color}
+                        </div>
+                      )}
+                    </div>
+                  </td>
+                  <td>{product.material || '-'}</td>
+                  <td>{product.capacity ? `${product.capacity} ml` : '-'}</td>
+                  <td>
+                    <strong>{formatCurrency(product.base_price_clp)}</strong>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {getStockBadge(product.stock)}
+                      <span style={{ fontSize: '12px', color: '#64748b' }}>
+                        {product.stock} unidades
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    {product.weight || product.height ? (
+                      <div style={{ fontSize: '12px', color: '#64748b' }}>
+                        {product.weight && <div>Peso: {product.weight}g</div>}
+                        {product.height && product.width && product.length && (
+                          <div>
+                            {product.height}×{product.width}×{product.length} cm
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <span style={{ color: '#94a3b8' }}>Sin datos</span>
+                    )}
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        onClick={() => onEdit(product)}
+                        className="admin-btn admin-btn-secondary admin-btn-sm"
+                      >
+                        ✏️ Editar
+                      </button>
+                      <button
+                        onClick={() => handleDelete(product.id)}
+                        className="admin-btn admin-btn-danger admin-btn-sm"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

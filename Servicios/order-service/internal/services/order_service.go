@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -55,26 +56,58 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddr
 
 	// Create order
 	order := &models.Order{
-		UserID:       userID,
-		TotalAmount:  total,
-		Status:       "PENDING",
+		UserID:        userID,
+		TotalAmount:   total,
+		Status:        "PENDING",
 		PaymentStatus: "PENDING",
-		Region:       "Metropolitana",  // Default region
+		Region:        "Metropolitana", // Default region
 	}
 
-	if err := s.repo.CreateOrder(ctx, order, orderItems); err != nil {
+	// Retry logic for deadlocks
+	maxRetries := 3
+	for attempt := 1; attempt <= maxRetries; attempt++ {
+		err := s.repo.CreateOrder(ctx, order, orderItems)
+		if err == nil {
+			// Success!
+			logger.WithFields(logrus.Fields{
+				"order_id":     order.ID,
+				"order_number": order.OrderNumber,
+				"user_id":      userID,
+				"total":        total,
+			}).Info("Order created successfully")
+			return order, nil
+		}
+
+		// Check if it's a deadlock error
+		if isDeadlockError(err) && attempt < maxRetries {
+			logger.WithFields(logrus.Fields{
+				"attempt": attempt,
+				"error":   err.Error(),
+			}).Warn("Deadlock detected, retrying...")
+
+			// Exponential backoff: 10ms, 20ms, 40ms
+			time.Sleep(time.Duration(10*attempt) * time.Millisecond)
+			continue
+		}
+
+		// Not a deadlock or max retries reached
 		logger.Error("Failed to create order:", err)
 		return nil, err
 	}
 
-	logger.WithFields(logrus.Fields{
-		"order_id":     order.ID,
-		"order_number": order.OrderNumber,
-		"user_id":      userID,
-		"total":        total,
-	}).Info("Order created successfully")
+	return nil, fmt.Errorf("failed to create order after %d attempts", maxRetries)
+}
 
-	return order, nil
+// isDeadlockError checks if the error is a PostgreSQL deadlock
+func isDeadlockError(err error) bool {
+	if err == nil {
+		return false
+	}
+	errMsg := err.Error()
+	// PostgreSQL deadlock error codes: 40P01 (deadlock_detected) or 40001 (serialization_failure)
+	return strings.Contains(errMsg, "40P01") ||
+		strings.Contains(errMsg, "40001") ||
+		strings.Contains(errMsg, "deadlock")
 }
 
 func (s *OrderService) GetOrder(ctx context.Context, id int) (*models.Order, []models.OrderItem, error) {

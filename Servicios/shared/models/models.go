@@ -6,20 +6,20 @@ import (
 
 // User represents a user in the system
 type User struct {
-	ID                    int       `json:"id"`
-	Email                 string    `json:"email"`
-	PasswordHash          string    `json:"-"`
-	Role                  string    `json:"role"`
-	FirstName             string    `json:"first_name"`
-	LastName              string    `json:"last_name"`
-	Phone                 *string   `json:"phone,omitempty"`
-	Address               *string   `json:"address,omitempty"`
-	City                  string    `json:"city"`
-	Region                string    `json:"region"`
-	CreatedAt             time.Time `json:"created_at"`
-	UpdatedAt             time.Time `json:"updated_at"`
-	LastPing              *time.Time `json:"last_ping,omitempty"`
-	ActiveShipmentsCount  int       `json:"active_shipments_count,omitempty"`
+	ID                   int        `json:"id"`
+	Email                string     `json:"email"`
+	PasswordHash         string     `json:"-"`
+	Role                 string     `json:"role"`
+	FirstName            string     `json:"first_name"`
+	LastName             string     `json:"last_name"`
+	Phone                *string    `json:"phone,omitempty"`
+	Address              *string    `json:"address,omitempty"`
+	City                 string     `json:"city"`
+	Region               string     `json:"region"`
+	CreatedAt            time.Time  `json:"created_at"`
+	UpdatedAt            time.Time  `json:"updated_at"`
+	LastPing             *time.Time `json:"last_ping,omitempty"`
+	ActiveShipmentsCount int        `json:"active_shipments_count,omitempty"`
 }
 
 // Product represents a product in the catalog
@@ -36,25 +36,29 @@ type Product struct {
 	Images       []string  `json:"images"`
 	Rating       float64   `json:"rating"`
 	Reviews      int       `json:"reviews"`
+	Weight       *float64  `json:"weight,omitempty"`
+	Height       *float64  `json:"height,omitempty"`
+	Width        *float64  `json:"width,omitempty"`
+	Length       *float64  `json:"length,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 // Order represents an order
 type Order struct {
-	ID                int       `json:"id"`
-	UserID            int       `json:"user_id"`
-	OrderNumber       string    `json:"order_number"`
-	Status            string    `json:"status"`
-	CurrencyCode      string    `json:"currency_code"`
-	TotalAmount       float64   `json:"total_amount"`
-	ShippingCost      float64   `json:"shipping_cost"`
-	TaxAmount         float64   `json:"tax_amount"`
-	PaymentID         *string   `json:"payment_id,omitempty"`
-	PaymentStatus     string    `json:"payment_status"`
-	Region            string    `json:"region"`
-	CreatedAt         time.Time `json:"created_at"`
-	UpdatedAt         time.Time `json:"updated_at"`
+	ID                int        `json:"id"`
+	UserID            int        `json:"user_id"`
+	OrderNumber       string     `json:"order_number"`
+	Status            string     `json:"status"`
+	CurrencyCode      string     `json:"currency_code"`
+	TotalAmount       float64    `json:"total_amount"`
+	ShippingCost      float64    `json:"shipping_cost"`
+	TaxAmount         float64    `json:"tax_amount"`
+	PaymentID         *string    `json:"payment_id,omitempty"`
+	PaymentStatus     string     `json:"payment_status"`
+	Region            string     `json:"region"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
 	EstimatedDelivery *time.Time `json:"estimated_delivery,omitempty"`
 	LockedAt          *time.Time `json:"locked_at,omitempty"`
 }

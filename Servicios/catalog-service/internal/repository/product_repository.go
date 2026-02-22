@@ -40,7 +40,8 @@ func (r *ProductRepository) GetByID(ctx context.Context, id int) (*models.Produc
 	// Query from database
 	query := `
 		SELECT id, sku, name, description, base_price_clp, stock, material, 
-		       capacity, color, images, rating, reviews, created_at, updated_at
+		       capacity, color, images, rating, reviews, weight, height, width, length,
+		       created_at, updated_at
 		FROM products
 		WHERE id = $1
 	`
@@ -59,6 +60,10 @@ func (r *ProductRepository) GetByID(ctx context.Context, id int) (*models.Produc
 		&product.Images,
 		&product.Rating,
 		&product.Reviews,
+		&product.Weight,
+		&product.Height,
+		&product.Width,
+		&product.Length,
 		&product.CreatedAt,
 		&product.UpdatedAt,
 	)
@@ -84,7 +89,8 @@ func (r *ProductRepository) List(ctx context.Context, filters map[string]interfa
 	// Build query dynamically based on filters
 	query := `
 		SELECT id, sku, name, description, base_price_clp, stock, material,
-		       capacity, color, images, rating, reviews, created_at, updated_at
+		       capacity, color, images, rating, reviews, weight, height, width, length,
+		       created_at, updated_at
 		FROM products
 		WHERE 1=1
 	`
@@ -152,6 +158,10 @@ func (r *ProductRepository) List(ctx context.Context, filters map[string]interfa
 			&product.Images,
 			&product.Rating,
 			&product.Reviews,
+			&product.Weight,
+			&product.Height,
+			&product.Width,
+			&product.Length,
 			&product.CreatedAt,
 			&product.UpdatedAt,
 		)
@@ -167,8 +177,8 @@ func (r *ProductRepository) List(ctx context.Context, filters map[string]interfa
 // Create creates a new product
 func (r *ProductRepository) Create(ctx context.Context, product *models.Product) error {
 	query := `
-		INSERT INTO products (sku, name, description, base_price_clp, stock, material, capacity, color, images)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+		INSERT INTO products (sku, name, description, base_price_clp, stock, material, capacity, color, images, weight, height, width, length)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 		RETURNING id, created_at, updated_at
 	`
 
@@ -184,9 +194,57 @@ func (r *ProductRepository) Create(ctx context.Context, product *models.Product)
 		product.Capacity,
 		product.Color,
 		product.Images,
+		product.Weight,
+		product.Height,
+		product.Width,
+		product.Length,
 	).Scan(&product.ID, &product.CreatedAt, &product.UpdatedAt)
 
 	return err
+}
+
+// Update updates an existing product
+func (r *ProductRepository) Update(ctx context.Context, product *models.Product) error {
+	query := `
+		UPDATE products
+		SET sku = $1, name = $2, description = $3, base_price_clp = $4, 
+		    stock = $5, material = $6, capacity = $7, color = $8, images = $9,
+		    weight = $10, height = $11, width = $12, length = $13, updated_at = NOW()
+		WHERE id = $14
+	`
+
+	result, err := r.db.Exec(
+		ctx,
+		query,
+		product.SKU,
+		product.Name,
+		product.Description,
+		product.BasePriceCLP,
+		product.Stock,
+		product.Material,
+		product.Capacity,
+		product.Color,
+		product.Images,
+		product.Weight,
+		product.Height,
+		product.Width,
+		product.Length,
+		product.ID,
+	)
+
+	if err != nil {
+		return err
+	}
+
+	if result.RowsAffected() == 0 {
+		return fmt.Errorf("product not found")
+	}
+
+	// Invalidate cache
+	cacheKey := fmt.Sprintf("product:%d", product.ID)
+	r.redis.Del(ctx, cacheKey)
+
+	return nil
 }
 
 // UpdateStock updates product stock

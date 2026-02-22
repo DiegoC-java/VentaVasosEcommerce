@@ -92,6 +92,11 @@ services:
       - "8080:8080"
     environment:
       PORT: "8080"
+      DB_HOST: "postgres"
+      DB_PORT: "5432"
+      DB_USER: "postgres"
+      DB_PASSWORD: "postgres_dev_2026"
+      DB_NAME: "vasos_ecommerce"
       REDIS_HOST: "redis"
       REDIS_PORT: "6379"
       REDIS_PASSWORD: "redis_dev_2026"
@@ -102,6 +107,8 @@ services:
       NOTIFICATION_SERVICE_URL: "http://notification-service:8084"
       LOG_LEVEL: "info"
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
       catalog-service:

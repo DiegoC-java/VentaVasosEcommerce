@@ -35,7 +35,13 @@ export async function obtenerUsuarioActual(): Promise<UsuarioActual | null> {
       return null;
     }
 
-    return data.data;
+    const user = data.data;
+    return {
+      id: user.id,
+      email: user.email,
+      nombre: `${user.firstName} ${user.lastName}`,
+      esAdmin: user.role === 'ADMIN',
+    };
   } catch {
     return null;
   }

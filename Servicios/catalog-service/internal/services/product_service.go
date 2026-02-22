@@ -59,6 +59,25 @@ func (s *ProductService) CreateProduct(ctx context.Context, product *models.Prod
 	return nil
 }
 
+// UpdateProduct updates an existing product
+func (s *ProductService) UpdateProduct(ctx context.Context, product *models.Product) error {
+	if err := s.validateProduct(product); err != nil {
+		return err
+	}
+
+	if err := s.repo.Update(ctx, product); err != nil {
+		logger.Error("Failed to update product:", err)
+		return err
+	}
+
+	logger.WithFields(logrus.Fields{
+		"product_id": product.ID,
+		"sku":        product.SKU,
+	}).Info("Product updated successfully")
+
+	return nil
+}
+
 // UpdateStock updates product stock
 func (s *ProductService) UpdateStock(ctx context.Context, id, quantity int) error {
 	if err := s.repo.UpdateStock(ctx, id, quantity); err != nil {
