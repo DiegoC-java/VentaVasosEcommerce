@@ -24,12 +24,12 @@ export default async function Header() {
               <Link href="/mi-cuenta" className="nav-link">
                 👤 {usuario.email}
               </Link>
-              <Link
+              <a
                 href="/api/logout"
                 className="nav-link logout"
               >
                 Logout
-              </Link>
+              </a>
             </>
           ) : (
             <>
