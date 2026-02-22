@@ -3,7 +3,7 @@
 /* Sidebar de Filtros con Tailwind */
 @layer components {
   .sidebar-container {
-    @apply w-full md:w-64 lg:w-72 flex-shrink-0;
+    @apply w-full md:w-64 lg:w-64 xl:w-72 flex-shrink-0;
   }
 
   .sidebar {

@@ -7,7 +7,7 @@
   }
 
   .hero {
-    @apply text-center py-12 px-4 bg-gradient-to-r from-blue-500 via-blue-600 to-purple-600 rounded-lg mb-12 text-white max-w-6xl mx-auto sm:mx-auto md:mx-auto;
+    @apply text-center py-12 px-4 bg-gradient-to-r from-blue-500 via-blue-600 to-purple-600 mb-12 text-white;
   }
 
   .hero h1 {
@@ -20,7 +20,7 @@
 
   /* Layout Principal: Sidebar + Contenido */
   .shop-main-container {
-    @apply flex flex-col md:flex-row gap-8 mb-12 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8;
+    @apply flex flex-col md:flex-row gap-6 mb-12 px-2 sm:px-4 lg:px-6 xl:px-8;
   }
 
   .shop-content {
@@ -90,42 +90,81 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: 2rem;
+    gap: 1.5rem;
     margin-bottom: 3rem;
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 640px) {
     .grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media (min-width: 1024px) {
+  @media (min-width: 768px) {
     .grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  @media (min-width: 1280px) {
+  @media (min-width: 1024px) {
     .grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1rem;
+    }
+  }
+
+  @media (min-width: 1536px) {
+    .grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 1rem;
+    }
+  }
+
+  @media (min-width: 1800px) {
+    .grid {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
     }
   }
 
   .product-card {
-    @apply bg-white rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1;
+    @apply bg-white rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col;
   }
 
   .product-image {
     @apply w-full h-48 object-cover bg-gray-100;
   }
 
+  @media (min-width: 1280px) {
+    .product-image {
+      @apply h-56;
+    }
+  }
+
   .product-info {
-    @apply p-6;
+    @apply p-6 flex-1 flex flex-col;
+  }
+
+  @media (min-width: 1536px) {
+    .product-info {
+      @apply p-4;
+    }
   }
 
   .product-name {
     @apply text-lg font-bold m-0 mb-2;
+  }
+
+  @media (min-width: 1536px) {
+    .product-name {
+      @apply text-base;
+    }
   }
 
   .product-description {

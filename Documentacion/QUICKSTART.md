@@ -147,8 +147,8 @@ Para desarrollo local sin Docker:
 ```bash
 # Frontend
 cd Front
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 
 # Microservicios Go
 cd Servicios/api-gateway

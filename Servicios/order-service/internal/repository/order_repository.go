@@ -33,7 +33,7 @@ func (r *OrderRepository) CreateOrder(ctx context.Context, order *models.Order, 
 
 	// Insert order
 	query := `
-		INSERT INTO orders.orders (user_id, total_amount, status, region)
+		INSERT INTO orders (user_id, total_amount, status, region)
 		VALUES ($1, $2, $3, $4)
 		RETURNING id, order_number, created_at
 	`
@@ -49,7 +49,7 @@ func (r *OrderRepository) CreateOrder(ctx context.Context, order *models.Order, 
 
 	// Insert order items
 	itemQuery := `
-		INSERT INTO orders.order_items (order_id, product_id, quantity, unit_price)
+		INSERT INTO order_items (order_id, product_id, quantity, unit_price)
 		VALUES ($1, $2, $3, $4)
 	`
 	for _, item := range items {
@@ -59,7 +59,7 @@ func (r *OrderRepository) CreateOrder(ctx context.Context, order *models.Order, 
 		}
 
 		// Decrement stock
-		stockQuery := `UPDATE catalog.products SET stock = stock - $1 WHERE id = $2 AND stock >= $1`
+		stockQuery := `UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock >= $1`
 		result, err := tx.Exec(ctx, stockQuery, item.Quantity, item.ProductID)
 		if err != nil {
 			return err
@@ -85,7 +85,7 @@ func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, [
 	query := `
 		SELECT id, user_id, order_number, total_amount, status, payment_status,
 		       region, created_at, updated_at
-		FROM orders.orders
+		FROM orders
 		WHERE id = $1
 	`
 	var order models.Order
@@ -107,7 +107,7 @@ func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, [
 	// Get order items
 	itemQuery := `
 		SELECT id, order_id, product_id, quantity, unit_price
-		FROM orders.order_items
+		FROM order_items
 		WHERE order_id = $1
 	`
 	rows, err := r.db.Query(ctx, itemQuery, id)
@@ -133,7 +133,7 @@ func (r *OrderRepository) GetByUserID(ctx context.Context, userID int) ([]models
 	query := `
 		SELECT id, user_id, order_number, total_amount, status, payment_status,
 		       region, created_at, updated_at
-		FROM orders.orders
+		FROM orders
 		WHERE user_id = $1
 		ORDER BY created_at DESC
 	`
@@ -168,7 +168,7 @@ func (r *OrderRepository) GetByUserID(ctx context.Context, userID int) ([]models
 // UpdateStatus updates order status
 func (r *OrderRepository) UpdateStatus(ctx context.Context, id int, status, paymentStatus string) error {
 	query := `
-		UPDATE orders.orders
+		UPDATE orders
 		SET status = $1, payment_status = $2, updated_at = NOW()
 		WHERE id = $3
 	`

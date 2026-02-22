@@ -54,7 +54,7 @@ if [ $FOUND -eq $TOTAL ]; then
   echo "✅ TODO ESTÁ LISTO"
   echo ""
   echo "Próximo paso:"
-  echo "  npm install && npm run dev"
+  echo "  pnpm install && pnpm run dev"
   echo ""
 else
   echo "⚠️  Faltan $((TOTAL - FOUND)) archivos"

@@ -62,7 +62,7 @@ Se ha creado una **plataforma e-commerce moderna, segura y escalable** con Next.
 
 ### Core
 ```
-✅ package.json          - Dependencias npm
+✅ package.json          - Dependencias pnpm
 ✅ tsconfig.json         - TypeScript config
 ✅ next.config.js        - Next.js config con CORS
 ✅ .env.local            - Variables de entorno
@@ -122,7 +122,7 @@ Se ha creado una **plataforma e-commerce moderna, segura y escalable** con Next.
 ```bash
 cd Front
 bash INSTALACION.sh
-npm run dev
+pnpm run dev
 ```
 
 ### Opción B: Paso a paso
@@ -131,16 +131,16 @@ npm run dev
 cd /home/diegomessi/Escritorio/VentaVasosEcommerce/Front
 
 # 2. Instalar dependencias
-npm install
+pnpm install
 
 # 3. Iniciar Docker
 docker-compose up -d
 
 # 4. Crear BD
-npx prisma migrate dev --name init
+pnpm exec prisma migrate dev --name init
 
 # 5. Correr servidor
-npm run dev
+pnpm run dev
 ```
 
 Luego abre: **http://localhost:3000**

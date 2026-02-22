@@ -17,7 +17,7 @@ export async function AccountReference() {
       <h1 className="title">Mi Cuenta</h1>
       <div className="card">
         <p><strong>Email:</strong> {usuario.email}</p>
-        <p><strong>ID:</strong> {usuario.usuarioId}</p>
+        <p><strong>ID:</strong> {usuario.id}</p>
         <p><strong>Admin:</strong> {usuario.esAdmin ? 'Sí' : 'No'}</p>
       </div>
     </div>

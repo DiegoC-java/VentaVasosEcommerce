@@ -1946,10 +1946,10 @@ docker-compose up -d # Levanta: PG, Redis, mock APIs
 cd Backend-Go && go run ./cmd/server
 
 # Terminal 2: Frontend
-cd Front && npm run dev
+cd Front && pnpm run dev
 
 # Terminal 3: Tests
-cd Test && npm run test:e2e
+cd Test && pnpm run test:e2e
 ```
 
 ### Desplegar a Staging

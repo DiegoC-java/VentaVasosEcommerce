@@ -46,10 +46,9 @@ func (sp *ServiceProxy) proxyRequest(w http.ResponseWriter, r *http.Request, tar
 		return
 	}
 
-	// Remove /api/v1 prefix if present
+	// Remove /api/v1 prefix and prepend it back for backend services
 	path := strings.TrimPrefix(r.URL.Path, "/api/v1")
-
-	target.Path = path
+	target.Path = "/api/v1" + path
 	target.RawQuery = r.URL.RawQuery
 
 	// Create proxy request

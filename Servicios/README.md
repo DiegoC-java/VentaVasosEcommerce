@@ -450,7 +450,7 @@ go tool cover -html=coverage.out
 ```bash
 # Desde raíz del proyecto
 cd Test
-npm test
+pnpm test
 ```
 
 ### Load Testing

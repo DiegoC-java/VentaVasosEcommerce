@@ -19,7 +19,7 @@ help: ## Mostrar ayuda
 
 install: ## Instalar dependencias
 	@echo "$(BLUE)📦 Instalando dependencias...$(NC)"
-	cd Front && npm install
+	cd Front && pnpm install
 	@echo "$(GREEN)✅ Dependencias instaladas$(NC)"
 
 start: ## Iniciar todos los servicios
@@ -87,7 +87,7 @@ reset: ## Resetear base de datos (¡CUIDADO!)
 
 db-migrate: ## Ejecutar migraciones de Prisma
 	@echo "$(BLUE)🔄 Ejecutando migraciones...$(NC)"
-	cd Front && npx prisma migrate deploy
+	cd Front && pnpm exec prisma migrate deploy
 	@echo "$(GREEN)✅ Migraciones completadas$(NC)"
 
 db-seed: ## Cargar datos de ejemplo
@@ -105,14 +105,14 @@ db-check: ## Verificar estado de las bases de datos
 
 test: ## Ejecutar tests
 	@echo "$(BLUE)🧪 Ejecutando tests...$(NC)"
-	cd Test && npm test
+	cd Test && pnpm test
 
 test-e2e: ## Ejecutar tests E2E
 	@echo "$(BLUE)🧪 Ejecutando tests E2E...$(NC)"
-	cd Test && npm run test:e2e
+	cd Test && pnpm run test:e2e
 
 dev-frontend: ## Desarrollo frontend (sin Docker)
-	cd Front && npm run dev
+	cd Front && pnpm run dev
 
 dev-backend: ## Desarrollo backend Go (sin Docker)
 	cd Backend-Go && go run cmd/server/main.go

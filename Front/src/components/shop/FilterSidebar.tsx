@@ -3,55 +3,62 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
-interface FilterSidebarProps {
-  initialPrecioMin?: number;
-  initialPrecioMax?: number;
-}
-
 /**
  * FilterSidebar - Componente de sidebar para filtros
  * Permite filtrar productos por precio
  */
-export function FilterSidebar({
-  initialPrecioMin = 0,
-  initialPrecioMax = 100000,
-}: FilterSidebarProps) {
+export function FilterSidebar() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [precioMin, setPrecioMin] = useState(
-    searchParams.get('precioMin') ? parseFloat(searchParams.get('precioMin')!) : initialPrecioMin
+    searchParams.get('precioMin') ? parseFloat(searchParams.get('precioMin')!) : 0
   );
   const [precioMax, setPrecioMax] = useState(
-    searchParams.get('precioMax') ? parseFloat(searchParams.get('precioMax')!) : initialPrecioMax
+    searchParams.get('precioMax') ? parseFloat(searchParams.get('precioMax')!) : 0
   );
 
   const handlePrecioMinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = parseFloat(e.target.value) || 0;
-    if (value <= precioMax) {
-      setPrecioMin(value);
-    }
+    setPrecioMin(value);
   };
 
   const handlePrecioMaxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = parseFloat(e.target.value) || 100000;
-    if (value >= precioMin) {
-      setPrecioMax(value);
-    }
+    const value = parseFloat(e.target.value) || 0;
+    setPrecioMax(value);
   };
 
   const handleFilterClick = () => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set('precioMin', precioMin.toString());
-    params.set('precioMax', precioMax.toString());
+    
+    if (precioMin > 0) {
+      params.set('precioMin', precioMin.toString());
+    } else {
+      params.delete('precioMin');
+    }
+    
+    if (precioMax > 0) {
+      params.set('precioMax', precioMax.toString());
+    } else {
+      params.delete('precioMax');
+    }
+    
     params.set('pagina', '1'); // Reset a primera página
-    router.push(`/?${params.toString()}`);
+    const newUrl = `/?${params.toString()}`;
+    router.push(newUrl);
+    router.refresh();
   };
 
   const handleClearFilters = () => {
-    setPrecioMin(initialPrecioMin);
-    setPrecioMax(initialPrecioMax);
-    router.push('/');
+    setPrecioMin(0);
+    setPrecioMax(0);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('precioMin');
+    params.delete('precioMax');
+    params.set('pagina', '1');
+    const newUrl = params.toString() ? `/?${params.toString()}` : '/';
+    router.push(newUrl);
+    router.refresh();
   };
 
   return (
@@ -70,10 +77,11 @@ export function FilterSidebar({
               <input
                 id="precio-min"
                 type="number"
-                value={precioMin}
+                value={precioMin === 0 ? '' : precioMin}
                 onChange={handlePrecioMinChange}
                 className="price-input"
-                placeholder="Mín"
+                placeholder="0"
+                min="0"
               />
               <span className="price-currency">CLP</span>
             </div>
@@ -85,10 +93,11 @@ export function FilterSidebar({
               <input
                 id="precio-max"
                 type="number"
-                value={precioMax}
+                value={precioMax === 0 ? '' : precioMax}
                 onChange={handlePrecioMaxChange}
                 className="price-input"
-                placeholder="Máx"
+                placeholder="0"
+                min="0"
               />
               <span className="price-currency">CLP</span>
             </div>

@@ -41,7 +41,7 @@ func (r *ProductRepository) GetByID(ctx context.Context, id int) (*models.Produc
 	query := `
 		SELECT id, sku, name, description, base_price_clp, stock, material, 
 		       capacity, color, images, rating, reviews, created_at, updated_at
-		FROM catalog.products
+		FROM products
 		WHERE id = $1
 	`
 
@@ -85,10 +85,10 @@ func (r *ProductRepository) List(ctx context.Context, filters map[string]interfa
 	query := `
 		SELECT id, sku, name, description, base_price_clp, stock, material,
 		       capacity, color, images, rating, reviews, created_at, updated_at
-		FROM catalog.products
+		FROM products
 		WHERE 1=1
 	`
-	countQuery := `SELECT COUNT(*) FROM catalog.products WHERE 1=1`
+	countQuery := `SELECT COUNT(*) FROM products WHERE 1=1`
 
 	args := []interface{}{}
 	argPos := 1
@@ -167,7 +167,7 @@ func (r *ProductRepository) List(ctx context.Context, filters map[string]interfa
 // Create creates a new product
 func (r *ProductRepository) Create(ctx context.Context, product *models.Product) error {
 	query := `
-		INSERT INTO catalog.products (sku, name, description, base_price_clp, stock, material, capacity, color, images)
+		INSERT INTO products (sku, name, description, base_price_clp, stock, material, capacity, color, images)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		RETURNING id, created_at, updated_at
 	`
@@ -192,7 +192,7 @@ func (r *ProductRepository) Create(ctx context.Context, product *models.Product)
 // UpdateStock updates product stock
 func (r *ProductRepository) UpdateStock(ctx context.Context, id, quantity int) error {
 	query := `
-		UPDATE catalog.products
+		UPDATE products
 		SET stock = stock + $1, updated_at = NOW()
 		WHERE id = $2
 	`
@@ -218,7 +218,7 @@ func (r *ProductRepository) GetDynamicPrice(ctx context.Context, productID int, 
 	query := `
 		SELECT id, product_id, region, base_price, adjusted_price, demand_multiplier, 
 		       stock_level, is_active, valid_from, valid_until, reason, created_at
-		FROM catalog.dynamic_prices
+		FROM dynamic_prices
 		WHERE product_id = $1 
 		  AND region = $2
 		  AND is_active = true

@@ -19,14 +19,14 @@ Test/
 
 ```bash
 cd Test
-npm install
+pnpm install
 ```
 
 ## 📝 Scripts Disponibles
 
 ### 1. Test Rápido de Endpoints (Bash)
 ```bash
-npm run test:endpoints
+pnpm run test:endpoints
 # o directamente
 bash check-endpoints.sh
 ```
@@ -34,7 +34,7 @@ bash check-endpoints.sh
 
 ### 2. Test de Páginas (Node.js)
 ```bash
-npm run test:pages
+pnpm run test:pages
 ```
 **Que valida**: 
 - Accesibilidad HTTP
@@ -43,7 +43,7 @@ npm run test:pages
 
 ### 3. Test E2E Completo (Playwright)
 ```bash
-npm run test:e2e
+pnpm run test:e2e
 ```
 **Que valida**:
 - Carga completa de página
@@ -55,17 +55,17 @@ npm run test:e2e
 
 ### 4. Test E2E Interactivo (Ver en tiempo real)
 ```bash
-npm run test:e2e:headed
+pnpm run test:e2e:headed
 ```
 
 ### 5. Debugger de Tests
 ```bash
-npm run test:e2e:debug
+pnpm run test:e2e:debug
 ```
 
 ### 6. Ejecutar Todos los Tests
 ```bash
-npm run test:all
+pnpm run test:all
 ```
 
 ## 🎯 Páginas Testeadas
@@ -87,7 +87,7 @@ npm run test:all
 export BASE_URL=http://localhost:3000
 
 # Ejecutar tests con la URL especificada
-BASE_URL=http://localhost:3000 npm run test:e2e
+BASE_URL=http://localhost:3000 pnpm run test:e2e
 ```
 
 ## 🔍 Problemas Comunes
@@ -96,14 +96,14 @@ BASE_URL=http://localhost:3000 npm run test:e2e
 ```bash
 # Verificar que el servidor está corriendo
 cd ../Front
-npm run dev
+pnpm run dev
 ```
 
 ### Timeout en tests
 ```bash
 # Aumentar timeout en playwright.config.ts
 # o ejecutar con menos workers
-npx playwright test --workers=1
+pnpm exec playwright test --workers=1
 ```
 
 ### Elementos no encontrados
@@ -159,7 +159,7 @@ test('NUEVA: Debe cargar correctamente', async ({ page }) => {
 
 ```bash
 # Ver logs detallados
-DEBUG=pw:api npm run test:e2e
+DEBUG=pw:api pnpm run test:e2e
 
 # Pausar en punto específico
 // page.pause();
@@ -175,8 +175,8 @@ DEBUG=pw:api npm run test:e2e
 - name: Run E2E Tests
   run: |
     cd Test
-    npm install
-    npm run test:e2e
+    pnpm install
+    pnpm run test:e2e
 ```
 
 ### Pre-commit Hook

@@ -13,8 +13,8 @@ echo ""
 cd "$(dirname "$0")"
 
 # 1. Instalar dependencias
-echo "📦 Instalando dependencias npm..."
-npm install
+echo "📦 Instalando dependencias pnpm..."
+pnpm install
 
 # 2. Iniciar servicios Docker
 echo ""
@@ -28,12 +28,12 @@ sleep 3
 # 3. Crear base de datos
 echo ""
 echo "🗄️  Creando base de datos..."
-npx prisma migrate dev --name init
+pnpm exec prisma migrate dev --name init
 
 # 4. Generar cliente Prisma
 echo ""
 echo "✨ Generando cliente Prisma..."
-npx prisma generate
+pnpm exec prisma generate
 
 # 5. Resumen
 echo ""
@@ -43,7 +43,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo ""
 echo "Para iniciar el servidor, ejecuta:"
 echo ""
-echo "  npm run dev"
+echo "  pnpm run dev"
 echo ""
 echo "Luego abre: http://localhost:3000"
 echo ""
@@ -54,5 +54,5 @@ echo "  - Login: http://localhost:3000/login"
 echo "  - Register: http://localhost:3000/register"
 echo ""
 echo "📊 Explorar BD:"
-echo "  npx prisma studio"
+echo "  pnpm exec prisma studio"
 echo ""

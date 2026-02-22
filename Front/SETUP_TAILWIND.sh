@@ -7,14 +7,14 @@ echo "🎨 Instalando dependencias con Tailwind CSS..."
 cd Front
 
 # Instalar todas las dependencias
-npm install
+pnpm install
 
 echo "✅ Instalación completada!"
 echo ""
 echo "📋 Próximos pasos:"
 echo ""
 echo "1. Inicia el servidor de desarrollo:"
-echo "   npm run dev"
+echo "   pnpm run dev"
 echo ""
 echo "2. Abre http://localhost:3000 en tu navegador"
 echo ""

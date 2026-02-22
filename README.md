@@ -235,16 +235,16 @@ SELECT * FROM catalog.products LIMIT 5;
 cd Front
 
 # Instalar dependencias
-npm install
+pnpm install
 
 # Asegurarse que BD esté corriendo
 docker-compose up -d postgres redis
 
 # Ejecutar migraciones Prisma
-npx prisma migrate dev
+pnpm exec prisma migrate dev
 
 # Modo desarrollo
-npm run dev
+pnpm run dev
 ```
 
 ### Desarrollo Backend Go (futuro)
@@ -354,19 +354,19 @@ docker-compose up -d --build
 cd Front
 
 # Generar cliente Prisma
-npx prisma generate
+pnpm exec prisma generate
 
 # Crear migración
-npx prisma migrate dev --name descripcion_cambio
+pnpm exec prisma migrate dev --name descripcion_cambio
 
 # Aplicar migraciones (producción)
-npx prisma migrate deploy
+pnpm exec prisma migrate deploy
 
 # Abrir Prisma Studio (interfaz visual)
-npx prisma studio
+pnpm exec prisma studio
 
 # Reset BD (dev only)
-npx prisma migrate reset
+pnpm exec prisma migrate reset
 ```
 
 ## 🧪 Testing
@@ -374,16 +374,16 @@ npx prisma migrate reset
 ```bash
 # Tests unitarios
 cd Test
-npm test
+pnpm test
 
 # Tests E2E
-npm run test:e2e
+pnpm run test:e2e
 
 # Con playwright UI
-npm run test:e2e:ui
+pnpm run test:e2e:ui
 
 # Coverage
-npm run test:coverage
+pnpm run test:coverage
 ```
 
 ## 🚢 Despliegue
@@ -553,19 +553,19 @@ rm -rf BD/postgres/data/* BD/redis/data/*
 
 ```bash
 # Desarrollo
-npm run dev
+pnpm run dev
 
 # Build
-npm run build
-npm start
+pnpm run build
+pnpm start
 
 # Base de datos
-npx prisma migrate dev --name <nombre>
-npx prisma studio
-npx prisma generate
+pnpm exec prisma migrate dev --name <nombre>
+pnpm exec prisma studio
+pnpm exec prisma generate
 
 # Linting
-npm run lint
+pnpm run lint
 ```
 
 ---
@@ -575,8 +575,8 @@ npm run lint
 ### "Cannot find module" en Prisma
 ```bash
 rm -rf node_modules .next
-npm install
-npx prisma generate
+pnpm install
+pnpm exec prisma generate
 ```
 
 ### PostgreSQL no conecta

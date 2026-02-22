@@ -354,7 +354,7 @@ docker-compose logs catalog-service | grep -i "error\|connect"
 curl http://localhost:8083/health
 
 # Prueba WebSocket con wscat
-npm install -g wscat
+pnpm add -g wscat
 wscat -c ws://localhost:8083/ws/track/1
 ```
 

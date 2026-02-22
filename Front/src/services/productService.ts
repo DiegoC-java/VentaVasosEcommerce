@@ -24,7 +24,6 @@ export async function obtenerProductos(
   pagina: number = 1,
   filters: ProductFilters = {}
 ): Promise<ProductsResult> {
-  const skip = (pagina - 1) * ITEMS_PER_PAGE;
   const { categoria, precioMin, precioMax, ordenar } = filters;
 
   // Construir query params para el API
@@ -43,18 +42,28 @@ export async function obtenerProductos(
     params.append('maxPrice', precioMax.toString());
   }
   if (ordenar) {
-    params.append('sort', ordenar);
+    // Mapear el valor del frontend al formato del backend
+    let sortValue = ordenar;
+    if (ordenar === 'precio-desc') {
+      sortValue = 'price_desc';
+    } else if (ordenar === 'precio-asc') {
+      sortValue = 'price_asc';
+    } else if (ordenar === 'nombre') {
+      sortValue = 'name';
+    }
+    params.append('sort', sortValue);
   }
 
   // Llamar al catalog-service a través del API Gateway
-  const response = await fetch(`${API_URL}/catalog/products?${params.toString()}`);
-  const data = await response.json();
+  const response = await fetch(`${API_URL}/products?${params.toString()}`);
+  const result = await response.json();
 
-  if (!response.ok || !data.success) {
-    throw new Error(data.error?.message || 'Error al obtener productos');
+  if (!response.ok || !result.success) {
+    throw new Error(result.error?.message || 'Error al obtener productos');
   }
 
-  const { products: productos, total } = data.data;
+  const productos = result.data; // data es el array directo
+  const total = result.meta?.total || productos.length;
 
   return {
     productos,
