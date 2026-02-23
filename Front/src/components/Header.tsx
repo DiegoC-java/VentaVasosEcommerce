@@ -21,7 +21,7 @@ export default async function Header() {
 
           {usuario ? (
             <>
-              <Link href="/mi-cuenta" className="nav-link">
+              <Link href={usuario.esAdmin ? '/admin' : '/mi-cuenta'} className="nav-link">
                 👤 {usuario.email}
               </Link>
               <a
