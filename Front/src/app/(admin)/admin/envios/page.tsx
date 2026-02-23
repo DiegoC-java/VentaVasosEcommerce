@@ -12,7 +12,7 @@ export default function EnviosAdminPage() {
             Módulo de Tracking y Envíos
           </div>
           <p style={{ color: '#64748b', marginTop: '16px' }}>
-            Próximamente: Tracking en tiempo real, integración con couriers, etc.
+            Próximamente: Tracking en tiempo real, etc.
           </p>
         </div>
       </div>

@@ -8,7 +8,7 @@ export default function QuickActions() {
       title: 'Crear Producto',
       description: 'Agregar un nuevo producto al catálogo',
       icon: '➕',
-      href: '/admin/productos/nuevo',
+      href: '/admin/productos',
       color: 'blue',
     },
     {
