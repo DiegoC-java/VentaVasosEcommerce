@@ -1,17 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-
-interface Order {
-  id: number;
-  orderNumber: string;
-  customerName: string;
-  customerEmail: string;
-  total: number;
-  status: string;
-  paymentStatus: string;
-  createdAt: string;
-}
+import { getAllOrders, updateOrderStatus, updatePaymentStatus } from '@/services/adminService';
+import { Order } from '@/services/orderService';
 
 export default function OrdenesAdminPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -26,69 +17,42 @@ export default function OrdenesAdminPage() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      // TODO: Implementar llamada real a la API
-      // const data = await getOrders();
-      
-      // Mock data por ahora
-      setTimeout(() => {
-        const mockOrders: Order[] = [
-          {
-            id: 1,
-            orderNumber: 'ORD-2024-001',
-            customerName: 'Juan Pérez',
-            customerEmail: 'juan@example.com',
-            total: 45000,
-            status: 'PENDING',
-            paymentStatus: 'PENDING',
-            createdAt: new Date().toISOString(),
-          },
-          {
-            id: 2,
-            orderNumber: 'ORD-2024-002',
-            customerName: 'María González',
-            customerEmail: 'maria@example.com',
-            total: 78500,
-            status: 'CONFIRMED',
-            paymentStatus: 'PAID',
-            createdAt: new Date(Date.now() - 3600000).toISOString(),
-          },
-          {
-            id: 3,
-            orderNumber: 'ORD-2024-003',
-            customerName: 'Carlos Rojas',
-            customerEmail: 'carlos@example.com',
-            total: 32000,
-            status: 'SHIPPED',
-            paymentStatus: 'PAID',
-            createdAt: new Date(Date.now() - 7200000).toISOString(),
-          },
-          {
-            id: 4,
-            orderNumber: 'ORD-2024-004',
-            customerName: 'Ana Silva',
-            customerEmail: 'ana@example.com',
-            total: 156000,
-            status: 'DELIVERED',
-            paymentStatus: 'PAID',
-            createdAt: new Date(Date.now() - 86400000).toISOString(),
-          },
-        ];
-        setOrders(mockOrders);
-        setLoading(false);
-      }, 500);
+      const data = await getAllOrders();
+      setOrders(data);
     } catch (error) {
       console.error('Error fetching orders:', error);
+    } finally {
       setLoading(false);
     }
   };
 
-  const handleUpdateStatus = async (orderId: number, newStatus: string) => {
+  const handleUpdateStatus = async (orderId: number, newStatus: Order['status']) => {
+    if (!confirm(`¿Actualizar orden a estado: ${newStatus}?`)) {
+      return;
+    }
+
     try {
-      // TODO: Implementar updateOrderStatus
-      alert(`Actualizar orden ${orderId} a ${newStatus} - Por implementar`);
-    } catch (error) {
+      await updateOrderStatus(orderId, newStatus);
+      alert('Estado actualizado exitosamente');
+      fetchOrders();
+    } catch (error: any) {
       console.error('Error updating order:', error);
-      alert('Error al actualizar la orden');
+      alert(error.message || 'Error al actualizar la orden');
+    }
+  };
+
+  const handleUpdatePaymentStatus = async (orderId: number, newStatus: Order['payment_status']) => {
+    if (!confirm(`¿Actualizar estado de pago a: ${newStatus}?`)) {
+      return;
+    }
+
+    try {
+      await updatePaymentStatus(orderId, newStatus);
+      alert('Estado de pago actualizado exitosamente');
+      fetchOrders();
+    } catch (error: any) {
+      console.error('Error updating payment status:', error);
+      alert(error.message || 'Error al actualizar el estado de pago');
     }
   };
 
@@ -96,7 +60,8 @@ export default function OrdenesAdminPage() {
     const statusMap: Record<string, { label: string; className: string }> = {
       PENDING: { label: 'Pendiente', className: 'warning' },
       CONFIRMED: { label: 'Confirmada', className: 'info' },
-      SHIPPED: { label: 'Enviada', className: 'success' },
+      DISPATCHED: { label: 'Despachada', className: 'primary' },
+      IN_TRANSIT: { label: 'En Tránsito', className: 'info' },
       DELIVERED: { label: 'Entregada', className: 'success' },
       CANCELLED: { label: 'Cancelada', className: 'danger' },
     };
@@ -108,8 +73,8 @@ export default function OrdenesAdminPage() {
   const getPaymentBadge = (status: string) => {
     const statusMap: Record<string, { label: string; className: string }> = {
       PENDING: { label: 'Pendiente', className: 'warning' },
-      PAID: { label: 'Pagado', className: 'success' },
-      FAILED: { label: 'Fallido', className: 'danger' },
+      APPROVED: { label: 'Aprobado', className: 'success' },
+      REJECTED: { label: 'Rechazado', className: 'danger' },
       REFUNDED: { label: 'Reembolsado', className: 'info' },
     };
 
@@ -136,9 +101,8 @@ export default function OrdenesAdminPage() {
 
   const filteredOrders = orders.filter((order) => {
     const matchesSearch =
-      order.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.customerEmail.toLowerCase().includes(searchTerm.toLowerCase());
+      order.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (order.user_id && order.user_id.toString().includes(searchTerm));
     const matchesStatus = !filterStatus || order.status === filterStatus;
     return matchesSearch && matchesStatus;
   });
@@ -147,7 +111,7 @@ export default function OrdenesAdminPage() {
     total: orders.length,
     pending: orders.filter((o) => o.status === 'PENDING').length,
     confirmed: orders.filter((o) => o.status === 'CONFIRMED').length,
-    shipped: orders.filter((o) => o.status === 'SHIPPED').length,
+    dispatched: orders.filter((o) => o.status === 'DISPATCHED').length,
   };
 
   return (
@@ -176,8 +140,8 @@ export default function OrdenesAdminPage() {
           <div className="admin-stat-value">{stats.confirmed}</div>
         </div>
         <div className="admin-stat-card">
-          <div className="admin-stat-title">Enviadas</div>
-          <div className="admin-stat-value">{stats.shipped}</div>
+          <div className="admin-stat-title">Despachadas</div>
+          <div className="admin-stat-value">{stats.dispatched}</div>
         </div>
       </div>
 
@@ -202,7 +166,8 @@ export default function OrdenesAdminPage() {
               <option value="">Todos los estados</option>
               <option value="PENDING">Pendiente</option>
               <option value="CONFIRMED">Confirmada</option>
-              <option value="SHIPPED">Enviada</option>
+              <option value="DISPATCHED">Despachada</option>
+              <option value="IN_TRANSIT">En Tránsito</option>
               <option value="DELIVERED">Entregada</option>
               <option value="CANCELLED">Cancelada</option>
             </select>
@@ -238,32 +203,26 @@ export default function OrdenesAdminPage() {
                 {filteredOrders.map((order) => (
                   <tr key={order.id}>
                     <td>
-                      <strong>{order.orderNumber}</strong>
+                      <strong>{order.order_number}</strong>
                     </td>
                     <td>
                       <div>
-                        <div style={{ fontWeight: 600 }}>{order.customerName}</div>
+                        <div style={{ fontWeight: 600 }}>User ID: {order.user_id}</div>
                         <div style={{ fontSize: '12px', color: '#64748b' }}>
-                          {order.customerEmail}
+                          {order.delivery_address || 'Sin dirección'}
                         </div>
                       </div>
                     </td>
                     <td>
-                      <strong>{formatCurrency(order.total)}</strong>
+                      <strong>{formatCurrency(order.total_clp)}</strong>
                     </td>
                     <td>{getStatusBadge(order.status)}</td>
-                    <td>{getPaymentBadge(order.paymentStatus)}</td>
+                    <td>{getPaymentBadge(order.payment_status)}</td>
                     <td style={{ fontSize: '13px', color: '#64748b' }}>
-                      {formatDate(order.createdAt)}
+                      {formatDate(order.created_at)}
                     </td>
                     <td>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button
-                          className="admin-btn admin-btn-secondary admin-btn-sm"
-                          onClick={() => alert(`Ver detalles de orden ${order.id} - Por implementar`)}
-                        >
-                          👁️ Ver
-                        </button>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                         {order.status === 'PENDING' && (
                           <button
                             className="admin-btn admin-btn-success admin-btn-sm"
@@ -275,9 +234,33 @@ export default function OrdenesAdminPage() {
                         {order.status === 'CONFIRMED' && (
                           <button
                             className="admin-btn admin-btn-primary admin-btn-sm"
-                            onClick={() => handleUpdateStatus(order.id, 'SHIPPED')}
+                            onClick={() => handleUpdateStatus(order.id, 'DISPATCHED')}
                           >
-                            📦 Enviar
+                            📦 Despachar
+                          </button>
+                        )}
+                        {order.status === 'DISPATCHED' && (
+                          <button
+                            className="admin-btn admin-btn-info admin-btn-sm"
+                            onClick={() => handleUpdateStatus(order.id, 'IN_TRANSIT')}
+                          >
+                            🚚 En Tránsito
+                          </button>
+                        )}
+                        {order.status === 'IN_TRANSIT' && (
+                          <button
+                            className="admin-btn admin-btn-success admin-btn-sm"
+                            onClick={() => handleUpdateStatus(order.id, 'DELIVERED')}
+                          >
+                            ✓ Entregada
+                          </button>
+                        )}
+                        {order.payment_status === 'PENDING' && (
+                          <button
+                            className="admin-btn admin-btn-warning admin-btn-sm"
+                            onClick={() => handleUpdatePaymentStatus(order.id, 'APPROVED')}
+                          >
+                            💰 Aprobar Pago
                           </button>
                         )}
                       </div>

@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -75,7 +76,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	query := `SELECT id, email, password_hash, first_name, last_name, role 
 	          FROM users WHERE email = $1`
-	
+
 	err := h.db.QueryRow(ctx, query, req.Email).Scan(
 		&user.ID,
 		&user.Email,
@@ -191,6 +192,17 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Set cookie in the browser (HttpOnly=false for client-side reading)
+	http.SetCookie(w, &http.Cookie{
+		Name:     "auth_token",
+		Value:    token,
+		Path:     "/",
+		MaxAge:   7 * 24 * 60 * 60, // 7 days
+		HttpOnly: false,            // Allow JavaScript to read it
+		Secure:   false,            // false for HTTP localhost
+		SameSite: http.SameSiteLaxMode,
+	})
+
 	// Return success response
 	authResp := AuthResponse{
 		Token: token,
@@ -234,4 +246,85 @@ func (h *AuthHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.Success(w, user)
+}
+
+// Admin handlers
+func (h *AuthHandler) GetAllUsers(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	query := `SELECT id, email, first_name, last_name, role, created_at, updated_at FROM users ORDER BY created_at DESC`
+	rows, err := h.db.Query(ctx, query)
+	if err != nil {
+		logger.Error("Database error fetching users:", err)
+		response.InternalError(w, "Failed to fetch users")
+		return
+	}
+	defer rows.Close()
+
+	type User struct {
+		ID        int       `json:"id"`
+		Email     string    `json:"email"`
+		FirstName string    `json:"firstName"`
+		LastName  string    `json:"lastName"`
+		Role      string    `json:"role"`
+		CreatedAt time.Time `json:"created_at"`
+		UpdatedAt time.Time `json:"updated_at"`
+	}
+
+	var users []User
+	for rows.Next() {
+		var user User
+		err := rows.Scan(
+			&user.ID,
+			&user.Email,
+			&user.FirstName,
+			&user.LastName,
+			&user.Role,
+			&user.CreatedAt,
+			&user.UpdatedAt,
+		)
+		if err != nil {
+			logger.Error("Error scanning user:", err)
+			continue
+		}
+		users = append(users, user)
+	}
+
+	if err := rows.Err(); err != nil {
+		logger.Error("Rows error:", err)
+		response.InternalError(w, "Failed to fetch users")
+		return
+	}
+
+	response.Success(w, users)
+}
+
+func (h *AuthHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
+	// Get user ID from URL (mux.Vars would be used in main.go)
+	// For now, we'll parse it manually
+	userIDStr := r.URL.Path[len("/api/v1/admin/users/"):]
+	var userID int
+	if _, err := fmt.Sscanf(userIDStr, "%d", &userID); err != nil {
+		response.BadRequest(w, "Invalid user ID")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	query := `DELETE FROM users WHERE id = $1`
+	result, err := h.db.Exec(ctx, query, userID)
+	if err != nil {
+		logger.Error("Database error deleting user:", err)
+		response.InternalError(w, "Failed to delete user")
+		return
+	}
+
+	if result.RowsAffected() == 0 {
+		response.NotFound(w, "User not found")
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "User deleted successfully"})
 }

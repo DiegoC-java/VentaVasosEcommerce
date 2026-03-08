@@ -1,15 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { login } from '@/actions/auth';
 import Link from 'next/link';
 import { AuthForm } from '@/components/auth/AuthForm';
 import { FormInput } from '@/components/auth/FormInput';
 import { useAuth } from '@/hooks/useAuth';
+import { LoginSchema } from '@/lib/validations';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
 
 /**
  * LoginManager - Enrutador de Login
- * Encapsula toda la lógica y UI del login
+ * Llama directamente al API Gateway desde el navegador (client-side)
+ * para que el navegador guarde automáticamente la cookie del Set-Cookie header
  */
 export default function LoginPage() {
   const { error, loading, setError, setLoading, handleAuthResponse } = useAuth();
@@ -21,10 +24,44 @@ export default function LoginPage() {
     setLoading(true);
     setError('');
 
-    const resultado = await login({ email, password });
-    await handleAuthResponse(resultado);
+    try {
+      // Validar datos
+      const validado = LoginSchema.parse({ email, password });
 
-    setLoading(false);
+      // Llamar directamente al API Gateway (client-side)
+      const response = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include', // CRÍTICO: permite que el navegador guarde la cookie
+        body: JSON.stringify({
+          email: validado.email,
+          password: validado.password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        await handleAuthResponse({
+          exito: false,
+          error: data.error?.message || 'Email o contraseña inválidos',
+        });
+        return;
+      }
+
+      // Login exitoso - el navegador ya guardó la cookie con Set-Cookie header
+      await handleAuthResponse({
+        exito: true,
+        usuario: data.data.user,
+      });
+    } catch (error) {
+      await handleAuthResponse({
+        exito: false,
+        error: error instanceof Error ? error.message : 'Error en el login',
+      });
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

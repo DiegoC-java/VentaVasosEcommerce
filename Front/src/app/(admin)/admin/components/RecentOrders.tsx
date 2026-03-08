@@ -2,15 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-
-interface Order {
-  id: number;
-  orderNumber: string;
-  customerName: string;
-  total: number;
-  status: string;
-  createdAt: string;
-}
+import { getAllOrders } from '@/services/adminService';
+import { Order } from '@/services/orderService';
 
 export default function RecentOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -22,39 +15,14 @@ export default function RecentOrders() {
 
   const fetchRecentOrders = async () => {
     try {
-      // TODO: Implementar llamada real a la API
-      setTimeout(() => {
-        const mockOrders: Order[] = [
-          {
-            id: 1,
-            orderNumber: 'ORD-2024-001',
-            customerName: 'Juan Pérez',
-            total: 45000,
-            status: 'PENDING',
-            createdAt: new Date().toISOString(),
-          },
-          {
-            id: 2,
-            orderNumber: 'ORD-2024-002',
-            customerName: 'María González',
-            total: 78500,
-            status: 'CONFIRMED',
-            createdAt: new Date(Date.now() - 3600000).toISOString(),
-          },
-          {
-            id: 3,
-            orderNumber: 'ORD-2024-003',
-            customerName: 'Carlos Rojas',
-            total: 32000,
-            status: 'SHIPPED',
-            createdAt: new Date(Date.now() - 7200000).toISOString(),
-          },
-        ];
-        setOrders(mockOrders);
-        setLoading(false);
-      }, 500);
+      setLoading(true);
+      const allOrders = await getAllOrders();
+      // Tomar solo las últimas 5 órdenes
+      const recentOrders = allOrders.slice(0, 5);
+      setOrders(recentOrders);
     } catch (error) {
       console.error('Error fetching orders:', error);
+    } finally {
       setLoading(false);
     }
   };
@@ -63,7 +31,8 @@ export default function RecentOrders() {
     const statusMap: Record<string, { label: string; className: string }> = {
       PENDING: { label: 'Pendiente', className: 'warning' },
       CONFIRMED: { label: 'Confirmada', className: 'info' },
-      SHIPPED: { label: 'Enviada', className: 'success' },
+      DISPATCHED: { label: 'Despachada', className: 'primary' },
+      IN_TRANSIT: { label: 'En Tránsito', className: 'info' },
       DELIVERED: { label: 'Entregada', className: 'success' },
       CANCELLED: { label: 'Cancelada', className: 'danger' },
     };
@@ -121,19 +90,19 @@ export default function RecentOrders() {
             {orders.map((order) => (
               <tr key={order.id}>
                 <td>
-                  <strong>{order.orderNumber}</strong>
+                  <strong>{order.order_number}</strong>
                 </td>
-                <td>{order.customerName}</td>
+                <td>User #{order.user_id}</td>
                 <td>
-                  <strong>{formatCurrency(order.total)}</strong>
+                  <strong>{formatCurrency(order.total_clp)}</strong>
                 </td>
                 <td>{getStatusBadge(order.status)}</td>
                 <td style={{ fontSize: '13px', color: '#64748b' }}>
-                  {formatDate(order.createdAt)}
+                  {formatDate(order.created_at)}
                 </td>
                 <td>
                   <Link
-                    href={`/admin/ordenes/${order.id}`}
+                    href={`/admin/ordenes`}
                     className="admin-btn admin-btn-secondary admin-btn-sm"
                   >
                     Ver Detalles

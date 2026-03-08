@@ -41,10 +41,22 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddr
 	var total float64
 	var orderItems []models.OrderItem
 	for _, item := range items {
-		itemMap := item.(map[string]interface{})
-		productID := int(itemMap["product_id"].(float64))
-		quantity := int(itemMap["quantity"].(float64))
-		price := itemMap["price"].(float64)
+		itemMap, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+
+		productIDVal, ok1 := itemMap["product_id"].(float64)
+		quantityVal, ok2 := itemMap["quantity"].(float64)
+		priceVal, ok3 := itemMap["price"].(float64)
+
+		if !ok1 || !ok2 || !ok3 {
+			continue
+		}
+
+		productID := int(productIDVal)
+		quantity := int(quantityVal)
+		price := priceVal
 
 		total += price * float64(quantity)
 		orderItems = append(orderItems, models.OrderItem{
@@ -54,48 +66,33 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddr
 		})
 	}
 
-	// Create order
-	order := &models.Order{
-		UserID:        userID,
-		TotalAmount:   total,
-		Status:        "PENDING",
-		PaymentStatus: "PENDING",
-		Region:        "Metropolitana", // Default region
+	if len(orderItems) == 0 {
+		return nil, fmt.Errorf("no valid items in cart")
 	}
 
-	// Retry logic for deadlocks
-	maxRetries := 3
-	for attempt := 1; attempt <= maxRetries; attempt++ {
-		err := s.repo.CreateOrder(ctx, order, orderItems)
-		if err == nil {
-			// Success!
-			logger.WithFields(logrus.Fields{
-				"order_id":     order.ID,
-				"order_number": order.OrderNumber,
-				"user_id":      userID,
-				"total":        total,
-			}).Info("Order created successfully")
-			return order, nil
-		}
+	// Create order model
+	order := &models.Order{
+		UserID:          userID,
+		TotalAmount:     total,
+		Status:          "PENDING",
+		PaymentStatus:   "PENDING",
+		Region:          "Metropolitana",
+		DeliveryAddress: deliveryAddress,
+	}
 
-		// Check if it's a deadlock error
-		if isDeadlockError(err) && attempt < maxRetries {
-			logger.WithFields(logrus.Fields{
-				"attempt": attempt,
-				"error":   err.Error(),
-			}).Warn("Deadlock detected, retrying...")
-
-			// Exponential backoff: 10ms, 20ms, 40ms
-			time.Sleep(time.Duration(10*attempt) * time.Millisecond)
-			continue
-		}
-
-		// Not a deadlock or max retries reached
+	// The repository already handles retry logic for deadlocks
+	if err := s.repo.CreateOrder(ctx, order, orderItems); err != nil {
 		logger.Error("Failed to create order:", err)
 		return nil, err
 	}
 
-	return nil, fmt.Errorf("failed to create order after %d attempts", maxRetries)
+	logger.WithFields(logrus.Fields{
+		"order_id":     order.ID,
+		"order_number": order.OrderNumber,
+		"user_id":      userID,
+	}).Info("Order created successfully")
+
+	return order, nil
 }
 
 // isDeadlockError checks if the error is a PostgreSQL deadlock
@@ -150,7 +147,27 @@ func (s *OrderService) HandleWebpayWebhook(ctx context.Context, orderNumber, sta
 		"status":       status,
 	}).Info("Webpay webhook received")
 
-	// TODO: Find order by order_number and update status
+	var orderStatus string
+	var paymentStatus string
+
+	// Basic mapping of webpay status to our internal states
+	switch status {
+	case "AUTHORIZED":
+		orderStatus = "CONFIRMED"
+		paymentStatus = "APPROVED"
+	case "REJECTED", "FAILED":
+		orderStatus = "CANCELLED"
+		paymentStatus = "REJECTED"
+	default:
+		orderStatus = "PENDING"
+		paymentStatus = "PENDING"
+	}
+
+	err := s.repo.UpdateStatusByOrderNumber(ctx, orderNumber, orderStatus, paymentStatus)
+	if err != nil {
+		logger.Error("Failed to update order status from webhook:", err)
+		return err
+	}
 
 	return nil
 }
@@ -170,9 +187,19 @@ func (s *OrderService) AddToCart(ctx context.Context, userID, productID int, qua
 	// Check if product already in cart
 	found := false
 	for i, item := range items {
-		itemMap := item.(map[string]interface{})
-		if int(itemMap["product_id"].(float64)) == productID {
-			itemMap["quantity"] = int(itemMap["quantity"].(float64)) + quantity
+		itemMap, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+
+		productIDVal, ok1 := itemMap["product_id"].(float64)
+		quantityVal, ok2 := itemMap["quantity"].(float64)
+		if !ok1 || !ok2 {
+			continue
+		}
+
+		if int(productIDVal) == productID {
+			itemMap["quantity"] = int(quantityVal) + quantity
 			items[i] = itemMap
 			found = true
 			break
@@ -190,8 +217,18 @@ func (s *OrderService) AddToCart(ctx context.Context, userID, productID int, qua
 	// Recalculate total
 	var total float64
 	for _, item := range items {
-		itemMap := item.(map[string]interface{})
-		total += itemMap["price"].(float64) * float64(int(itemMap["quantity"].(float64)))
+		itemMap, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+
+		priceVal, ok1 := itemMap["price"].(float64)
+		quantityVal, ok2 := itemMap["quantity"].(float64)
+		if !ok1 || !ok2 {
+			continue
+		}
+
+		total += priceVal * float64(int(quantityVal))
 	}
 
 	cart["items"] = items
@@ -219,8 +256,17 @@ func (s *OrderService) RemoveFromCart(ctx context.Context, userID, productID int
 	// Remove product
 	newItems := []interface{}{}
 	for _, item := range items {
-		itemMap := item.(map[string]interface{})
-		if int(itemMap["product_id"].(float64)) != productID {
+		itemMap, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+
+		productIDVal, ok1 := itemMap["product_id"].(float64)
+		if !ok1 {
+			continue
+		}
+
+		if int(productIDVal) != productID {
 			newItems = append(newItems, item)
 		}
 	}
@@ -228,12 +274,69 @@ func (s *OrderService) RemoveFromCart(ctx context.Context, userID, productID int
 	// Recalculate total
 	var total float64
 	for _, item := range newItems {
-		itemMap := item.(map[string]interface{})
-		total += itemMap["price"].(float64) * float64(int(itemMap["quantity"].(float64)))
+		itemMap, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+
+		priceVal, ok1 := itemMap["price"].(float64)
+		quantityVal, ok2 := itemMap["quantity"].(float64)
+		if !ok1 || !ok2 {
+			continue
+		}
+
+		total += priceVal * float64(int(quantityVal))
 	}
 
 	cart["items"] = newItems
 	cart["total"] = total
 
 	return s.repo.SaveCart(ctx, userID, cart)
+}
+
+// Admin operations
+func (s *OrderService) GetAllOrders(ctx context.Context) ([]*models.Order, error) {
+	return s.repo.GetAllOrders(ctx)
+}
+
+func (s *OrderService) UpdateOrderStatus(ctx context.Context, orderID int, status string) error {
+	// Validate status
+	validStatuses := map[string]bool{
+		"pending":    true,
+		"processing": true,
+		"shipped":    true,
+		"delivered":  true,
+		"cancelled":  true,
+	}
+	if !validStatuses[status] {
+		return fmt.Errorf("invalid status: %s", status)
+	}
+
+	return s.repo.UpdateOrderStatus(ctx, orderID, status)
+}
+
+func (s *OrderService) UpdatePaymentStatus(ctx context.Context, orderID int, paymentStatus string) error {
+	// Validate payment status
+	validStatuses := map[string]bool{
+		"pending":   true,
+		"completed": true,
+		"failed":    true,
+		"refunded":  true,
+	}
+	if !validStatuses[paymentStatus] {
+		return fmt.Errorf("invalid payment status: %s", paymentStatus)
+	}
+
+	return s.repo.UpdatePaymentStatus(ctx, orderID, paymentStatus)
+}
+
+func (s *OrderService) GetSalesReport(ctx context.Context, startDate, endDate time.Time) (map[string]interface{}, error) {
+	if startDate.IsZero() {
+		startDate = time.Now().AddDate(0, -1, 0) // Default: last month
+	}
+	if endDate.IsZero() {
+		endDate = time.Now()
+	}
+
+	return s.repo.GetSalesReport(ctx, startDate, endDate)
 }

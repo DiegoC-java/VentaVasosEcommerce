@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
-	"github.com/tu-org/VentaVasosEcommerce/Servicios/tracking-service/internal/services"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/response"
+	"github.com/tu-org/VentaVasosEcommerce/Servicios/tracking-service/internal/services"
 )
 
 type TrackingHandler struct {
@@ -62,17 +62,27 @@ func (h *TrackingHandler) UpdateLocation(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	// Validate coordinates
+	if req.Latitude < -90 || req.Latitude > 90 || req.Longitude < -180 || req.Longitude > 180 {
+		response.BadRequest(w, "Invalid GPS coordinates")
+		return
+	}
+
+	if req.Status == "" {
+		req.Status = "IN_TRANSIT"
+	}
+
 	if err := h.service.UpdateLocation(ctx, id, req.Latitude, req.Longitude, req.Status, req.Notes); err != nil {
 		response.InternalError(w, err.Error())
 		return
 	}
 
 	response.Success(w, map[string]interface{}{
-		"message":    "Location updated",
+		"message":     "Location updated",
 		"shipment_id": id,
-		"latitude":   req.Latitude,
-		"longitude":  req.Longitude,
-		"timestamp":  time.Now().Unix(),
+		"latitude":    req.Latitude,
+		"longitude":   req.Longitude,
+		"timestamp":   time.Now().Unix(),
 	})
 }
 
@@ -93,11 +103,11 @@ func (h *TrackingHandler) GetETA(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.Success(w, map[string]interface{}{
-		"shipment_id":     id,
-		"eta":             eta,
-		"eta_unix":        eta.Unix(),
-		"distance_km":     distance,
-		"calculated_at":   time.Now(),
+		"shipment_id":   id,
+		"eta":           eta,
+		"eta_unix":      eta.Unix(),
+		"distance_km":   distance,
+		"calculated_at": time.Now(),
 	})
 }
 
@@ -137,4 +147,49 @@ func (h *TrackingHandler) GetDriverCurrent(w http.ResponseWriter, r *http.Reques
 	}
 
 	response.Success(w, shipment)
+}
+
+// Admin handlers
+func (h *TrackingHandler) GetAllShipments(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	shipments, err := h.service.GetAllShipments(ctx)
+	if err != nil {
+		response.InternalError(w, "Failed to get shipments")
+		return
+	}
+
+	response.Success(w, shipments)
+}
+
+func (h *TrackingHandler) AssignDriver(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	shipmentID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid shipment ID")
+		return
+	}
+
+	var req struct {
+		DriverID int `json:"driver_id"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if req.DriverID <= 0 {
+		response.BadRequest(w, "Driver ID is required")
+		return
+	}
+
+	if err := h.service.AssignDriver(ctx, shipmentID, req.DriverID); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Driver assigned successfully"})
 }

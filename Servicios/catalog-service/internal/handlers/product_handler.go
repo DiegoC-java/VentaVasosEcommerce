@@ -92,6 +92,12 @@ func (h *ProductHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Validate required fields
+	if product.SKU == "" || product.Name == "" || product.BasePriceCLP <= 0 {
+		response.BadRequest(w, "Missing required fields: sku, name, base_price_clp")
+		return
+	}
+
 	if err := h.service.CreateProduct(ctx, &product); err != nil {
 		response.InternalError(w, err.Error())
 		return
@@ -176,12 +182,25 @@ func (h *ProductHandler) GetProductPrice(w http.ResponseWriter, r *http.Request)
 	}
 
 	result := map[string]interface{}{
-		"product_id":         id,
-		"region":             region,
-		"price":              price,
-		"demand_multiplier":  multiplier,
-		"currency":           "CLP",
+		"product_id":        id,
+		"region":            region,
+		"price":             price,
+		"demand_multiplier": multiplier,
+		"currency":          "CLP",
 	}
 
 	response.Success(w, result)
+}
+
+// Admin handlers
+func (h *ProductHandler) GetInventoryReport(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	report, err := h.service.GetInventoryReport(ctx)
+	if err != nil {
+		response.InternalError(w, "Failed to generate inventory report")
+		return
+	}
+
+	response.Success(w, report)
 }

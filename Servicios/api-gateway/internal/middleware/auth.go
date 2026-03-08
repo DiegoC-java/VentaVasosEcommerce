@@ -18,6 +18,12 @@ func NewAuthMiddleware() *AuthMiddleware {
 
 func (m *AuthMiddleware) Authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Skip authentication for OPTIONS requests (CORS preflight)
+		if r.Method == http.MethodOptions {
+			next.ServeHTTP(w, r)
+			return
+		}
+
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
 			response.Error(w, http.StatusUnauthorized, "UNAUTHORIZED", "Missing authorization header")
@@ -58,6 +64,12 @@ func (m *AuthMiddleware) Authenticate(next http.Handler) http.Handler {
 func RequireRole(requiredRole string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// Skip role check for OPTIONS requests (CORS preflight)
+			if r.Method == http.MethodOptions {
+				next.ServeHTTP(w, r)
+				return
+			}
+
 			role, ok := r.Context().Value("role").(string)
 			if !ok || role != requiredRole {
 				response.Error(w, http.StatusForbidden, "FORBIDDEN", fmt.Sprintf("Requires %s role", requiredRole))

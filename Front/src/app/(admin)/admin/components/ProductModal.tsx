@@ -1,29 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-
-// Importamos las funciones del servicio sin la interfaz
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
-
-async function createProduct(product: any) {
-  const response = await fetch(`${API_URL}/products`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(product),
-  });
-  if (!response.ok) throw new Error('Error al crear producto');
-  return response.json();
-}
-
-async function updateProduct(id: number, product: any) {
-  const response = await fetch(`${API_URL}/products/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(product),
-  });
-  if (!response.ok) throw new Error('Error al actualizar producto');
-  return response.json();
-}
+import { createProduct, updateProduct, ProductPayload } from '@/services/adminService';
 
 interface ProductModalProps {
   product: any | null;
@@ -80,10 +58,10 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
     setLoading(true);
 
     try {
-      const payload: any = {
+      const payload: ProductPayload = {
         sku: formData.sku,
         name: formData.name,
-        description: formData.description,
+        description: formData.description || undefined,
         base_price_clp: parseFloat(formData.base_price_clp),
         stock: parseInt(formData.stock),
         material: formData.material || undefined,
@@ -106,7 +84,8 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
       onSuccess();
     } catch (error: any) {
       console.error('Error saving product:', error);
-      alert(error.message || 'Error al guardar el producto');
+      const errorMessage = error?.response?.data?.error || error.message || 'Error al guardar el producto';
+      alert(errorMessage);
     } finally {
       setLoading(false);
     }

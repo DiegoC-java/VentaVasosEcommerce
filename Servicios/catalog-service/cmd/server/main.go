@@ -56,7 +56,8 @@ func main() {
 	router.HandleFunc("/api/v1/products", productHandler.CreateProduct).Methods("POST")
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}", productHandler.UpdateProduct).Methods("PUT")
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}/stock", productHandler.UpdateStock).Methods("PATCH")
-
+	// Admin endpoints
+	router.HandleFunc("/api/v1/admin/reports/inventory", productHandler.GetInventoryReport).Methods("GET")
 	// Dynamic pricing endpoints
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}/price", productHandler.GetProductPrice).Methods("GET")
 

@@ -188,3 +188,65 @@ func (r *TrackingRepository) PublishLocationUpdate(ctx context.Context, shipment
 	channel := fmt.Sprintf("tracking:%d", shipmentID)
 	return r.redis.Publish(ctx, channel, data).Err()
 }
+
+// Admin operations
+func (r *TrackingRepository) GetAllShipments(ctx context.Context) ([]*models.Shipment, error) {
+	query := `
+		SELECT id, order_id, driver_id, status, current_lat, current_lng,
+		       estimated_eta, actual_delivery, created_at, updated_at
+		FROM logistics.shipments
+		ORDER BY created_at DESC
+	`
+	rows, err := r.db.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var shipments []*models.Shipment
+	for rows.Next() {
+		shipment := &models.Shipment{}
+
+		// Use nullable types for optional fields
+		var driverID *int
+		var currentLat, currentLng *float64
+		var estimatedETA, actualDelivery *time.Time
+
+		err := rows.Scan(
+			&shipment.ID,
+			&shipment.OrderID,
+			&driverID,
+			&shipment.Status,
+			&currentLat,
+			&currentLng,
+			&estimatedETA,
+			&actualDelivery,
+			&shipment.CreatedAt,
+			&shipment.UpdatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		// Assign nullable fields
+		shipment.DriverID = driverID
+		shipment.CurrentLat = currentLat
+		shipment.CurrentLng = currentLng
+		shipment.EstimatedETA = estimatedETA
+		shipment.ActualDelivery = actualDelivery
+
+		shipments = append(shipments, shipment)
+	}
+
+	return shipments, rows.Err()
+}
+
+func (r *TrackingRepository) AssignDriver(ctx context.Context, shipmentID, driverID int) error {
+	query := `
+		UPDATE logistics.shipments
+		SET driver_id = $1, status = 'DISPATCHED', updated_at = NOW()
+		WHERE id = $2
+	`
+	_, err := r.db.Exec(ctx, query, driverID, shipmentID)
+	return err
+}

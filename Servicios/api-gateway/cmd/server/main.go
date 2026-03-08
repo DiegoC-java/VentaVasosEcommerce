@@ -58,34 +58,47 @@ func main() {
 	api.Use(rateLimiter.Limit)
 	api.Use(middleware.LoggingMiddleware)
 
-	// Authentication routes (public, no JWT required)
-	api.HandleFunc("/auth/login", authHandler.Login).Methods("POST")
-	api.HandleFunc("/auth/register", authHandler.Register).Methods("POST")
+	// Authentication routes (public)
+	api.HandleFunc("/auth/login", authHandler.Login).Methods("POST", "OPTIONS")
+	api.HandleFunc("/auth/register", authHandler.Register).Methods("POST", "OPTIONS")
 
-	// Public routes (no auth)
-	api.HandleFunc("/products", serviceProxy.ProxyToCatalog).Methods("GET")
-	api.HandleFunc("/products/{id}", serviceProxy.ProxyToCatalog).Methods("GET")
+	// Public products (no auth)
+	api.HandleFunc("/products", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
+	api.HandleFunc("/products/{id:[0-9]+}", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
 
 	// Protected routes (JWT required)
 	protected := api.PathPrefix("").Subrouter()
 	protected.Use(authMiddleware.Authenticate)
 
 	// User profile
-	protected.HandleFunc("/auth/me", authHandler.GetProfile).Methods("GET")
+	protected.HandleFunc("/auth/me", authHandler.GetProfile).Methods("GET", "OPTIONS")
 
-	// Cart & Orders
-	protected.HandleFunc("/cart", serviceProxy.ProxyToOrder).Methods("GET", "POST", "DELETE")
-	protected.HandleFunc("/cart/items", serviceProxy.ProxyToOrder).Methods("POST")
-	protected.HandleFunc("/cart/items/{id}", serviceProxy.ProxyToOrder).Methods("DELETE")
-	protected.HandleFunc("/orders", serviceProxy.ProxyToOrder).Methods("GET", "POST")
-	protected.HandleFunc("/orders/{id}", serviceProxy.ProxyToOrder).Methods("GET")
-	protected.HandleFunc("/orders/{id}/payment", serviceProxy.ProxyToOrder).Methods("POST")
-
-	// Admin routes (role: ADMIN)
-	adminRoutes := protected.PathPrefix("").Subrouter()
+	// Admin routes (role: ADMIN) - DEFINIR ANTES QUE RUTAS GENERALES
+	adminRoutes := protected.PathPrefix("/admin").Subrouter()
 	adminRoutes.Use(middleware.RequireRole("ADMIN"))
-	adminRoutes.HandleFunc("/products", serviceProxy.ProxyToCatalog).Methods("POST", "PUT", "DELETE")
-	adminRoutes.HandleFunc("/products/{id}/stock", serviceProxy.ProxyToCatalog).Methods("PATCH")
+
+	adminRoutes.HandleFunc("/orders", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
+	adminRoutes.HandleFunc("/orders/{id:[0-9]+}/status", serviceProxy.ProxyToOrder).Methods("PATCH", "OPTIONS")
+	adminRoutes.HandleFunc("/orders/{id:[0-9]+}/payment-status", serviceProxy.ProxyToOrder).Methods("PATCH", "OPTIONS")
+	adminRoutes.HandleFunc("/users", authHandler.GetAllUsers).Methods("GET", "OPTIONS")
+	adminRoutes.HandleFunc("/users/{id:[0-9]+}", authHandler.DeleteUser).Methods("DELETE", "OPTIONS")
+	adminRoutes.HandleFunc("/shipments", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
+	adminRoutes.HandleFunc("/shipments/{id:[0-9]+}/assign", serviceProxy.ProxyToTracking).Methods("POST", "OPTIONS")
+	adminRoutes.HandleFunc("/reports/sales", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
+	adminRoutes.HandleFunc("/reports/inventory", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
+
+	// General protected routes (Cart & Orders)
+	protected.HandleFunc("/cart", serviceProxy.ProxyToOrder).Methods("GET", "POST", "DELETE", "OPTIONS")
+	protected.HandleFunc("/cart/items", serviceProxy.ProxyToOrder).Methods("POST", "OPTIONS")
+	protected.HandleFunc("/cart/items/{id}", serviceProxy.ProxyToOrder).Methods("DELETE", "OPTIONS")
+	protected.HandleFunc("/orders", serviceProxy.ProxyToOrder).Methods("GET", "POST", "OPTIONS")
+	protected.HandleFunc("/orders/{id:[0-9]+}", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/orders/{id:[0-9]+}/payment", serviceProxy.ProxyToOrder).Methods("POST", "OPTIONS")
+
+	// Admin product management (Catalog)
+	protected.HandleFunc("/products", serviceProxy.ProxyToCatalog).Methods("POST", "OPTIONS")
+	protected.HandleFunc("/products/{id:[0-9]+}", serviceProxy.ProxyToCatalog).Methods("PUT", "DELETE", "OPTIONS")
+	protected.HandleFunc("/products/{id:[0-9]+}/stock", serviceProxy.ProxyToCatalog).Methods("PATCH", "OPTIONS")
 
 	// CORS configuration
 	corsHandler := cors.New(cors.Options{

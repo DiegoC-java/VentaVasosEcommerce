@@ -32,6 +32,12 @@ func (h *NotificationHandler) SendEmail(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	// Validate required fields
+	if req.To == "" || req.Subject == "" || req.Body == "" {
+		response.BadRequest(w, "Missing required fields: to, subject, body")
+		return
+	}
+
 	if err := h.service.SendEmail(ctx, req.To, req.Subject, req.Body); err != nil {
 		response.InternalError(w, err.Error())
 		return
@@ -50,6 +56,12 @@ func (h *NotificationHandler) SendSMS(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	// Validate required fields
+	if req.To == "" || req.Body == "" {
+		response.BadRequest(w, "Missing required fields: to, body")
 		return
 	}
 
@@ -72,6 +84,12 @@ func (h *NotificationHandler) SendPush(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	// Validate required fields
+	if req.To == "" || req.Title == "" || req.Body == "" {
+		response.BadRequest(w, "Missing required fields: to, title, body")
 		return
 	}
 

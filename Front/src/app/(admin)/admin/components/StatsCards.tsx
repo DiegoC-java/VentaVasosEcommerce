@@ -1,26 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-
-interface Stats {
-  totalProducts: number;
-  lowStockProducts: number;
-  totalOrders: number;
-  pendingOrders: number;
-  totalRevenue: number;
-  totalUsers: number;
-}
+import { getAdminStats, AdminStats } from '@/services/adminService';
 
 export default function StatsCards() {
-  const [stats, setStats] = useState<Stats>({
+  const [stats, setStats] = useState<AdminStats>({
     totalProducts: 0,
     lowStockProducts: 0,
     totalOrders: 0,
     pendingOrders: 0,
     totalRevenue: 0,
     totalUsers: 0,
+    revenueThisMonth: 0,
+    ordersThisMonth: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchStats();
@@ -28,21 +23,14 @@ export default function StatsCards() {
 
   const fetchStats = async () => {
     try {
-      // TODO: Implementar llamadas reales a las APIs
-      // Por ahora usamos datos de ejemplo
-      setTimeout(() => {
-        setStats({
-          totalProducts: 124,
-          lowStockProducts: 8,
-          totalOrders: 356,
-          pendingOrders: 12,
-          totalRevenue: 8450000,
-          totalUsers: 1248,
-        });
-        setLoading(false);
-      }, 500);
+      setLoading(true);
+      setError(null);
+      const data = await getAdminStats();
+      setStats(data);
     } catch (error) {
       console.error('Error fetching stats:', error);
+      setError('Error al cargar las estadísticas');
+    } finally {
       setLoading(false);
     }
   };
@@ -51,6 +39,17 @@ export default function StatsCards() {
     return (
       <div className="admin-loading">
         <div>Cargando estadísticas...</div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="admin-error" style={{ padding: '20px', background: '#fee', borderRadius: '8px', color: '#c33' }}>
+        {error}
+        <button onClick={fetchStats} style={{ marginLeft: '10px', padding: '5px 15px' }}>
+          Reintentar
+        </button>
       </div>
     );
   }
@@ -98,13 +97,13 @@ export default function StatsCards() {
           <div>
             <div className="admin-stat-title">Ingresos del Mes</div>
             <div className="admin-stat-value" style={{ fontSize: '24px' }}>
-              {formatCurrency(stats.totalRevenue)}
+              {formatCurrency(stats.revenueThisMonth || 0)}
             </div>
           </div>
           <div className="admin-stat-icon green">💰</div>
         </div>
-        <div className="admin-stat-change positive">
-          +8.3% vs mes anterior
+        <div className="admin-stat-change">
+          Total: {formatCurrency(stats.totalRevenue)}
         </div>
       </div>
 

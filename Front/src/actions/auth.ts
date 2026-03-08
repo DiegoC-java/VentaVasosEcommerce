@@ -10,20 +10,12 @@ export async function register(datos: unknown) {
   try {
     const validado = RegisterSchema.parse(datos);
 
-    // Rate limiting: máx 5 intentos por hora
-    // TEMPORALMENTE DESHABILITADO - TODO: Arreglar Redis
-    // const permitido = await verificarRateLimit(`register:${validado.email}`, 5, 3600);
-    // if (!permitido) {
-    //   return {
-    //     exito: false,
-    //     error: 'Demasiados intentos. Intenta en 1 hora.',
-    //   };
-    // }
-
     // Llamar al API Gateway para registrar usuario
+    // El backend enviará Set-Cookie header y el navegador guardará la cookie automáticamente
     const response = await fetch(`${API_URL}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include', // Importante: permite que el navegador guarde cookies
       body: JSON.stringify({
         email: validado.email,
         password: validado.password,
@@ -41,15 +33,7 @@ export async function register(datos: unknown) {
       };
     }
 
-    // Guardar token en cookie
-    const cookieStore = await cookies();
-    cookieStore.set('auth_token', data.data.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60, // 7 días
-    });
-
+    // El backend ya estableció la cookie con Set-Cookie header
     return {
       exito: true,
       usuario: data.data.user,
@@ -72,20 +56,12 @@ export async function login(datos: unknown) {
   try {
     const validado = LoginSchema.parse(datos);
 
-    // Rate limiting: máx 5 intentos por 15 minutos
-    // TEMPORALMENTE DESHABILITADO - TODO: Arreglar Redis
-    // const permitido = await verificarRateLimit(`login:${validado.email}`, 5, 900);
-    // if (!permitido) {
-    //   return {
-    //     exito: false,
-    //     error: 'Demasiados intentos. Intenta en 15 minutos.',
-    //   };
-    // }
-
     // Llamar al API Gateway para login
+    // El backend enviará Set-Cookie header y el navegador guardará la cookie automáticamente
     const response = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include', // Importante: permite que el navegador guarde cookies
       body: JSON.stringify({
         email: validado.email,
         password: validado.password,
@@ -101,15 +77,8 @@ export async function login(datos: unknown) {
       };
     }
 
-    // Guardar token en cookie
-    const cookieStore = await cookies();
-    cookieStore.set('auth_token', data.data.token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60, // 7 días
-    });
-
+    // El backend ya estableció la cookie con Set-Cookie header
+    // No necesitamos hacer nada más aquí
     return {
       exito: true,
       usuario: data.data.user,
@@ -129,6 +98,7 @@ export async function login(datos: unknown) {
 }
 
 export async function logout() {
+  // Server-side: eliminar la cookie de sesión
   const cookieStore = await cookies();
   cookieStore.delete('auth_token');
   return { exito: true };

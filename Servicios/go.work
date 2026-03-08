@@ -1,0 +1,10 @@
+go 1.25.0
+
+use (
+	./api-gateway
+	./catalog-service
+	./notification-service
+	./order-service
+	./shared
+	./tracking-service
+)

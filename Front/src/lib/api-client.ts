@@ -71,6 +71,7 @@ export class ApiClient {
       const response = await fetch(url, {
         ...options,
         headers: mergedHeaders,
+        credentials: 'include', // Envía cookies en cross-origin (localhost:3000 → localhost:8080)
       });
 
       // Si es 401, el token expiró
@@ -88,7 +89,10 @@ export class ApiClient {
       // API Gateway responde con { success: true/false }
       if (!response.ok || !data.success) {
         const errorMessage = !data.success ? data.error?.message : 'Error en la petición';
-        throw new Error(errorMessage || 'Error desconocido');
+        const error = new Error(errorMessage || 'Error desconocido');
+        // Agregar información adicional del error para debugging
+        (error as any).response = { data, status: response.status };
+        throw error;
       }
 
       // Retornar solo los datos (unwrap)

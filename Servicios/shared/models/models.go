@@ -57,6 +57,7 @@ type Order struct {
 	PaymentID         *string    `json:"payment_id,omitempty"`
 	PaymentStatus     string     `json:"payment_status"`
 	Region            string     `json:"region"`
+	DeliveryAddress   string     `json:"delivery_address,omitempty"`
 	CreatedAt         time.Time  `json:"created_at"`
 	UpdatedAt         time.Time  `json:"updated_at"`
 	EstimatedDelivery *time.Time `json:"estimated_delivery,omitempty"`

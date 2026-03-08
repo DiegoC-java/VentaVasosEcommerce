@@ -311,3 +311,70 @@ func (r *ProductRepository) GetDynamicPrice(ctx context.Context, productID int, 
 
 	return &dp, nil
 }
+
+// Admin operations
+func (r *ProductRepository) GetInventoryReport(ctx context.Context) (map[string]interface{}, error) {
+	query := `
+		SELECT 
+			COUNT(*) as total_products,
+			SUM(stock) as total_stock,
+			COUNT(CASE WHEN stock <= 10 THEN 1 END) as low_stock_products,
+			COUNT(CASE WHEN stock = 0 THEN 1 END) as out_of_stock_products,
+			AVG(base_price_clp) as average_price,
+			SUM(base_price_clp * stock) as total_inventory_value
+		FROM products
+	`
+
+	var totalProducts, totalStock, lowStockProducts, outOfStockProducts int
+	var averagePrice, totalInventoryValue float64
+
+	err := r.db.QueryRow(ctx, query).Scan(
+		&totalProducts,
+		&totalStock,
+		&lowStockProducts,
+		&outOfStockProducts,
+		&averagePrice,
+		&totalInventoryValue,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	// Get products by material
+	materialQuery := `
+		SELECT material, COUNT(*) as count, SUM(stock) as total_stock
+		FROM products
+		GROUP BY material
+		ORDER BY count DESC
+	`
+
+	rows, err := r.db.Query(ctx, materialQuery)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	materialStats := make([]map[string]interface{}, 0)
+	for rows.Next() {
+		var material string
+		var count, totalStock int
+		if err := rows.Scan(&material, &count, &totalStock); err != nil {
+			continue
+		}
+		materialStats = append(materialStats, map[string]interface{}{
+			"material":    material,
+			"count":       count,
+			"total_stock": totalStock,
+		})
+	}
+
+	return map[string]interface{}{
+		"total_products":        totalProducts,
+		"total_stock":           totalStock,
+		"low_stock_products":    lowStockProducts,
+		"out_of_stock_products": outOfStockProducts,
+		"average_price":         averagePrice,
+		"total_inventory_value": totalInventoryValue,
+		"by_material":           materialStats,
+	}, nil
+}

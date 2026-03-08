@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getProducts } from '@/services/catalogService';
+import { deleteProduct } from '@/services/adminService';
 
 interface Product {
   id: number;
@@ -47,19 +48,17 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('¿Estás seguro de que deseas eliminar este producto?')) {
+    if (!confirm('¿Estás seguro de que deseas eliminar este producto? Esta acción no se puede deshacer.')) {
       return;
     }
 
     try {
-      // TODO: Implementar deleteProduct en catalogService
-      console.log('Delete product:', id);
-      alert('Función de eliminar por implementar');
-      // await deleteProduct(id);
-      // fetchProducts();
-    } catch (error) {
+      await deleteProduct(id);
+      alert('Producto eliminado exitosamente');
+      fetchProducts();
+    } catch (error: any) {
       console.error('Error deleting product:', error);
-      alert('Error al eliminar el producto');
+      alert(error.message || 'Error al eliminar el producto');
     }
   };
 

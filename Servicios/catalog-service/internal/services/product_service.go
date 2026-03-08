@@ -129,3 +129,8 @@ func (s *ProductService) validateProduct(product *models.Product) error {
 	}
 	return nil
 }
+
+// Admin operations
+func (s *ProductService) GetInventoryReport(ctx context.Context) (map[string]interface{}, error) {
+	return s.repo.GetInventoryReport(ctx)
+}

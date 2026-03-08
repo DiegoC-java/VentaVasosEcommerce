@@ -56,6 +56,12 @@ func main() {
 	api.HandleFunc("/orders/{id}/payment", orderHandler.ProcessPayment).Methods("POST")
 	api.HandleFunc("/webhooks/webpay", orderHandler.WebpayWebhook).Methods("POST")
 
+	// Admin endpoints
+	api.HandleFunc("/admin/orders", orderHandler.GetAllOrders).Methods("GET")
+	api.HandleFunc("/admin/orders/{id}/status", orderHandler.UpdateOrderStatus).Methods("PATCH")
+	api.HandleFunc("/admin/orders/{id}/payment-status", orderHandler.UpdatePaymentStatus).Methods("PATCH")
+	api.HandleFunc("/admin/reports/sales", orderHandler.GetSalesReport).Methods("GET")
+
 	// Start server
 	port := os.Getenv("PORT")
 	if port == "" {

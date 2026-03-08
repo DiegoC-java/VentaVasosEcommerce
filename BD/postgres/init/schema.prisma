@@ -2,13 +2,15 @@
 // Base de datos unificada para CRUD del Frontend
 
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "linux-musl"]
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "linux-musl"]
+  previewFeatures = ["multiSchema"]
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  schemas  = ["public", "logistics"]
 }
 
 // ============================================
@@ -38,6 +40,7 @@ model User {
   @@index([role])
   @@index([lastPing])
   @@map("users")
+  @@schema("public")
 }
 
 // ============================================
@@ -72,6 +75,7 @@ model Product {
   @@index([capacity])
   @@index([stock])
   @@map("products")
+  @@schema("public")
 }
 
 model DynamicPrice {
@@ -95,6 +99,7 @@ model DynamicPrice {
   @@index([region])
   @@index([validFrom, validUntil])
   @@map("dynamic_prices")
+  @@schema("public")
 }
 
 // ============================================
@@ -128,6 +133,7 @@ model Order {
   @@index([region])
   @@index([orderNumber])
   @@map("orders")
+  @@schema("public")
 }
 
 model OrderItem {
@@ -144,6 +150,7 @@ model OrderItem {
   @@index([orderId])
   @@index([productId])
   @@map("order_items")
+  @@schema("public")
 }
 
 // ============================================
@@ -175,6 +182,7 @@ model Shipment {
   @@index([driverId])
   @@index([createdAt])
   @@map("shipments")
+  @@schema("logistics")
 }
 
 model ShipmentUpdate {
@@ -192,6 +200,7 @@ model ShipmentUpdate {
   @@index([shipmentId])
   @@index([timestamp])
   @@map("shipment_updates")
+  @@schema("logistics")
 }
 
 model Return {
@@ -216,4 +225,5 @@ model Return {
   @@index([status])
   @@index([createdAt])
   @@map("returns")
+  @@schema("logistics")
 }

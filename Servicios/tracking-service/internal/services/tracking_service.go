@@ -144,7 +144,13 @@ func (s *TrackingService) StartLocationSubscriber() {
 			continue
 		}
 
-		shipmentID := int(location["shipment_id"].(float64))
+		// Safely extract shipment_id
+		shipmentIDVal, ok := location["shipment_id"].(float64)
+		if !ok {
+			logger.Error("Invalid shipment_id in location update")
+			continue
+		}
+		shipmentID := int(shipmentIDVal)
 
 		// Broadcast to WebSocket clients
 		s.hub.BroadcastLocation(shipmentID, map[string]interface{}{
@@ -174,4 +180,16 @@ func haversineDistance(lat1, lng1, lat2, lng2 float64) float64 {
 
 func toRadians(deg float64) float64 {
 	return deg * math.Pi / 180
+}
+
+// Admin operations
+func (s *TrackingService) GetAllShipments(ctx context.Context) ([]*models.Shipment, error) {
+	return s.repo.GetAllShipments(ctx)
+}
+
+func (s *TrackingService) AssignDriver(ctx context.Context, shipmentID, driverID int) error {
+	if driverID <= 0 {
+		return fmt.Errorf("invalid driver ID")
+	}
+	return s.repo.AssignDriver(ctx, shipmentID, driverID)
 }

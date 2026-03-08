@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/order-service/internal/services"
@@ -22,7 +23,11 @@ func NewOrderHandler(service *services.OrderService) *OrderHandler {
 
 func (h *OrderHandler) GetCart(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	userID, _ := strconv.Atoi(r.Header.Get("X-User-ID"))
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID == 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
 
 	cart, err := h.service.GetCart(ctx, userID)
 	if err != nil {
@@ -35,7 +40,11 @@ func (h *OrderHandler) GetCart(w http.ResponseWriter, r *http.Request) {
 
 func (h *OrderHandler) AddToCart(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	userID, _ := strconv.Atoi(r.Header.Get("X-User-ID"))
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID == 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
 
 	var req struct {
 		ProductID int     `json:"product_id"`
@@ -45,6 +54,12 @@ func (h *OrderHandler) AddToCart(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	// Validate required fields
+	if req.ProductID <= 0 || req.Quantity <= 0 || req.Price <= 0 {
+		response.BadRequest(w, "Invalid product_id, quantity or price")
 		return
 	}
 
@@ -58,7 +73,11 @@ func (h *OrderHandler) AddToCart(w http.ResponseWriter, r *http.Request) {
 
 func (h *OrderHandler) RemoveFromCart(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	userID, _ := strconv.Atoi(r.Header.Get("X-User-ID"))
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID == 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
 	vars := mux.Vars(r)
 
 	productID, err := strconv.Atoi(vars["product_id"])
@@ -77,7 +96,11 @@ func (h *OrderHandler) RemoveFromCart(w http.ResponseWriter, r *http.Request) {
 
 func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	userID, _ := strconv.Atoi(r.Header.Get("X-User-ID"))
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID == 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
 
 	var req struct {
 		DeliveryAddress string  `json:"delivery_address"`
@@ -87,6 +110,12 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	// Validate required fields
+	if req.DeliveryAddress == "" || req.Latitude == 0 || req.Longitude == 0 {
+		response.BadRequest(w, "Missing required fields: delivery_address, latitude, longitude")
 		return
 	}
 
@@ -193,4 +222,114 @@ func (h *OrderHandler) WebpayWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.Success(w, map[string]string{"message": "Webhook processed"})
+}
+
+// Admin handlers
+func (h *OrderHandler) GetAllOrders(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	orders, err := h.service.GetAllOrders(ctx)
+	if err != nil {
+		response.InternalError(w, "Failed to get orders")
+		return
+	}
+
+	response.Success(w, orders)
+}
+
+func (h *OrderHandler) UpdateOrderStatus(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid order ID")
+		return
+	}
+
+	var req struct {
+		Status string `json:"status"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if req.Status == "" {
+		response.BadRequest(w, "Status is required")
+		return
+	}
+
+	if err := h.service.UpdateOrderStatus(ctx, id, req.Status); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Order status updated"})
+}
+
+func (h *OrderHandler) UpdatePaymentStatus(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid order ID")
+		return
+	}
+
+	var req struct {
+		PaymentStatus string `json:"payment_status"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if req.PaymentStatus == "" {
+		response.BadRequest(w, "Payment status is required")
+		return
+	}
+
+	if err := h.service.UpdatePaymentStatus(ctx, id, req.PaymentStatus); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Payment status updated"})
+}
+
+func (h *OrderHandler) GetSalesReport(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	// Parse query parameters for date range
+	startDateStr := r.URL.Query().Get("start_date")
+	endDateStr := r.URL.Query().Get("end_date")
+
+	var startDate, endDate time.Time
+	var err error
+
+	if startDateStr != "" {
+		startDate, err = time.Parse("2006-01-02", startDateStr)
+		if err != nil {
+			response.BadRequest(w, "Invalid start_date format (use YYYY-MM-DD)")
+			return
+		}
+	}
+
+	if endDateStr != "" {
+		endDate, err = time.Parse("2006-01-02", endDateStr)
+		if err != nil {
+			response.BadRequest(w, "Invalid end_date format (use YYYY-MM-DD)")
+			return
+		}
+	}
+
+	report, err := h.service.GetSalesReport(ctx, startDate, endDate)
+	if err != nil {
+		response.InternalError(w, "Failed to generate sales report")
+		return
+	}
+
+	response.Success(w, report)
 }

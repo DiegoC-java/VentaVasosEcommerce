@@ -45,26 +45,26 @@ func isDeadlockError(err error) bool {
 // CreateOrder inserts a new order with items (with deadlock retry logic)
 func (r *OrderRepository) CreateOrder(ctx context.Context, order *models.Order, items []models.OrderItem) error {
 	var lastErr error
-	
+
 	for attempt := 0; attempt < maxRetries; attempt++ {
 		if attempt > 0 {
 			// Wait before retrying
 			time.Sleep(retryDelay * time.Duration(attempt))
 		}
-		
+
 		err := r.createOrderTransaction(ctx, order, items)
 		if err == nil {
 			return nil
 		}
-		
+
 		// Retry only on deadlock errors
 		if !isDeadlockError(err) {
 			return err
 		}
-		
+
 		lastErr = err
 	}
-	
+
 	return fmt.Errorf("failed after %d retries due to deadlock: %w", maxRetries, lastErr)
 }
 
@@ -76,17 +76,19 @@ func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *mod
 	}
 	defer tx.Rollback(ctx)
 
-	// Insert order
+	// Insert order with payment_status and delivery_address
 	query := `
-		INSERT INTO orders (user_id, total_amount, status, region)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO orders (user_id, total_amount, status, payment_status, region, delivery_address)
+		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING id, order_number, created_at
 	`
 	err = tx.QueryRow(ctx, query,
 		order.UserID,
 		order.TotalAmount,
 		order.Status,
+		order.PaymentStatus,
 		order.Region,
+		order.DeliveryAddress,
 	).Scan(&order.ID, &order.OrderNumber, &order.CreatedAt)
 	if err != nil {
 		return err
@@ -98,12 +100,7 @@ func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *mod
 		VALUES ($1, $2, $3, $4)
 	`
 	for _, item := range items {
-		_, err := tx.Exec(ctx, itemQuery, order.ID, item.ProductID, item.Quantity, item.UnitPrice)
-		if err != nil {
-			return err
-		}
-
-		// Lock product row and check stock (SELECT FOR UPDATE)
+		// Lock product row and check stock (SELECT FOR UPDATE) early to avoid deadlocks
 		var currentStock int
 		lockQuery := `SELECT stock FROM products WHERE id = $1 FOR UPDATE`
 		err = tx.QueryRow(ctx, lockQuery, item.ProductID).Scan(&currentStock)
@@ -115,6 +112,12 @@ func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *mod
 		if currentStock < item.Quantity {
 			return fmt.Errorf("insufficient stock for product %d (available: %d, requested: %d)",
 				item.ProductID, currentStock, item.Quantity)
+		}
+
+		// Insert item
+		_, err = tx.Exec(ctx, itemQuery, order.ID, item.ProductID, item.Quantity, item.UnitPrice)
+		if err != nil {
+			return err
 		}
 
 		// Decrement stock
@@ -129,18 +132,18 @@ func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *mod
 		return err
 	}
 
-	// Clear cart from Redis
-	r.redis.Del(ctx, fmt.Sprintf("cart:%d", order.UserID))
+	// Clear cart from Redis (Best effort after commit)
+	_ = r.ClearCart(ctx, order.UserID)
 
 	return nil
 }
 
 // GetByID retrieves an order and its items
 func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, []models.OrderItem, error) {
-	// Get order
+	// Get order including delivery_address
 	query := `
 		SELECT id, user_id, order_number, total_amount, status, payment_status,
-		       region, created_at, updated_at
+		       region, delivery_address, created_at, updated_at
 		FROM orders
 		WHERE id = $1
 	`
@@ -153,6 +156,7 @@ func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, [
 		&order.Status,
 		&order.PaymentStatus,
 		&order.Region,
+		&order.DeliveryAddress,
 		&order.CreatedAt,
 		&order.UpdatedAt,
 	)
@@ -188,7 +192,7 @@ func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, [
 func (r *OrderRepository) GetByUserID(ctx context.Context, userID int) ([]models.Order, error) {
 	query := `
 		SELECT id, user_id, order_number, total_amount, status, payment_status,
-		       region, created_at, updated_at
+		       region, delivery_address, created_at, updated_at
 		FROM orders
 		WHERE user_id = $1
 		ORDER BY created_at DESC
@@ -210,6 +214,7 @@ func (r *OrderRepository) GetByUserID(ctx context.Context, userID int) ([]models
 			&order.Status,
 			&order.PaymentStatus,
 			&order.Region,
+			&order.DeliveryAddress,
 			&order.CreatedAt,
 			&order.UpdatedAt,
 		); err != nil {
@@ -229,6 +234,17 @@ func (r *OrderRepository) UpdateStatus(ctx context.Context, id int, status, paym
 		WHERE id = $3
 	`
 	_, err := r.db.Exec(ctx, query, status, paymentStatus, id)
+	return err
+}
+
+// UpdateStatusByOrderNumber updates order status using the order number
+func (r *OrderRepository) UpdateStatusByOrderNumber(ctx context.Context, orderNumber string, status, paymentStatus string) error {
+	query := `
+		UPDATE orders
+		SET status = $1, payment_status = $2, updated_at = NOW()
+		WHERE order_number = $3
+	`
+	_, err := r.db.Exec(ctx, query, status, paymentStatus, orderNumber)
 	return err
 }
 
@@ -264,4 +280,98 @@ func (r *OrderRepository) SaveCart(ctx context.Context, userID int, cart map[str
 func (r *OrderRepository) ClearCart(ctx context.Context, userID int) error {
 	key := fmt.Sprintf("cart:%d", userID)
 	return r.redis.Del(ctx, key).Err()
+}
+
+// Admin operations
+func (r *OrderRepository) GetAllOrders(ctx context.Context) ([]*models.Order, error) {
+	query := `
+		SELECT id, user_id, order_number, total_amount, status, payment_status,
+			   region, created_at, updated_at
+		FROM orders
+		ORDER BY created_at DESC
+	`
+	rows, err := r.db.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var orders []*models.Order
+	for rows.Next() {
+		order := &models.Order{}
+		err := rows.Scan(
+			&order.ID,
+			&order.UserID,
+			&order.OrderNumber,
+			&order.TotalAmount,
+			&order.Status,
+			&order.PaymentStatus,
+			&order.Region,
+			&order.CreatedAt,
+			&order.UpdatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+		orders = append(orders, order)
+	}
+
+	return orders, rows.Err()
+}
+
+func (r *OrderRepository) UpdateOrderStatus(ctx context.Context, orderID int, status string) error {
+	query := `
+		UPDATE orders
+		SET status = $1, updated_at = NOW()
+		WHERE id = $2
+	`
+	_, err := r.db.Exec(ctx, query, status, orderID)
+	return err
+}
+
+func (r *OrderRepository) UpdatePaymentStatus(ctx context.Context, orderID int, paymentStatus string) error {
+	query := `
+		UPDATE orders
+		SET payment_status = $1, updated_at = NOW()
+		WHERE id = $2
+	`
+	_, err := r.db.Exec(ctx, query, paymentStatus, orderID)
+	return err
+}
+
+func (r *OrderRepository) GetSalesReport(ctx context.Context, startDate, endDate time.Time) (map[string]interface{}, error) {
+	query := `
+		SELECT 
+			COUNT(*) as total_orders,
+			SUM(total_amount) as total_sales,
+			AVG(total_amount) as average_order,
+			COUNT(CASE WHEN payment_status = 'completed' THEN 1 END) as paid_orders,
+			COUNT(CASE WHEN payment_status = 'pending' THEN 1 END) as pending_orders
+		FROM orders
+		WHERE created_at BETWEEN $1 AND $2
+	`
+
+	var totalOrders, paidOrders, pendingOrders int
+	var totalSales, averageOrder float64
+
+	err := r.db.QueryRow(ctx, query, startDate, endDate).Scan(
+		&totalOrders,
+		&totalSales,
+		&averageOrder,
+		&paidOrders,
+		&pendingOrders,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return map[string]interface{}{
+		"total_orders":   totalOrders,
+		"total_sales":    totalSales,
+		"average_order":  averageOrder,
+		"paid_orders":    paidOrders,
+		"pending_orders": pendingOrders,
+		"start_date":     startDate,
+		"end_date":       endDate,
+	}, nil
 }
