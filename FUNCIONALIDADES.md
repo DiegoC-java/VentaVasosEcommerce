@@ -167,7 +167,7 @@
 |---|---|---|
 | Home | ✅ | `/` |
 | Tienda (listado de productos) | ✅ | `/` (ShopManager) |
-| Detalle de producto | ❌ | `/productos/{id}` |
+| Detalle de producto | 🔧 | `/productos/{id}` — vista base implementada; falta integrar acciones reales (carrito/favoritos) |
 | Carrito | ✅ | `/carrito` |
 | Login | ✅ | `/login` |
 | Registro | ✅ | `/register` |
@@ -209,7 +209,7 @@
 
 ### Alta Prioridad
 - [ ] Integración real con **Webpay Plus** (Transbank SDK)
-- [ ] Página de **detalle de producto** en frontend
+- [ ] Completar **detalle de producto** (acciones reales de carrito/favoritos)
 - [ ] **Checkout paso a paso** (dirección → pago → confirmación)
 - [ ] **Historial de órdenes** del usuario en "Mi cuenta"
 - [ ] **Email de confirmación** al registrarse y al crear orden

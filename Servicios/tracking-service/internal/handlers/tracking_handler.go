@@ -193,3 +193,34 @@ func (h *TrackingHandler) AssignDriver(w http.ResponseWriter, r *http.Request) {
 
 	response.Success(w, map[string]string{"message": "Driver assigned successfully"})
 }
+
+func (h *TrackingHandler) UpdateShipmentStatus(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	shipmentID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid shipment ID")
+		return
+	}
+
+	var req struct {
+		Status string `json:"status"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if req.Status == "" {
+		response.BadRequest(w, "Status is required")
+		return
+	}
+
+	if err := h.service.UpdateShipmentStatus(ctx, shipmentID, req.Status); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Shipment status updated"})
+}

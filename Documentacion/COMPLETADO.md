@@ -27,7 +27,7 @@ docker compose up -d
 
 3. **Documentación Actualizada**
    - ✓ Creado `QUICKSTART.md` (guía completa de inicio)
-   - ✓ Creado `.env.example` (template de variables)
+   - ✓ Configurado `.env` como fuente única de variables
    - ✓ Actualizado `README.md` (instrucciones simplificadas)
    - ✓ Actualizado `verify.sh` (verificación actualizada)
    - ✓ Creado `test-setup.sh` (script de prueba rápida)

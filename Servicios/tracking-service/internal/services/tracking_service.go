@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -192,4 +193,48 @@ func (s *TrackingService) AssignDriver(ctx context.Context, shipmentID, driverID
 		return fmt.Errorf("invalid driver ID")
 	}
 	return s.repo.AssignDriver(ctx, shipmentID, driverID)
+}
+
+func (s *TrackingService) UpdateShipmentStatus(ctx context.Context, shipmentID int, status string) error {
+	normalizedStatus := strings.ToUpper(strings.TrimSpace(status))
+	if normalizedStatus != "PENDING" &&
+		normalizedStatus != "DISPATCHED" &&
+		normalizedStatus != "IN_TRANSIT" &&
+		normalizedStatus != "DELIVERED" &&
+		normalizedStatus != "FAILED" {
+		return fmt.Errorf("invalid shipment status: %s", status)
+	}
+
+	if err := s.repo.UpdateShipmentStatus(ctx, shipmentID, normalizedStatus); err != nil {
+		return err
+	}
+
+	if email, orderNumber, err := s.repo.GetShipmentNotificationData(ctx, shipmentID); err == nil && email != "" {
+		s.enqueueEmailNotification(ctx, email,
+			fmt.Sprintf("Actualización de envío de orden #%s", orderNumber),
+			fmt.Sprintf("Tu envío de la orden #%s cambió a estado: %s", orderNumber, normalizedStatus),
+		)
+	}
+
+	return nil
+}
+
+func (s *TrackingService) enqueueEmailNotification(ctx context.Context, to, subject, body string) {
+	payload := map[string]interface{}{
+		"type":     "email",
+		"to":       to,
+		"subject":  subject,
+		"body":     body,
+		"priority": "normal",
+	}
+
+	data, err := json.Marshal(payload)
+	if err != nil {
+		logger.Error("Failed to marshal tracking notification payload:", err)
+		return
+	}
+
+	if err := s.redis.LPush(ctx, "notifications:queue", data).Err(); err != nil {
+		logger.Error("Failed to enqueue tracking notification:", err)
+	}
 }

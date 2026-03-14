@@ -18,6 +18,16 @@ type ProductRepository struct {
 	redis *redis.Client
 }
 
+type ProductReview struct {
+	ID           int       `json:"id"`
+	ProductID    int       `json:"product_id"`
+	UserID       int       `json:"user_id"`
+	Rating       int       `json:"rating"`
+	Comment      string    `json:"comment"`
+	ReviewerName string    `json:"reviewer_name"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
 func NewProductRepository(db *pgxpool.Pool, redis *redis.Client) *ProductRepository {
 	return &ProductRepository{
 		db:    db,
@@ -122,7 +132,18 @@ func (r *ProductRepository) List(ctx context.Context, filters map[string]interfa
 	}
 
 	// Order by
-	query += ` ORDER BY created_at DESC`
+	orderByClause := "created_at DESC"
+	if sort, ok := filters["sort"].(string); ok {
+		switch sort {
+		case "price_asc":
+			orderByClause = "base_price_clp ASC"
+		case "price_desc":
+			orderByClause = "base_price_clp DESC"
+		case "name":
+			orderByClause = "name ASC"
+		}
+	}
+	query += fmt.Sprintf(" ORDER BY %s", orderByClause)
 
 	// Pagination
 	query += fmt.Sprintf(" LIMIT $%d OFFSET $%d", argPos, argPos+1)
@@ -310,6 +331,103 @@ func (r *ProductRepository) GetDynamicPrice(ctx context.Context, productID int, 
 	}
 
 	return &dp, nil
+}
+
+func (r *ProductRepository) ensureReviewsTable(ctx context.Context) error {
+	query := `
+		CREATE TABLE IF NOT EXISTS public.product_reviews (
+			id SERIAL PRIMARY KEY,
+			product_id INT NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+			user_id INT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+			rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+			comment TEXT,
+			created_at TIMESTAMP DEFAULT NOW(),
+			updated_at TIMESTAMP DEFAULT NOW(),
+			UNIQUE(product_id, user_id)
+		)
+	`
+
+	_, err := r.db.Exec(ctx, query)
+	return err
+}
+
+func (r *ProductRepository) UpsertReview(ctx context.Context, productID, userID, rating int, comment string) error {
+	if err := r.ensureReviewsTable(ctx); err != nil {
+		return err
+	}
+
+	query := `
+		INSERT INTO public.product_reviews (product_id, user_id, rating, comment)
+		VALUES ($1, $2, $3, $4)
+		ON CONFLICT (product_id, user_id)
+		DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, updated_at = NOW()
+	`
+	if _, err := r.db.Exec(ctx, query, productID, userID, rating, comment); err != nil {
+		return err
+	}
+
+	aggregateQuery := `
+		UPDATE public.products p
+		SET rating = agg.avg_rating,
+		    reviews = agg.total_reviews,
+		    updated_at = NOW()
+		FROM (
+			SELECT product_id, AVG(rating)::numeric(3,2) AS avg_rating, COUNT(*)::int AS total_reviews
+			FROM public.product_reviews
+			WHERE product_id = $1
+			GROUP BY product_id
+		) agg
+		WHERE p.id = agg.product_id
+	`
+
+	_, err := r.db.Exec(ctx, aggregateQuery, productID)
+	return err
+}
+
+func (r *ProductRepository) GetProductReviews(ctx context.Context, productID, limit int) ([]ProductReview, error) {
+	if err := r.ensureReviewsTable(ctx); err != nil {
+		return nil, err
+	}
+
+	if limit < 1 || limit > 100 {
+		limit = 20
+	}
+
+	query := `
+		SELECT pr.id, pr.product_id, pr.user_id, pr.rating, COALESCE(pr.comment, ''),
+		       CONCAT(COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) AS reviewer_name,
+		       pr.created_at
+		FROM public.product_reviews pr
+		JOIN public.users u ON u.id = pr.user_id
+		WHERE pr.product_id = $1
+		ORDER BY pr.created_at DESC
+		LIMIT $2
+	`
+
+	rows, err := r.db.Query(ctx, query, productID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	reviews := []ProductReview{}
+	for rows.Next() {
+		var review ProductReview
+		if err := rows.Scan(
+			&review.ID,
+			&review.ProductID,
+			&review.UserID,
+			&review.Rating,
+			&review.Comment,
+			&review.ReviewerName,
+			&review.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		reviews = append(reviews, review)
+	}
+
+	return reviews, rows.Err()
 }
 
 // Admin operations

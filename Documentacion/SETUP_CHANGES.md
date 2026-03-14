@@ -43,7 +43,7 @@ docker compose up -d
 
 #### Archivos Creados:
 - `QUICKSTART.md` - Guía de inicio rápido completa
-- `.env.example` - Template de variables de entorno actualizado
+- `.env` - Archivo de variables de entorno en uso
 - `SETUP_CHANGES.md` - Este archivo
 
 #### Archivos Modificados:
@@ -197,7 +197,7 @@ ports:
 - [x] Actualizar Front/Dockerfile
 - [x] Actualizar docker-compose.yml
 - [x] Crear QUICKSTART.md
-- [x] Crear .env.example
+- [x] Configurar .env
 - [x] Actualizar README.md
 - [x] Actualizar verify.sh
 - [x] Crear SETUP_CHANGES.md

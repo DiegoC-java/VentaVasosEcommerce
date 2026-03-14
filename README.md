@@ -160,7 +160,7 @@ VentaVasosEcommerce/
 ├── kubernetes/                   # Configs K8s (producción)
 ├── .github/workflows/            # CI/CD
 ├── docker-compose.yml            # Compose principal
-├── .env.example                  # Template variables entorno
+├── .env                          # Variables de entorno locales
 ├── Makefile                      # Comandos rápidos
 ├── start.sh                      # Script inicio rápido
 ├── DOC.md                        # Documentación técnica completa
@@ -261,11 +261,7 @@ go run cmd/server/main.go
 
 ### Variables de Entorno
 
-Copia `.env.example` a `.env` y ajusta según necesites:
-
-```bash
-cp .env.example .env
-```
+Usa el archivo `.env` en la raíz del proyecto y ajusta según necesites.
 
 Variables clave:
 - `DATABASE_URL` - Conexión PostgreSQL

@@ -6,17 +6,93 @@ export interface CartItem {
   cantidad: number;
 }
 
-export function agregarAlCarrito(producto: Omit<CartItem, 'cantidad'>) {
-  const carrito = localStorage.getItem('carrito');
-  let items: CartItem[] = [];
+const LEGACY_CART_KEY = 'carrito';
+const GUEST_CART_ID_KEY = 'guest_cart_id';
 
-  if (carrito) {
-    try {
-      items = JSON.parse(carrito);
-    } catch {
-      items = [];
-    }
+function getAuthToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  const cookie = document.cookie
+    .split(';')
+    .find((value) => value.trim().startsWith('auth_token='));
+  return cookie ? cookie.split('=')[1] : null;
+}
+
+function getUserIdFromToken(token: string | null): number | null {
+  if (!token) return null;
+
+  try {
+    const payloadPart = token.split('.')[1];
+    if (!payloadPart) return null;
+
+    const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const payload = JSON.parse(atob(padded));
+    const userId = Number(payload?.user_id);
+
+    return Number.isFinite(userId) && userId > 0 ? userId : null;
+  } catch {
+    return null;
   }
+}
+
+function getGuestCartId(): string {
+  if (typeof window === 'undefined') return 'default';
+
+  const existing = localStorage.getItem(GUEST_CART_ID_KEY);
+  if (existing) return existing;
+
+  const newGuestId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem(GUEST_CART_ID_KEY, newGuestId);
+  return newGuestId;
+}
+
+function getCartStorageKey(): string {
+  if (typeof window === 'undefined') return LEGACY_CART_KEY;
+
+  const userId = getUserIdFromToken(getAuthToken());
+  if (userId) {
+    return `${LEGACY_CART_KEY}:user:${userId}`;
+  }
+
+  return `${LEGACY_CART_KEY}:guest:${getGuestCartId()}`;
+}
+
+function readRawCartByKey(storageKey: string): CartItem[] {
+  const carrito = localStorage.getItem(storageKey);
+  if (!carrito) return [];
+
+  try {
+    return JSON.parse(carrito);
+  } catch {
+    return [];
+  }
+}
+
+function migrateLegacyCartIfNeeded(storageKey: string): CartItem[] {
+  const currentCart = readRawCartByKey(storageKey);
+  if (currentCart.length > 0) return currentCart;
+
+  const legacyCart = readRawCartByKey(LEGACY_CART_KEY);
+  if (legacyCart.length === 0) return [];
+
+  localStorage.setItem(storageKey, JSON.stringify(legacyCart));
+  localStorage.removeItem(LEGACY_CART_KEY);
+  return legacyCart;
+}
+
+export function guardarCarrito(items: CartItem[]) {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(getCartStorageKey(), JSON.stringify(items));
+}
+
+export function limpiarCarrito() {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(getCartStorageKey());
+}
+
+export function agregarAlCarrito(producto: Omit<CartItem, 'cantidad'>) {
+  const storageKey = getCartStorageKey();
+  const items = migrateLegacyCartIfNeeded(storageKey);
 
   // Buscar si el producto ya existe
   const existe = items.find(item => item.id === producto.id);
@@ -27,19 +103,13 @@ export function agregarAlCarrito(producto: Omit<CartItem, 'cantidad'>) {
     items.push({ ...producto, cantidad: 1 });
   }
 
-  localStorage.setItem('carrito', JSON.stringify(items));
+  localStorage.setItem(storageKey, JSON.stringify(items));
   return items;
 }
 
 export function obtenerCarrito(): CartItem[] {
-  const carrito = localStorage.getItem('carrito');
-  if (!carrito) return [];
-  
-  try {
-    return JSON.parse(carrito);
-  } catch {
-    return [];
-  }
+  if (typeof window === 'undefined') return [];
+  return migrateLegacyCartIfNeeded(getCartStorageKey());
 }
 
 export function contarItemsEnCarrito(): number {

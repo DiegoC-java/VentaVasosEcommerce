@@ -36,10 +36,10 @@ export async function obtenerProductos(
     params.append('material', categoria);
   }
   if (precioMin) {
-    params.append('minPrice', precioMin.toString());
+    params.append('min_price', precioMin.toString());
   }
   if (precioMax) {
-    params.append('maxPrice', precioMax.toString());
+    params.append('max_price', precioMax.toString());
   }
   if (ordenar) {
     // Mapear el valor del frontend al formato del backend

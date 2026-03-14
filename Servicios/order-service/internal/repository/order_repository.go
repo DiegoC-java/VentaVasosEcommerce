@@ -343,10 +343,10 @@ func (r *OrderRepository) GetSalesReport(ctx context.Context, startDate, endDate
 	query := `
 		SELECT 
 			COUNT(*) as total_orders,
-			SUM(total_amount) as total_sales,
-			AVG(total_amount) as average_order,
-			COUNT(CASE WHEN payment_status = 'completed' THEN 1 END) as paid_orders,
-			COUNT(CASE WHEN payment_status = 'pending' THEN 1 END) as pending_orders
+			COALESCE(SUM(total_amount), 0) as total_sales,
+			COALESCE(AVG(total_amount), 0) as average_order,
+			COUNT(CASE WHEN payment_status = 'APPROVED' THEN 1 END) as paid_orders,
+			COUNT(CASE WHEN payment_status = 'PENDING' THEN 1 END) as pending_orders
 		FROM orders
 		WHERE created_at BETWEEN $1 AND $2
 	`
@@ -366,12 +366,42 @@ func (r *OrderRepository) GetSalesReport(ctx context.Context, startDate, endDate
 	}
 
 	return map[string]interface{}{
-		"total_orders":   totalOrders,
-		"total_sales":    totalSales,
-		"average_order":  averageOrder,
-		"paid_orders":    paidOrders,
-		"pending_orders": pendingOrders,
-		"start_date":     startDate,
-		"end_date":       endDate,
+		"period":              "custom",
+		"total_orders":        totalOrders,
+		"total_revenue":       totalSales,
+		"average_order_value": averageOrder,
+		"top_products":        []map[string]interface{}{},
+		"paid_orders":         paidOrders,
+		"pending_orders":      pendingOrders,
+		"start_date":          startDate,
+		"end_date":            endDate,
+		"total_sales":         totalSales,
+		"average_order":       averageOrder,
 	}, nil
+}
+
+func (r *OrderRepository) GetUserEmailByID(ctx context.Context, userID int) (string, error) {
+	query := `SELECT email FROM users WHERE id = $1`
+	var email string
+	if err := r.db.QueryRow(ctx, query, userID).Scan(&email); err != nil {
+		return "", err
+	}
+	return email, nil
+}
+
+func (r *OrderRepository) GetOrderNotificationData(ctx context.Context, orderID int) (string, string, float64, error) {
+	query := `
+		SELECT u.email, o.order_number, o.total_amount
+		FROM orders o
+		JOIN users u ON u.id = o.user_id
+		WHERE o.id = $1
+	`
+
+	var email, orderNumber string
+	var totalAmount float64
+	if err := r.db.QueryRow(ctx, query, orderID).Scan(&email, &orderNumber, &totalAmount); err != nil {
+		return "", "", 0, err
+	}
+
+	return email, orderNumber, totalAmount, nil
 }

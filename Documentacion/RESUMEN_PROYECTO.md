@@ -1,5 +1,9 @@
 # ✅ PROYECTO COMPLETADO: Vasos Copiapó E-commerce
 
+> ⚠️ **Resumen legado de una etapa previa.**
+> El proyecto evolucionó a arquitectura de microservicios y este documento no representa el estado funcional total actual.
+> Referencia operativa vigente: `FUNCIONALIDADES.md`.
+
 ## 📋 Resumen Ejecutivo
 
 Se ha creado una **plataforma e-commerce moderna, segura y escalable** con Next.js 14, TypeScript, Prisma, PostgreSQL, Redis y Bcrypt.

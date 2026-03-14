@@ -203,7 +203,7 @@ export default function ReportesAdminPage() {
                 <div style={{ padding: '16px', background: '#d1fae5', borderRadius: '8px' }}>
                   <div style={{ fontSize: '14px', color: '#065f46', marginBottom: '8px' }}>Valor Total</div>
                   <div style={{ fontSize: '24px', fontWeight: 700, color: '#059669' }}>
-                    {formatCurrency(inventoryReport.total_value)}
+                    {formatCurrency(inventoryReport.total_inventory_value || inventoryReport.total_value || 0)}
                   </div>
                 </div>
               </div>

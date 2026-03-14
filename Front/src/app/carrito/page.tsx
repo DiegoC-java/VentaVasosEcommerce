@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { addToCart, clearServerCart, createOrder, processPayment } from '@/services/orderService';
+import { guardarCarrito, limpiarCarrito, obtenerCarrito } from '@/lib/cartUtils';
 
 interface CartItem {
   id: string;
@@ -15,24 +17,25 @@ export default function CartPage() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [notification, setNotification] = useState('');
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [deliveryNotes, setDeliveryNotes] = useState('');
+  const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
 
   // Cargar carrito desde localStorage al montar
   useEffect(() => {
-    const saved = localStorage.getItem('carrito');
-    if (saved) {
-      try {
-        setCartItems(JSON.parse(saved));
-      } catch {
-        setCartItems([]);
-      }
-    }
+    setCartItems(obtenerCarrito());
     setIsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    setIsLoggedIn(Boolean(getAuthToken()));
   }, []);
 
   // Guardar carrito en localStorage cuando cambie
   useEffect(() => {
     if (!isLoading) {
-      localStorage.setItem('carrito', JSON.stringify(cartItems));
+      guardarCarrito(cartItems);
     }
   }, [cartItems, isLoading]);
 
@@ -60,6 +63,69 @@ export default function CartPage() {
   const showNotification = (msg: string) => {
     setNotification(msg);
     setTimeout(() => setNotification(''), 3000);
+  };
+
+  const getAuthToken = () => {
+    const cookie = document.cookie
+      .split(';')
+      .find((value) => value.trim().startsWith('auth_token='));
+    return cookie ? cookie.split('=')[1] : null;
+  };
+
+  const handleCheckout = async () => {
+    const token = getAuthToken();
+    if (!token) {
+      showNotification('Debes iniciar sesión para pagar tu carrito');
+      setTimeout(() => {
+        window.location.href = '/login';
+      }, 800);
+      return;
+    }
+
+    if (!deliveryAddress.trim()) {
+      showNotification('Ingresa una dirección de entrega');
+      return;
+    }
+
+    const formattedDeliveryAddress = deliveryNotes.trim()
+      ? `${deliveryAddress.trim()} | Consideraciones: ${deliveryNotes.trim()}`
+      : deliveryAddress.trim();
+
+    try {
+      setIsProcessingCheckout(true);
+
+      await clearServerCart();
+
+      for (const item of cartItems) {
+        const productId = Number(item.id);
+        if (!Number.isFinite(productId) || productId <= 0) {
+          continue;
+        }
+
+        await addToCart(productId, item.cantidad, item.precio);
+      }
+
+      const order = await createOrder({
+        delivery_address: formattedDeliveryAddress,
+        latitude: -33.4489,
+        longitude: -70.6693,
+      });
+
+      const payment = await processPayment(order.id);
+
+      setCartItems([]);
+      limpiarCarrito();
+      showNotification('Orden creada. Redirigiendo al pago...');
+
+      setTimeout(() => {
+        window.location.href = payment.payment_url;
+      }, 500);
+    } catch (error: any) {
+      console.error('Checkout error:', error);
+      showNotification(error.message || 'No se pudo completar el checkout');
+    } finally {
+      setIsProcessingCheckout(false);
+    }
   };
 
   // Cálculos
@@ -184,9 +250,36 @@ export default function CartPage() {
               <span>${total.toLocaleString('es-CL')}</span>
             </div>
 
-            <button className="checkout-btn">
-              💳 Proceder al pago
+            <div className="summary-section" style={{ marginTop: '16px' }}>
+              <div className="summary-row" style={{ display: 'block' }}>
+                <span style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Dirección de entrega</span>
+                <input
+                  type="text"
+                  value={deliveryAddress}
+                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                />
+              </div>
+              <div className="summary-row" style={{ display: 'block', marginTop: '8px' }}>
+                <span style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Cosas a considerar (opcional)</span>
+                <textarea
+                  value={deliveryNotes}
+                  onChange={(e) => setDeliveryNotes(e.target.value)}
+                  rows={3}
+                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', resize: 'vertical' }}
+                />
+              </div>
+            </div>
+
+            <button className="checkout-btn" onClick={handleCheckout} disabled={isProcessingCheckout}>
+              {isProcessingCheckout ? '⏳ Procesando checkout...' : '💳 Proceder al pago'}
             </button>
+
+            {!isLoggedIn && (
+              <p style={{ marginTop: '10px', fontSize: '0.9rem', color: '#b91c1c' }}>
+                Para finalizar la compra debes iniciar sesión.
+              </p>
+            )}
 
             <Link href="/productos" className="continue-shopping-inline">
               ← Seguir comprando

@@ -78,13 +78,61 @@ export interface OrderItem {
   price_clp_per_unit: number;
 }
 
+interface AdminOrderApiResponse {
+  id: number;
+  user_id: number;
+  order_number: string;
+  total_clp?: number;
+  total_amount?: number;
+  status: string;
+  payment_status: string;
+  delivery_address?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface AdminOrderItemApiResponse {
+  id: number;
+  order_id: number;
+  product_id: number;
+  product_name?: string;
+  quantity: number;
+  price_clp_per_unit?: number;
+  unit_price?: number;
+}
+
+function normalizeAdminOrder(order: AdminOrderApiResponse): Order {
+  return {
+    id: order.id,
+    user_id: order.user_id,
+    order_number: order.order_number,
+    total_clp: order.total_clp ?? order.total_amount ?? 0,
+    status: order.status as Order['status'],
+    payment_status: order.payment_status as Order['payment_status'],
+    delivery_address: order.delivery_address || '',
+    created_at: order.created_at,
+    updated_at: order.updated_at,
+  };
+}
+
+function normalizeAdminOrderItem(item: AdminOrderItemApiResponse): OrderItem {
+  return {
+    id: item.id,
+    order_id: item.order_id,
+    product_id: item.product_id,
+    product_name: item.product_name,
+    quantity: item.quantity,
+    price_clp_per_unit: item.price_clp_per_unit ?? item.unit_price ?? 0,
+  };
+}
+
 /**
  * Obtiene todas las órdenes (admin)
  */
 export async function getAllOrders(): Promise<Order[]> {
   try {
-    const response = await apiClient.get<Order[]>('/admin/orders');
-    return response;
+    const response = await apiClient.get<AdminOrderApiResponse[]>('/admin/orders');
+    return response.map(normalizeAdminOrder);
   } catch (error) {
     console.error('Error fetching all orders:', error);
     return [];
@@ -96,12 +144,12 @@ export async function getAllOrders(): Promise<Order[]> {
  */
 export async function getOrderDetails(orderId: number): Promise<OrderDetails> {
   try {
-    const response = await apiClient.get<{ order: Order; items: OrderItem[] }>(
+    const response = await apiClient.get<{ order: AdminOrderApiResponse; items: AdminOrderItemApiResponse[] }>(
       `/orders/${orderId}`
     );
     return {
-      ...response.order,
-      items: response.items
+      ...normalizeAdminOrder(response.order),
+      items: response.items.map(normalizeAdminOrderItem)
     };
   } catch (error) {
     console.error('Error fetching order details:', error);
@@ -135,11 +183,11 @@ export async function updatePaymentStatus(
 
 /**
  * Cancela una orden (admin)
- * NOTA: Backend no implementado aún
  */
 export async function cancelOrder(_orderId: number, _reason: string): Promise<{ message: string }> {
-  console.warn('cancelOrder: Backend endpoint not implemented yet');
-  return { message: 'Feature not implemented' };
+  return apiClient.patch<{ message: string }>(`/admin/orders/${_orderId}/cancel`, {
+    reason: _reason,
+  });
 }
 
 // ==================== USUARIOS ====================
@@ -155,6 +203,17 @@ export interface User {
   updated_at: string;
 }
 
+interface AdminUserApiResponse {
+  id: number;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  role: string;
+  phone?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface UserFilters {
   role?: string;
   is_active?: boolean;
@@ -166,8 +225,42 @@ export interface UserFilters {
  */
 export async function getAllUsers(_filters: UserFilters = {}): Promise<User[]> {
   try {
-    const response = await apiClient.get<User[]>('/admin/users');
-    return response;
+    const response = await apiClient.get<AdminUserApiResponse[]>('/admin/users');
+    const mappedUsers = response.map((user) => {
+      const fullName = [user.firstName, user.lastName]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+
+      const normalizedRole = user.role.toLowerCase();
+      const role: User['role'] =
+        normalizedRole === 'admin' || normalizedRole === 'driver' || normalizedRole === 'customer'
+          ? normalizedRole
+          : 'customer';
+
+      return {
+        id: user.id,
+        email: user.email,
+        name: fullName || user.email,
+        role,
+        phone: user.phone,
+        is_active: true,
+        created_at: user.created_at,
+        updated_at: user.updated_at,
+      };
+    });
+
+    return mappedUsers.filter((user) => {
+      const roleMatches = !_filters.role || user.role === _filters.role;
+      const activeMatches = _filters.is_active === undefined || user.is_active === _filters.is_active;
+      const searchMatches =
+        !_filters.search ||
+        user.email.toLowerCase().includes(_filters.search.toLowerCase()) ||
+        user.name.toLowerCase().includes(_filters.search.toLowerCase()) ||
+        (!!user.phone && user.phone.includes(_filters.search));
+
+      return roleMatches && activeMatches && searchMatches;
+    });
   } catch (error) {
     console.error('Error fetching users:', error);
     return [];
@@ -176,32 +269,52 @@ export async function getAllUsers(_filters: UserFilters = {}): Promise<User[]> {
 
 /**
  * Obtiene detalles de un usuario (admin)
- * NOTA: Backend no implementado aún
  */
 export async function getUserDetails(_userId: number): Promise<User> {
-  console.warn('getUserDetails: Backend endpoint not implemented yet');
-  throw new Error('Feature not implemented');
+  const user = await apiClient.get<AdminUserApiResponse>(`/admin/users/${_userId}`);
+
+  const fullName = [user.firstName, user.lastName]
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+
+  const normalizedRole = user.role.toLowerCase();
+  const role: User['role'] =
+    normalizedRole === 'admin' || normalizedRole === 'driver' || normalizedRole === 'customer'
+      ? normalizedRole
+      : 'customer';
+
+  return {
+    id: user.id,
+    email: user.email,
+    name: fullName || user.email,
+    role,
+    phone: user.phone,
+    is_active: true,
+    created_at: user.created_at,
+    updated_at: user.updated_at,
+  };
 }
 
 /**
  * Actualiza el rol de un usuario (admin)
- * NOTA: Backend no implementado aún
  */
 export async function updateUserRole(
   _userId: number,
   _role: User['role']
 ): Promise<{ message: string }> {
-  console.warn('updateUserRole: Backend endpoint not implemented yet');
-  return { message: 'Feature not implemented' };
+  return apiClient.patch<{ message: string }>(`/admin/users/${_userId}/role`, {
+    role: _role,
+  });
 }
 
 /**
  * Activa o desactiva un usuario (admin)
- * NOTA: Backend no implementado aún
+ * NOTA: Requiere columna/backend de estado de usuario no disponible actualmente
  */
 export async function toggleUserStatus(_userId: number, _isActive: boolean): Promise<{ message: string }> {
   console.warn('toggleUserStatus: Backend endpoint not implemented yet');
-  return { message: 'Feature not implemented' };
+  throw new Error('Feature not implemented');
 }
 
 /**
@@ -227,13 +340,43 @@ export interface Shipment {
   updated_at: string;
 }
 
+interface ShipmentApiResponse {
+  id: number;
+  order_id: number;
+  driver_id?: number;
+  driver_name?: string;
+  status: Shipment['status'];
+  current_latitude?: number;
+  current_longitude?: number;
+  estimated_arrival?: string;
+  actual_arrival?: string;
+  current_lat?: number;
+  current_lng?: number;
+  estimated_eta?: string;
+  actual_delivery?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 /**
  * Obtiene todos los envíos (admin)
  */
 export async function getAllShipments(): Promise<Shipment[]> {
   try {
-    const response = await apiClient.get<Shipment[]>('/admin/shipments');
-    return response;
+    const response = await apiClient.get<ShipmentApiResponse[]>('/admin/shipments');
+    return response.map((shipment) => ({
+      id: shipment.id,
+      order_id: shipment.order_id,
+      driver_id: shipment.driver_id || 0,
+      driver_name: shipment.driver_name,
+      status: shipment.status,
+      current_latitude: shipment.current_latitude ?? shipment.current_lat,
+      current_longitude: shipment.current_longitude ?? shipment.current_lng,
+      estimated_arrival: shipment.estimated_arrival ?? shipment.estimated_eta,
+      actual_arrival: shipment.actual_arrival ?? shipment.actual_delivery,
+      created_at: shipment.created_at,
+      updated_at: shipment.updated_at,
+    }));
   } catch (error) {
     console.error('Error fetching shipments:', error);
     return [];
@@ -254,14 +397,14 @@ export async function assignDriver(
 
 /**
  * Actualiza el estado de un envío (admin)
- * NOTA: Backend no implementado aún
  */
 export async function updateShipmentStatus(
   _shipmentId: number,
   _status: Shipment['status']
 ): Promise<{ message: string }> {
-  console.warn('updateShipmentStatus: Backend endpoint not implemented yet');
-  return { message: 'Feature not implemented' };
+  return apiClient.patch<{ message: string }>(`/admin/shipments/${_shipmentId}/status`, {
+    status: _status,
+  });
 }
 
 // ==================== REPORTES ====================
@@ -291,11 +434,22 @@ export interface ReportFilters {
 export async function getSalesReport(filters: ReportFilters = {}): Promise<any> {
   try {
     const params = new URLSearchParams();
+    if (filters.period) params.append('period', filters.period);
     if (filters.start_date) params.append('start_date', filters.start_date);
     if (filters.end_date) params.append('end_date', filters.end_date);
     
     const response = await apiClient.get<any>(`/admin/reports/sales?${params.toString()}`);
-    return response;
+    return {
+      period: response.period || filters.period || 'custom',
+      total_orders: response.total_orders || 0,
+      total_revenue: response.total_revenue ?? response.total_sales ?? 0,
+      average_order_value: response.average_order_value ?? response.average_order ?? 0,
+      top_products: response.top_products || [],
+      paid_orders: response.paid_orders || 0,
+      pending_orders: response.pending_orders || 0,
+      start_date: response.start_date,
+      end_date: response.end_date,
+    };
   } catch (error) {
     console.error('Error fetching sales report:', error);
     throw error;
@@ -317,12 +471,36 @@ export async function getInventoryReport(): Promise<any> {
 
 /**
  * Exporta órdenes a CSV (admin)
- * NOTA: Backend no implementado aún
  */
 export async function exportOrdersCSV(_filters: ReportFilters = {}): Promise<Blob> {
-  console.warn('exportOrdersCSV: Backend endpoint not implemented yet');
-  // Retornar blob vacío
-  return new Blob(['Feature not implemented'], { type: 'text/plain' });
+  const params = new URLSearchParams();
+  if (_filters.start_date) params.append('start_date', _filters.start_date);
+  if (_filters.end_date) params.append('end_date', _filters.end_date);
+
+  const token = typeof window !== 'undefined'
+    ? document.cookie
+        .split(';')
+        .find((cookie) => cookie.trim().startsWith('auth_token='))
+        ?.split('=')[1]
+    : undefined;
+
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+  const query = params.toString();
+  const endpoint = query ? `/admin/reports/orders/csv?${query}` : '/admin/reports/orders/csv';
+
+  const response = await fetch(`${baseUrl}${endpoint}`, {
+    method: 'GET',
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('Error exporting CSV');
+  }
+
+  return response.blob();
 }
 
 // ==================== PRODUCTOS (admin functions) ====================
@@ -378,11 +556,20 @@ export async function updateProductStock(
 
 /**
  * Actualiza stock masivo de productos (admin)
- * NOTA: Backend no implementado - usar /products/{id}/stock individual
+ * Implementado como operaciones individuales sobre endpoint de stock
  */
 export async function bulkUpdateStock(
   _updates: Array<{ product_id: number; quantity: number }>
 ): Promise<{ message: string; updated_count: number }> {
-  console.warn('bulkUpdateStock: Backend endpoint not implemented yet');
-  return { message: 'Feature not implemented', updated_count: 0 };
+  let updatedCount = 0;
+
+  for (const update of _updates) {
+    await updateProductStock(update.product_id, update.quantity);
+    updatedCount += 1;
+  }
+
+  return {
+    message: 'Bulk stock update completed',
+    updated_count: updatedCount,
+  };
 }

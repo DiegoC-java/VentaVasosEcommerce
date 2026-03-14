@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -91,6 +92,13 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddr
 		"order_number": order.OrderNumber,
 		"user_id":      userID,
 	}).Info("Order created successfully")
+
+	if email, err := s.repo.GetUserEmailByID(ctx, userID); err == nil && email != "" {
+		s.enqueueEmailNotification(ctx, email,
+			fmt.Sprintf("Orden #%s confirmada", order.OrderNumber),
+			fmt.Sprintf("Tu orden #%s fue creada exitosamente. Total: $%.0f CLP", order.OrderNumber, order.TotalAmount),
+		)
+	}
 
 	return order, nil
 }
@@ -294,40 +302,63 @@ func (s *OrderService) RemoveFromCart(ctx context.Context, userID, productID int
 	return s.repo.SaveCart(ctx, userID, cart)
 }
 
+func (s *OrderService) ClearCart(ctx context.Context, userID int) error {
+	return s.repo.ClearCart(ctx, userID)
+}
+
 // Admin operations
 func (s *OrderService) GetAllOrders(ctx context.Context) ([]*models.Order, error) {
 	return s.repo.GetAllOrders(ctx)
 }
 
 func (s *OrderService) UpdateOrderStatus(ctx context.Context, orderID int, status string) error {
-	// Validate status
-	validStatuses := map[string]bool{
-		"pending":    true,
-		"processing": true,
-		"shipped":    true,
-		"delivered":  true,
-		"cancelled":  true,
+	statusMap := map[string]string{
+		"pending":    "PENDING",
+		"confirmed":  "CONFIRMED",
+		"processing": "CONFIRMED",
+		"dispatched": "DISPATCHED",
+		"shipped":    "DISPATCHED",
+		"in_transit": "IN_TRANSIT",
+		"delivered":  "DELIVERED",
+		"cancelled":  "CANCELLED",
 	}
-	if !validStatuses[status] {
+
+	canonicalStatus, ok := statusMap[strings.ToLower(strings.TrimSpace(status))]
+	if !ok {
 		return fmt.Errorf("invalid status: %s", status)
 	}
 
-	return s.repo.UpdateOrderStatus(ctx, orderID, status)
+	if err := s.repo.UpdateOrderStatus(ctx, orderID, canonicalStatus); err != nil {
+		return err
+	}
+
+	if email, orderNumber, _, err := s.repo.GetOrderNotificationData(ctx, orderID); err == nil && email != "" {
+		s.enqueueEmailNotification(ctx, email,
+			fmt.Sprintf("Actualización de orden #%s", orderNumber),
+			fmt.Sprintf("Tu orden #%s cambió de estado a: %s", orderNumber, canonicalStatus),
+		)
+	}
+
+	return nil
+
 }
 
 func (s *OrderService) UpdatePaymentStatus(ctx context.Context, orderID int, paymentStatus string) error {
-	// Validate payment status
-	validStatuses := map[string]bool{
-		"pending":   true,
-		"completed": true,
-		"failed":    true,
-		"refunded":  true,
+	statusMap := map[string]string{
+		"pending":   "PENDING",
+		"approved":  "APPROVED",
+		"completed": "APPROVED",
+		"rejected":  "REJECTED",
+		"failed":    "REJECTED",
+		"refunded":  "REFUNDED",
 	}
-	if !validStatuses[paymentStatus] {
+
+	canonicalStatus, ok := statusMap[strings.ToLower(strings.TrimSpace(paymentStatus))]
+	if !ok {
 		return fmt.Errorf("invalid payment status: %s", paymentStatus)
 	}
 
-	return s.repo.UpdatePaymentStatus(ctx, orderID, paymentStatus)
+	return s.repo.UpdatePaymentStatus(ctx, orderID, canonicalStatus)
 }
 
 func (s *OrderService) GetSalesReport(ctx context.Context, startDate, endDate time.Time) (map[string]interface{}, error) {
@@ -339,4 +370,55 @@ func (s *OrderService) GetSalesReport(ctx context.Context, startDate, endDate ti
 	}
 
 	return s.repo.GetSalesReport(ctx, startDate, endDate)
+}
+
+func (s *OrderService) CancelOrder(ctx context.Context, orderID int, _reason string) error {
+	order, _, err := s.repo.GetByID(ctx, orderID)
+	if err != nil {
+		return err
+	}
+
+	if order.Status == "DELIVERED" {
+		return fmt.Errorf("cannot cancel delivered order")
+	}
+
+	paymentStatus := order.PaymentStatus
+	if paymentStatus == "APPROVED" {
+		paymentStatus = "REFUNDED"
+	} else if paymentStatus == "PENDING" {
+		paymentStatus = "REJECTED"
+	}
+
+	if err := s.repo.UpdateStatus(ctx, orderID, "CANCELLED", paymentStatus); err != nil {
+		return err
+	}
+
+	if email, err := s.repo.GetUserEmailByID(ctx, order.UserID); err == nil && email != "" {
+		s.enqueueEmailNotification(ctx, email,
+			fmt.Sprintf("Orden #%s cancelada", order.OrderNumber),
+			fmt.Sprintf("Tu orden #%s fue cancelada. Estado de pago: %s", order.OrderNumber, paymentStatus),
+		)
+	}
+
+	return nil
+}
+
+func (s *OrderService) enqueueEmailNotification(ctx context.Context, to, subject, body string) {
+	payload := map[string]interface{}{
+		"type":     "email",
+		"to":       to,
+		"subject":  subject,
+		"body":     body,
+		"priority": "normal",
+	}
+
+	data, err := json.Marshal(payload)
+	if err != nil {
+		logger.Error("Failed to marshal notification payload:", err)
+		return
+	}
+
+	if err := s.redis.LPush(ctx, "notifications:queue", data).Err(); err != nil {
+		logger.Error("Failed to enqueue notification:", err)
+	}
 }

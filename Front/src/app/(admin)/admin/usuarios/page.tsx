@@ -6,7 +6,6 @@ import {
   User, 
   UserFilters, 
   updateUserRole, 
-  toggleUserStatus,
   deleteUser 
 } from '@/services/adminService';
 
@@ -57,22 +56,6 @@ export default function UsuariosAdminPage() {
     }
   };
 
-  const handleToggleStatus = async (userId: number, currentStatus: boolean) => {
-    const action = currentStatus ? 'desactivar' : 'activar';
-    if (!confirm(`¿Está seguro de ${action} este usuario?`)) {
-      return;
-    }
-
-    try {
-      await toggleUserStatus(userId, !currentStatus);
-      alert(`Usuario ${action}do exitosamente`);
-      fetchUsers();
-    } catch (error: any) {
-      console.error('Error toggling user status:', error);
-      alert(error.message || 'Error al actualizar el estado del usuario');
-    }
-  };
-
   const handleDelete = async (userId: number) => {
     if (!confirm('¿Está seguro de eliminar este usuario? Esta acción no se puede deshacer.')) {
       return;
@@ -116,12 +99,16 @@ export default function UsuariosAdminPage() {
   };
 
   const filteredUsers = users.filter((user) => {
-    if (!searchTerm) return true;
-    return (
+    const matchesSearch = !searchTerm || (
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (user.phone && user.phone.includes(searchTerm))
     );
+
+    const matchesRole = !filterRole || user.role === filterRole;
+    const matchesActive = filterActive === undefined || user.is_active === filterActive;
+
+    return matchesSearch && matchesRole && matchesActive;
   });
 
   const stats = {
@@ -260,12 +247,6 @@ export default function UsuariosAdminPage() {
                           <option value="driver">Conductor</option>
                           <option value="admin">Admin</option>
                         </select>
-                        <button
-                          className={`admin-btn admin-btn-sm ${user.is_active ? 'admin-btn-warning' : 'admin-btn-success'}`}
-                          onClick={() => handleToggleStatus(user.id, user.is_active)}
-                        >
-                          {user.is_active ? '🔒 Desactivar' : '✓ Activar'}
-                        </button>
                         <button
                           className="admin-btn admin-btn-danger admin-btn-sm"
                           onClick={() => handleDelete(user.id)}

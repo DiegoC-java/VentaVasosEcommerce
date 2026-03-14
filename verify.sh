@@ -67,7 +67,6 @@ echo "📄 Verificando archivos críticos..."
 
 REQUIRED_FILES=(
     "docker-compose.yml"
-    ".env.example"
     "Makefile"
     "start.sh"
     "DOC.md"
@@ -120,8 +119,8 @@ echo ""
 if [ -f ".env" ]; then
     echo "✅ Archivo .env existe"
 else
-    echo "⚠️  Archivo .env no existe"
-    echo "   Recomendación: cp .env.example .env"
+    echo "❌ Archivo .env no existe"
+    ERRORS=$((ERRORS+1))
 fi
 
 # Resumen

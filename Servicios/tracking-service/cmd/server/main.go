@@ -68,6 +68,7 @@ func main() {
 	// Admin endpoints
 	api.HandleFunc("/admin/shipments", trackingHandler.GetAllShipments).Methods("GET")
 	api.HandleFunc("/admin/shipments/{id}/assign", trackingHandler.AssignDriver).Methods("POST")
+	api.HandleFunc("/admin/shipments/{id}/status", trackingHandler.UpdateShipmentStatus).Methods("PATCH")
 
 	// Start server
 	port := os.Getenv("PORT")

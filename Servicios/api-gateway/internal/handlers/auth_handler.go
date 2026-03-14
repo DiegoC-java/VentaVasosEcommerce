@@ -1,12 +1,16 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"strings"
 	"time"
 
+	"github.com/gorilla/mux"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	jwtutil "github.com/tu-org/VentaVasosEcommerce/Servicios/shared/jwt"
@@ -110,6 +114,17 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Set cookie in the browser (HttpOnly=false for client-side reading)
+	http.SetCookie(w, &http.Cookie{
+		Name:     "auth_token",
+		Value:    token,
+		Path:     "/",
+		MaxAge:   7 * 24 * 60 * 60, // 7 days
+		HttpOnly: false,            // Allow JavaScript to read it
+		Secure:   false,            // false for HTTP localhost
+		SameSite: http.SameSiteLaxMode,
+	})
+
 	// Return success response
 	authResp := AuthResponse{
 		Token: token,
@@ -210,6 +225,8 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.Created(w, authResp)
+
+	go h.sendWelcomeEmail(req.Email, req.FirstName)
 }
 
 func (h *AuthHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
@@ -301,11 +318,9 @@ func (h *AuthHandler) GetAllUsers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
-	// Get user ID from URL (mux.Vars would be used in main.go)
-	// For now, we'll parse it manually
-	userIDStr := r.URL.Path[len("/api/v1/admin/users/"):]
+	vars := mux.Vars(r)
 	var userID int
-	if _, err := fmt.Sscanf(userIDStr, "%d", &userID); err != nil {
+	if _, err := fmt.Sscanf(vars["id"], "%d", &userID); err != nil {
 		response.BadRequest(w, "Invalid user ID")
 		return
 	}
@@ -327,4 +342,116 @@ func (h *AuthHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.Success(w, map[string]string{"message": "User deleted successfully"})
+}
+
+func (h *AuthHandler) GetUserDetails(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	var userID int
+	if _, err := fmt.Sscanf(vars["id"], "%d", &userID); err != nil {
+		response.BadRequest(w, "Invalid user ID")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	type User struct {
+		ID        int       `json:"id"`
+		Email     string    `json:"email"`
+		FirstName string    `json:"firstName"`
+		LastName  string    `json:"lastName"`
+		Role      string    `json:"role"`
+		CreatedAt time.Time `json:"created_at"`
+		UpdatedAt time.Time `json:"updated_at"`
+	}
+
+	var user User
+	query := `SELECT id, email, first_name, last_name, role, created_at, updated_at FROM users WHERE id = $1`
+	err := h.db.QueryRow(ctx, query, userID).Scan(
+		&user.ID,
+		&user.Email,
+		&user.FirstName,
+		&user.LastName,
+		&user.Role,
+		&user.CreatedAt,
+		&user.UpdatedAt,
+	)
+	if err == pgx.ErrNoRows {
+		response.NotFound(w, "User not found")
+		return
+	}
+	if err != nil {
+		logger.Error("Database error fetching user details:", err)
+		response.InternalError(w, "Failed to fetch user details")
+		return
+	}
+
+	response.Success(w, user)
+}
+
+func (h *AuthHandler) UpdateUserRole(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	var userID int
+	if _, err := fmt.Sscanf(vars["id"], "%d", &userID); err != nil {
+		response.BadRequest(w, "Invalid user ID")
+		return
+	}
+
+	var req struct {
+		Role string `json:"role"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	normalizedRole := strings.ToUpper(strings.TrimSpace(req.Role))
+	if normalizedRole != "ADMIN" && normalizedRole != "DRIVER" && normalizedRole != "CUSTOMER" {
+		response.BadRequest(w, "Invalid role. Allowed: admin, driver, customer")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	query := `UPDATE users SET role = $1, updated_at = NOW() WHERE id = $2`
+	result, err := h.db.Exec(ctx, query, normalizedRole, userID)
+	if err != nil {
+		logger.Error("Database error updating user role:", err)
+		response.InternalError(w, "Failed to update user role")
+		return
+	}
+
+	if result.RowsAffected() == 0 {
+		response.NotFound(w, "User not found")
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "User role updated successfully"})
+}
+
+func (h *AuthHandler) sendWelcomeEmail(toEmail, firstName string) {
+	notificationURL := os.Getenv("NOTIFICATION_SERVICE_URL")
+	if notificationURL == "" {
+		notificationURL = "http://notification-service:8084"
+	}
+
+	body := map[string]string{
+		"to":      toEmail,
+		"subject": "¡Bienvenido a VentaVasos!",
+		"body":    fmt.Sprintf("Hola %s, tu cuenta fue creada exitosamente. ¡Ya puedes comprar tus vasos!", firstName),
+	}
+
+	data, err := json.Marshal(body)
+	if err != nil {
+		logger.Error("Failed to marshal welcome email payload:", err)
+		return
+	}
+
+	resp, err := http.Post(notificationURL+"/api/v1/notifications/email", "application/json", bytes.NewBuffer(data))
+	if err != nil {
+		logger.Error("Failed to send welcome email notification:", err)
+		return
+	}
+	defer resp.Body.Close()
 }

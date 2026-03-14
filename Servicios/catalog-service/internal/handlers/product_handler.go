@@ -15,6 +15,67 @@ type ProductHandler struct {
 	service *services.ProductService
 }
 
+// GetProductReviews handles GET /api/v1/products/{id}/reviews
+func (h *ProductHandler) GetProductReviews(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid product ID")
+		return
+	}
+
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	reviews, err := h.service.GetProductReviews(ctx, id, limit)
+	if err != nil {
+		response.InternalError(w, "Failed to get product reviews")
+		return
+	}
+
+	response.Success(w, reviews)
+}
+
+// UpsertProductReview handles POST /api/v1/products/{id}/reviews
+func (h *ProductHandler) UpsertProductReview(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	productID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid product ID")
+		return
+	}
+
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID <= 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
+
+	var req struct {
+		Rating  int    `json:"rating"`
+		Comment string `json:"comment"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if req.Rating < 1 || req.Rating > 5 {
+		response.BadRequest(w, "Rating must be between 1 and 5")
+		return
+	}
+
+	if err := h.service.UpsertReview(ctx, productID, userID, req.Rating, req.Comment); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Review saved successfully"})
+}
+
 func NewProductHandler(service *services.ProductService) *ProductHandler {
 	return &ProductHandler{
 		service: service,
@@ -50,6 +111,9 @@ func (h *ProductHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
 		if price, err := strconv.ParseFloat(maxPrice, 64); err == nil {
 			filters["max_price"] = price
 		}
+	}
+	if sort := r.URL.Query().Get("sort"); sort != "" {
+		filters["sort"] = sort
 	}
 
 	// Get products

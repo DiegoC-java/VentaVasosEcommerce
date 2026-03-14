@@ -134,3 +134,19 @@ func (s *ProductService) validateProduct(product *models.Product) error {
 func (s *ProductService) GetInventoryReport(ctx context.Context) (map[string]interface{}, error) {
 	return s.repo.GetInventoryReport(ctx)
 }
+
+func (s *ProductService) UpsertReview(ctx context.Context, productID, userID, rating int, comment string) error {
+	if rating < 1 || rating > 5 {
+		return fmt.Errorf("rating must be between 1 and 5")
+	}
+
+	if _, err := s.repo.GetByID(ctx, productID); err != nil {
+		return err
+	}
+
+	return s.repo.UpsertReview(ctx, productID, userID, rating, comment)
+}
+
+func (s *ProductService) GetProductReviews(ctx context.Context, productID, limit int) ([]repository.ProductReview, error) {
+	return s.repo.GetProductReviews(ctx, productID, limit)
+}

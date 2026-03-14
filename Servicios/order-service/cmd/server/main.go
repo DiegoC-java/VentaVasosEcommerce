@@ -48,8 +48,10 @@ func main() {
 	// Order endpoints
 	api := router.PathPrefix("/api/v1").Subrouter()
 	api.HandleFunc("/cart", orderHandler.GetCart).Methods("GET")
+	api.HandleFunc("/cart", orderHandler.ClearCart).Methods("DELETE")
 	api.HandleFunc("/cart/items", orderHandler.AddToCart).Methods("POST")
 	api.HandleFunc("/cart/items/{product_id}", orderHandler.RemoveFromCart).Methods("DELETE")
+	api.HandleFunc("/orders", orderHandler.GetMyOrders).Methods("GET")
 	api.HandleFunc("/orders", orderHandler.CreateOrder).Methods("POST")
 	api.HandleFunc("/orders/{id}", orderHandler.GetOrder).Methods("GET")
 	api.HandleFunc("/orders/user/{user_id}", orderHandler.GetUserOrders).Methods("GET")
@@ -60,7 +62,9 @@ func main() {
 	api.HandleFunc("/admin/orders", orderHandler.GetAllOrders).Methods("GET")
 	api.HandleFunc("/admin/orders/{id}/status", orderHandler.UpdateOrderStatus).Methods("PATCH")
 	api.HandleFunc("/admin/orders/{id}/payment-status", orderHandler.UpdatePaymentStatus).Methods("PATCH")
+	api.HandleFunc("/admin/orders/{id}/cancel", orderHandler.CancelOrder).Methods("PATCH")
 	api.HandleFunc("/admin/reports/sales", orderHandler.GetSalesReport).Methods("GET")
+	api.HandleFunc("/admin/reports/orders/csv", orderHandler.ExportOrdersCSV).Methods("GET")
 
 	// Start server
 	port := os.Getenv("PORT")

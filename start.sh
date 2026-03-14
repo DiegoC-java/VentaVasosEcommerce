@@ -11,11 +11,11 @@ if ! docker info > /dev/null 2>&1; then
     exit 1
 fi
 
-# Crear .env si no existe
+# Verificar .env obligatorio
 if [ ! -f .env ]; then
-    echo "📝 Creando archivo .env desde .env.example..."
-    cp .env.example .env
-    echo "✅ Archivo .env creado. Revisa las variables de entorno."
+    echo "❌ No existe el archivo .env en la raíz del proyecto."
+    echo "   Crea .env con tus variables antes de iniciar contenedores."
+    exit 1
 fi
 
 # Crear carpetas necesarias

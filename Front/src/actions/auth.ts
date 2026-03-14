@@ -11,11 +11,9 @@ export async function register(datos: unknown) {
     const validado = RegisterSchema.parse(datos);
 
     // Llamar al API Gateway para registrar usuario
-    // El backend enviará Set-Cookie header y el navegador guardará la cookie automáticamente
     const response = await fetch(`${API_URL}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include', // Importante: permite que el navegador guarde cookies
       body: JSON.stringify({
         email: validado.email,
         password: validado.password,
@@ -33,7 +31,16 @@ export async function register(datos: unknown) {
       };
     }
 
-    // El backend ya estableció la cookie con Set-Cookie header
+    // Guardar token en cookie explícitamente (Requerido para Server Actions)
+    const cookieStore = await cookies();
+    cookieStore.set('auth_token', data.data.token, {
+      httpOnly: false, // Permite lectura desde JavaScript del navegador (apiClient)
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60, // 7 días
+    });
+
     return {
       exito: true,
       usuario: data.data.user,
@@ -57,11 +64,9 @@ export async function login(datos: unknown) {
     const validado = LoginSchema.parse(datos);
 
     // Llamar al API Gateway para login
-    // El backend enviará Set-Cookie header y el navegador guardará la cookie automáticamente
     const response = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include', // Importante: permite que el navegador guarde cookies
       body: JSON.stringify({
         email: validado.email,
         password: validado.password,
@@ -77,8 +82,16 @@ export async function login(datos: unknown) {
       };
     }
 
-    // El backend ya estableció la cookie con Set-Cookie header
-    // No necesitamos hacer nada más aquí
+    // Guardar token en cookie explícitamente (Requerido para Server Actions)
+    const cookieStore = await cookies();
+    cookieStore.set('auth_token', data.data.token, {
+      httpOnly: false, // Permite lectura desde JavaScript del navegador (apiClient)
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60, // 7 días
+    });
+
     return {
       exito: true,
       usuario: data.data.user,
@@ -98,7 +111,6 @@ export async function login(datos: unknown) {
 }
 
 export async function logout() {
-  // Server-side: eliminar la cookie de sesión
   const cookieStore = await cookies();
   cookieStore.delete('auth_token');
   return { exito: true };

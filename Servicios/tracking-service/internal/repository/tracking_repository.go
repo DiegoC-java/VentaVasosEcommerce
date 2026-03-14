@@ -250,3 +250,30 @@ func (r *TrackingRepository) AssignDriver(ctx context.Context, shipmentID, drive
 	_, err := r.db.Exec(ctx, query, driverID, shipmentID)
 	return err
 }
+
+func (r *TrackingRepository) UpdateShipmentStatus(ctx context.Context, shipmentID int, status string) error {
+	query := `
+		UPDATE logistics.shipments
+		SET status = $1, updated_at = NOW()
+		WHERE id = $2
+	`
+	_, err := r.db.Exec(ctx, query, status, shipmentID)
+	return err
+}
+
+func (r *TrackingRepository) GetShipmentNotificationData(ctx context.Context, shipmentID int) (string, string, error) {
+	query := `
+		SELECT u.email, o.order_number
+		FROM logistics.shipments s
+		JOIN public.orders o ON o.id = s.order_id
+		JOIN public.users u ON u.id = o.user_id
+		WHERE s.id = $1
+	`
+
+	var email, orderNumber string
+	if err := r.db.QueryRow(ctx, query, shipmentID).Scan(&email, &orderNumber); err != nil {
+		return "", "", err
+	}
+
+	return email, orderNumber, nil
+}

@@ -17,6 +17,38 @@ export interface Shipment {
   updated_at: string;
 }
 
+interface ShipmentApiResponse {
+  id: number;
+  order_id: number;
+  driver_id?: number;
+  status: Shipment['status'];
+  current_latitude?: number;
+  current_longitude?: number;
+  estimated_arrival?: string;
+  actual_arrival?: string;
+  current_lat?: number;
+  current_lng?: number;
+  estimated_eta?: string;
+  actual_delivery?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+function normalizeShipment(shipment: ShipmentApiResponse): Shipment {
+  return {
+    id: shipment.id,
+    order_id: shipment.order_id,
+    driver_id: shipment.driver_id || 0,
+    status: shipment.status,
+    current_latitude: shipment.current_latitude ?? shipment.current_lat,
+    current_longitude: shipment.current_longitude ?? shipment.current_lng,
+    estimated_arrival: shipment.estimated_arrival ?? shipment.estimated_eta,
+    actual_arrival: shipment.actual_arrival ?? shipment.actual_delivery,
+    created_at: shipment.created_at,
+    updated_at: shipment.updated_at,
+  };
+}
+
 export interface ShipmentUpdate {
   id: number;
   shipment_id: number;
@@ -47,7 +79,8 @@ export interface LocationUpdate {
  * Obtiene detalles de un envío
  */
 export async function getShipment(shipmentId: number): Promise<Shipment> {
-  return apiClient.get<Shipment>(`/shipments/${shipmentId}`);
+  const response = await apiClient.get<ShipmentApiResponse>(`/shipments/${shipmentId}`);
+  return normalizeShipment(response);
 }
 
 /**
@@ -86,7 +119,8 @@ export async function updateLocation(
  * Obtiene el envío activo de un driver (solo drivers)
  */
 export async function getDriverCurrentShipment(driverId: number): Promise<Shipment> {
-  return apiClient.get<Shipment>(`/driver/${driverId}/current`);
+  const response = await apiClient.get<ShipmentApiResponse>(`/driver/${driverId}/current`);
+  return normalizeShipment(response);
 }
 
 /**

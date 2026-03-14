@@ -21,7 +21,7 @@ export async function ShopReference({ searchParams }: PageProps) {
   const precioMax = params.precioMax ? parseFloat(params.precioMax as string) : undefined;
   const ordenar = params.ordenar as string | undefined;
 
-  const { productos, totalPaginas, paginaActual } = await obtenerProductos(
+  const { productos, total, totalPaginas, paginaActual } = await obtenerProductos(
     pagina,
     {
       categoria,
@@ -54,7 +54,7 @@ export async function ShopReference({ searchParams }: PageProps) {
             <p className="products-count">
               {productos.length === 0
                 ? 'No hay productos'
-                : `${(paginaActual - 1) * 12 + 1}-${Math.min(paginaActual * 12, productos.length)} de ${productos.length}`}
+                : `${(paginaActual - 1) * 12 + 1}-${Math.min((paginaActual - 1) * 12 + productos.length, total)} de ${total}`}
             </p>
           </div>
 
@@ -117,6 +117,8 @@ export async function ShopReference({ searchParams }: PageProps) {
                   {paginaActual > 1 && (
                     <Link
                       href={`/?pagina=${paginaActual - 1}${
+                        categoria ? `&categoria=${categoria}` : ''
+                      }${
                         precioMin ? `&precioMin=${precioMin}` : ''
                       }${precioMax ? `&precioMax=${precioMax}` : ''}${
                         ordenar ? `&ordenar=${ordenar}` : ''
@@ -132,6 +134,8 @@ export async function ShopReference({ searchParams }: PageProps) {
                   {paginaActual < totalPaginas && (
                     <Link
                       href={`/?pagina=${paginaActual + 1}${
+                        categoria ? `&categoria=${categoria}` : ''
+                      }${
                         precioMin ? `&precioMin=${precioMin}` : ''
                       }${precioMax ? `&precioMax=${precioMax}` : ''}${
                         ordenar ? `&ordenar=${ordenar}` : ''

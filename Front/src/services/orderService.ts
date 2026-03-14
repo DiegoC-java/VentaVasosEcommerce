@@ -30,12 +30,34 @@ export interface Order {
   updated_at: string;
 }
 
+interface OrderApiResponse {
+  id: number;
+  user_id: number;
+  order_number: string;
+  total_clp?: number;
+  total_amount?: number;
+  status: string;
+  payment_status: string;
+  delivery_address?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface OrderItem {
   id: number;
   order_id: number;
   product_id: number;
   quantity: number;
   price_clp_per_unit: number;
+}
+
+interface OrderItemApiResponse {
+  id: number;
+  order_id: number;
+  product_id: number;
+  quantity: number;
+  price_clp_per_unit?: number;
+  unit_price?: number;
 }
 
 export interface CreateOrderRequest {
@@ -47,6 +69,30 @@ export interface CreateOrderRequest {
 export interface PaymentResponse {
   payment_url: string;
   status: string;
+}
+
+function normalizeOrder(order: OrderApiResponse): Order {
+  return {
+    id: order.id,
+    user_id: order.user_id,
+    order_number: order.order_number,
+    total_clp: order.total_clp ?? order.total_amount ?? 0,
+    status: order.status as Order['status'],
+    payment_status: order.payment_status as Order['payment_status'],
+    delivery_address: order.delivery_address || '',
+    created_at: order.created_at,
+    updated_at: order.updated_at,
+  };
+}
+
+function normalizeOrderItem(item: OrderItemApiResponse): OrderItem {
+  return {
+    id: item.id,
+    order_id: item.order_id,
+    product_id: item.product_id,
+    quantity: item.quantity,
+    price_clp_per_unit: item.price_clp_per_unit ?? item.unit_price ?? 0,
+  };
 }
 
 /**
@@ -75,24 +121,37 @@ export async function removeFromCart(productId: number): Promise<{ message: stri
 }
 
 /**
+ * Vacía el carrito del usuario actual en backend
+ */
+export async function clearServerCart(): Promise<{ message: string }> {
+  return apiClient.delete<{ message: string }>('/cart');
+}
+
+/**
  * Crea una orden desde el carrito
  */
 export async function createOrder(data: CreateOrderRequest): Promise<Order> {
-  return apiClient.post<Order>('/orders', data);
+  const response = await apiClient.post<OrderApiResponse>('/orders', data);
+  return normalizeOrder(response);
 }
 
 /**
  * Obtiene detalles de una orden
  */
 export async function getOrder(orderId: number): Promise<{ order: Order; items: OrderItem[] }> {
-  return apiClient.get<{ order: Order; items: OrderItem[] }>(`/orders/${orderId}`);
+  const response = await apiClient.get<{ order: OrderApiResponse; items: OrderItemApiResponse[] }>(`/orders/${orderId}`);
+  return {
+    order: normalizeOrder(response.order),
+    items: response.items.map(normalizeOrderItem),
+  };
 }
 
 /**
  * Obtiene todas las órdenes del usuario actual
  */
 export async function getUserOrders(userId: number): Promise<Order[]> {
-  return apiClient.get<Order[]>(`/orders/user/${userId}`);
+  const response = await apiClient.get<OrderApiResponse[]>(`/orders/user/${userId}`);
+  return response.map(normalizeOrder);
 }
 
 /**

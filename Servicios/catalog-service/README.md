@@ -48,9 +48,6 @@ docker run -p 8081:8081 --env-file ../../.env vasos/catalog-service:latest
 # Instalar dependencias
 go mod download
 
-# Copiar env
-cp ../../.env.example ../../.env
-
 # Ejecutar
 go run cmd/server/main.go
 

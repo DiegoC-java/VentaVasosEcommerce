@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"encoding/csv"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"time"
@@ -69,6 +71,22 @@ func (h *OrderHandler) AddToCart(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.Success(w, map[string]string{"message": "Added to cart"})
+}
+
+func (h *OrderHandler) ClearCart(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID == 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
+
+	if err := h.service.ClearCart(ctx, userID); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Cart cleared"})
 }
 
 func (h *OrderHandler) RemoveFromCart(w http.ResponseWriter, r *http.Request) {
@@ -159,6 +177,23 @@ func (h *OrderHandler) GetUserOrders(w http.ResponseWriter, r *http.Request) {
 	userID, err := strconv.Atoi(vars["user_id"])
 	if err != nil {
 		response.BadRequest(w, "Invalid user ID")
+		return
+	}
+
+	orders, err := h.service.GetUserOrders(ctx, userID)
+	if err != nil {
+		response.InternalError(w, "Failed to get orders")
+		return
+	}
+
+	response.Success(w, orders)
+}
+
+func (h *OrderHandler) GetMyOrders(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID == 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
 		return
 	}
 
@@ -303,6 +338,7 @@ func (h *OrderHandler) GetSalesReport(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	// Parse query parameters for date range
+	period := r.URL.Query().Get("period")
 	startDateStr := r.URL.Query().Get("start_date")
 	endDateStr := r.URL.Query().Get("end_date")
 
@@ -325,11 +361,81 @@ func (h *OrderHandler) GetSalesReport(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if startDateStr == "" && endDateStr == "" {
+		now := time.Now()
+		endDate = now
+		switch period {
+		case "daily":
+			startDate = now.AddDate(0, 0, -1)
+		case "weekly":
+			startDate = now.AddDate(0, 0, -7)
+		case "yearly":
+			startDate = now.AddDate(-1, 0, 0)
+		default:
+			startDate = now.AddDate(0, -1, 0)
+			period = "monthly"
+		}
+	}
+
 	report, err := h.service.GetSalesReport(ctx, startDate, endDate)
 	if err != nil {
 		response.InternalError(w, "Failed to generate sales report")
 		return
 	}
 
+	if period != "" {
+		report["period"] = period
+	}
+
 	response.Success(w, report)
+}
+
+func (h *OrderHandler) CancelOrder(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid order ID")
+		return
+	}
+
+	var req struct {
+		Reason string `json:"reason"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&req)
+
+	if err := h.service.CancelOrder(ctx, id, req.Reason); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Order cancelled successfully"})
+}
+
+func (h *OrderHandler) ExportOrdersCSV(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	orders, err := h.service.GetAllOrders(ctx)
+	if err != nil {
+		response.InternalError(w, "Failed to export orders")
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/csv")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=orders_%s.csv", time.Now().Format("2006-01-02")))
+
+	csvWriter := csv.NewWriter(w)
+	defer csvWriter.Flush()
+
+	_ = csvWriter.Write([]string{"id", "order_number", "user_id", "total_amount", "status", "payment_status", "created_at"})
+	for _, order := range orders {
+		_ = csvWriter.Write([]string{
+			strconv.Itoa(order.ID),
+			order.OrderNumber,
+			strconv.Itoa(order.UserID),
+			fmt.Sprintf("%.2f", order.TotalAmount),
+			order.Status,
+			order.PaymentStatus,
+			order.CreatedAt.Format(time.RFC3339),
+		})
+	}
 }

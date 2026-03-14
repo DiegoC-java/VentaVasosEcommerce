@@ -53,6 +53,8 @@ func main() {
 	// Product endpoints
 	router.HandleFunc("/api/v1/products", productHandler.ListProducts).Methods("GET")
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}", productHandler.GetProduct).Methods("GET")
+	router.HandleFunc("/api/v1/products/{id:[0-9]+}/reviews", productHandler.GetProductReviews).Methods("GET")
+	router.HandleFunc("/api/v1/products/{id:[0-9]+}/reviews", productHandler.UpsertProductReview).Methods("POST")
 	router.HandleFunc("/api/v1/products", productHandler.CreateProduct).Methods("POST")
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}", productHandler.UpdateProduct).Methods("PUT")
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}/stock", productHandler.UpdateStock).Methods("PATCH")

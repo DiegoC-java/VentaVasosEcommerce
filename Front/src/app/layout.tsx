@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Header from '@/components/Header';
-import Footer from '@/components/Footer';
 import '@/Diseño/globals.css';
 import '@/Diseño/navbar.css';
 import '@/Diseño/footer.css';
@@ -26,7 +25,6 @@ export default function RootLayout({
       <body>
         <Header />
         <main>{children}</main>
-        <Footer />
       </body>
     </html>
   );

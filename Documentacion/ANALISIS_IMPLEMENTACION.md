@@ -1,5 +1,9 @@
 # ANÁLISIS DE IMPLEMENTACIÓN - E-COMMERCE VASOS
 
+> ⚠️ **Documento histórico (fase inicial).**
+> Este análisis contiene supuestos y estados que ya no reflejan el código actual.
+> Para estado vigente usar primero `FUNCIONALIDADES.md` y luego validar contra rutas reales en servicios.
+
 ## ✅ PUNTOS CUBIERTOS (Implementados)
 
 ### 1. ✅ Infraestructura en AWS (Parcialmente)
