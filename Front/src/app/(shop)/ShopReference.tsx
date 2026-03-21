@@ -20,6 +20,7 @@ export async function ShopReference({ searchParams }: PageProps) {
   const precioMin = params.precioMin ? parseFloat(params.precioMin as string) : undefined;
   const precioMax = params.precioMax ? parseFloat(params.precioMax as string) : undefined;
   const ordenar = params.ordenar as string | undefined;
+  const busqueda = params.busqueda as string | undefined;
 
   const { productos, total, totalPaginas, paginaActual } = await obtenerProductos(
     pagina,
@@ -28,6 +29,7 @@ export async function ShopReference({ searchParams }: PageProps) {
       precioMin,
       precioMax,
       ordenar,
+      busqueda,
     }
   );
 
@@ -40,6 +42,19 @@ export async function ShopReference({ searchParams }: PageProps) {
           Los mejores vasos de calidad para todas tus ocasiones
         </p>
       </section>
+
+      {/* Search Results Banner */}
+      {busqueda && (
+        <div className="search-banner">
+          <p>
+            Resultados para: <strong>"{busqueda}"</strong>
+            {' '}({total} producto{total !== 1 ? 's' : ''})
+          </p>
+          <Link href="/productos" className="clear-search">
+            ✕ Limpiar búsqueda
+          </Link>
+        </div>
+      )}
 
       {/* Layout Principal: Sidebar + Productos */}
       <div className="shop-main-container">
@@ -116,12 +131,12 @@ export async function ShopReference({ searchParams }: PageProps) {
                 <section className="paginacion">
                   {paginaActual > 1 && (
                     <Link
-                      href={`/?pagina=${paginaActual - 1}${
+                      href={`/productos?pagina=${paginaActual - 1}${
                         categoria ? `&categoria=${categoria}` : ''
-                      }${
-                        precioMin ? `&precioMin=${precioMin}` : ''
-                      }${precioMax ? `&precioMax=${precioMax}` : ''}${
-                        ordenar ? `&ordenar=${ordenar}` : ''
+                      }${precioMin ? `&precioMin=${precioMin}` : ''}${
+                        precioMax ? `&precioMax=${precioMax}` : ''
+                      }${ordenar ? `&ordenar=${ordenar}` : ''}${
+                        busqueda ? `&busqueda=${busqueda}` : ''
                       }`}
                       className="btn-pagina"
                     >
@@ -133,12 +148,12 @@ export async function ShopReference({ searchParams }: PageProps) {
                   </span>
                   {paginaActual < totalPaginas && (
                     <Link
-                      href={`/?pagina=${paginaActual + 1}${
+                      href={`/productos?pagina=${paginaActual + 1}${
                         categoria ? `&categoria=${categoria}` : ''
-                      }${
-                        precioMin ? `&precioMin=${precioMin}` : ''
-                      }${precioMax ? `&precioMax=${precioMax}` : ''}${
-                        ordenar ? `&ordenar=${ordenar}` : ''
+                      }${precioMin ? `&precioMin=${precioMin}` : ''}${
+                        precioMax ? `&precioMax=${precioMax}` : ''
+                      }${ordenar ? `&ordenar=${ordenar}` : ''}${
+                        busqueda ? `&busqueda=${busqueda}` : ''
                       }`}
                       className="btn-pagina"
                     >

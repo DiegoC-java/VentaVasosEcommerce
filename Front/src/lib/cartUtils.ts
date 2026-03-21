@@ -115,3 +115,58 @@ export function obtenerCarrito(): CartItem[] {
 export function contarItemsEnCarrito(): number {
   return obtenerCarrito().reduce((sum, item) => sum + item.cantidad, 0);
 }
+
+/**
+ * Migra el carrito de invitado al carrito del usuario logueado
+ * Llamar después de un login exitoso
+ */
+export function migrarCarritoAlUsuario(userId: number): CartItem[] {
+  if (typeof window === 'undefined') return [];
+
+  const guestCartId = localStorage.getItem(GUEST_CART_ID_KEY);
+  if (!guestCartId) return [];
+
+  const guestCartKey = `${LEGACY_CART_KEY}:guest:${guestCartId}`;
+  const guestCart = readRawCartByKey(guestCartKey);
+  
+  if (guestCart.length === 0) return [];
+
+  const userCartKey = `${LEGACY_CART_KEY}:user:${userId}`;
+  const userCart = readRawCartByKey(userCartKey);
+
+  const mergedCart = [...userCart];
+  
+  for (const guestItem of guestCart) {
+    const existingIndex = mergedCart.findIndex(item => item.id === guestItem.id);
+    if (existingIndex >= 0) {
+      mergedCart[existingIndex].cantidad += guestItem.cantidad;
+    } else {
+      mergedCart.push(guestItem);
+    }
+  }
+
+  localStorage.setItem(userCartKey, JSON.stringify(mergedCart));
+  localStorage.removeItem(guestCartKey);
+  localStorage.removeItem(GUEST_CART_ID_KEY);
+
+  return mergedCart;
+}
+
+/**
+ * Obtiene el carrito del invitado actual (sin migrar)
+ */
+export function obtenerCarritoInvitado(): CartItem[] {
+  if (typeof window === 'undefined') return [];
+  
+  const guestCartId = localStorage.getItem(GUEST_CART_ID_KEY);
+  if (!guestCartId) return [];
+  
+  return readRawCartByKey(`${LEGACY_CART_KEY}:guest:${guestCartId}`);
+}
+
+/**
+ * Verifica si hay items en el carrito de invitado
+ */
+export function tieneCarritoInvitado(): boolean {
+  return obtenerCarritoInvitado().length > 0;
+}

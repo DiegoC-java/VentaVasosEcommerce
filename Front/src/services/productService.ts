@@ -6,6 +6,7 @@ export interface ProductFilters {
   precioMin?: number;
   precioMax?: number;
   ordenar?: string;
+  busqueda?: string;
 }
 
 export interface ProductsResult {
@@ -47,9 +48,8 @@ export async function obtenerProductos(
   pagina: number = 1,
   filters: ProductFilters = {}
 ): Promise<ProductsResult> {
-  const { categoria, precioMin, precioMax, ordenar } = filters;
+  const { categoria, precioMin, precioMax, ordenar, busqueda } = filters;
 
-  // Construir query params para el API
   const params = new URLSearchParams({
     page: pagina.toString(),
     limit: ITEMS_PER_PAGE.toString(),
@@ -64,8 +64,10 @@ export async function obtenerProductos(
   if (precioMax) {
     params.append('max_price', precioMax.toString());
   }
+  if (busqueda) {
+    params.append('search', busqueda);
+  }
   if (ordenar) {
-    // Mapear el valor del frontend al formato del backend
     let sortValue = ordenar;
     if (ordenar === 'precio-desc') {
       sortValue = 'price_desc';
@@ -77,7 +79,6 @@ export async function obtenerProductos(
     params.append('sort', sortValue);
   }
 
-  // Llamar al catalog-service a través del API Gateway
   const response = await fetch(`${API_URL}/products?${params.toString()}`);
   const result = await response.json();
 
@@ -85,7 +86,17 @@ export async function obtenerProductos(
     throw new Error(result.error?.message || 'Error al obtener productos');
   }
 
-  const productos = result.data; // data es el array directo
+  let productos = result.data;
+  
+  if (busqueda && productos) {
+    const searchLower = busqueda.toLowerCase();
+    productos = productos.filter((p: any) => 
+      p.name?.toLowerCase().includes(searchLower) ||
+      p.description?.toLowerCase().includes(searchLower) ||
+      p.sku?.toLowerCase().includes(searchLower)
+    );
+  }
+
   const total = result.meta?.total || productos.length;
 
   return {

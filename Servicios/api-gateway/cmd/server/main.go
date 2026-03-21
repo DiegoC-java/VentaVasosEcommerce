@@ -114,6 +114,9 @@ func main() {
 	protected.HandleFunc("/products/{id:[0-9]+}", serviceProxy.ProxyToCatalog).Methods("PUT", "DELETE", "OPTIONS")
 	protected.HandleFunc("/products/{id:[0-9]+}/stock", serviceProxy.ProxyToCatalog).Methods("PATCH", "OPTIONS")
 	protected.HandleFunc("/products/{id:[0-9]+}/reviews", serviceProxy.ProxyToCatalog).Methods("POST", "OPTIONS")
+	
+	// Image uploads (MinIO via Catalog Service)
+	protected.HandleFunc("/uploads/image", serviceProxy.ProxyToCatalog).Methods("POST", "DELETE", "OPTIONS")
 
 	// CORS configuration
 	corsHandler := cors.New(cors.Options{

@@ -18,6 +18,23 @@
     @apply text-lg md:text-xl m-0 opacity-90;
   }
 
+  /* Search Banner */
+  .search-banner {
+    @apply flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 mx-4 mb-6;
+  }
+
+  .search-banner p {
+    @apply text-blue-800 m-0;
+  }
+
+  .search-banner strong {
+    @apply text-blue-900;
+  }
+
+  .clear-search {
+    @apply text-blue-600 hover:text-blue-800 no-underline font-medium text-sm;
+  }
+
   /* Layout Principal: Sidebar + Contenido */
   .shop-main-container {
     @apply flex flex-col md:flex-row gap-6 mb-12 px-2 sm:px-4 lg:px-6 xl:px-8;

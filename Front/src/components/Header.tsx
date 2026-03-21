@@ -1,5 +1,6 @@
 import { obtenerUsuarioActual } from '@/lib/auth-utils';
 import Link from 'next/link';
+import { SearchBar } from './SearchBar';
 
 export default async function Header() {
   const usuario = await obtenerUsuarioActual();
@@ -10,6 +11,10 @@ export default async function Header() {
         <Link href="/" className="logo">
           🥤 VASOS COPIAPÓ
         </Link>
+
+        <div className="header-search">
+          <SearchBar />
+        </div>
 
         <nav className="nav">
           <Link href="/productos" className="nav-link">
@@ -22,22 +27,22 @@ export default async function Header() {
           {usuario ? (
             <>
               <Link href={usuario.esAdmin ? '/admin' : '/mi-cuenta'} className="nav-link">
-                👤 {usuario.email}
+                👤 {usuario.nombre || usuario.email}
               </Link>
               <a
                 href="/api/logout"
                 className="nav-link logout"
               >
-                Logout
+                Salir
               </a>
             </>
           ) : (
             <>
               <Link href="/login" className="nav-link">
-                Login
+                Ingresar
               </Link>
-              <Link href="/register" className="nav-link">
-                Register
+              <Link href="/register" className="nav-link register-btn">
+                Registrarse
               </Link>
             </>
           )}

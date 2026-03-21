@@ -42,6 +42,12 @@ func main() {
 	// Initialize handlers
 	productHandler := handlers.NewProductHandler(productService)
 	healthHandler := handlers.NewHealthHandler(database.GetPool(), redisClient.GetClient())
+	
+	// Initialize upload handler (MinIO)
+	uploadHandler, err := handlers.NewUploadHandler()
+	if err != nil {
+		logger.Error("Failed to initialize upload handler:", err)
+	}
 
 	// Setup router
 	router := mux.NewRouter()
@@ -63,6 +69,12 @@ func main() {
 	router.HandleFunc("/api/v1/admin/reports/inventory", productHandler.GetInventoryReport).Methods("GET")
 	// Dynamic pricing endpoints
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}/price", productHandler.GetProductPrice).Methods("GET")
+	
+	// Upload endpoints (MinIO)
+	if uploadHandler != nil {
+		router.HandleFunc("/api/v1/uploads/image", uploadHandler.UploadImage).Methods("POST")
+		router.HandleFunc("/api/v1/uploads/image", uploadHandler.DeleteImage).Methods("DELETE")
+	}
 
 	// Get port from env
 	port := getEnvOrDefault("PORT", "8081")

@@ -2,10 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { addToCart, clearServerCart, createOrder, processPayment } from '@/services/orderService';
-import { checkStockAvailability, StockCheckResult } from '@/services/productService';
-import { guardarCarrito, limpiarCarrito, obtenerCarrito } from '@/lib/cartUtils';
-import { sanitizeAddress, sanitizeText } from '@/lib/sanitize';
+import { guardarCarrito, obtenerCarrito } from '@/lib/cartUtils';
 
 interface CartItem {
   id: string;
@@ -30,11 +27,7 @@ export default function CartPage() {
   const [notification, setNotification] = useState('');
   const [notificationType, setNotificationType] = useState<NotificationType>('info');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [deliveryAddress, setDeliveryAddress] = useState('');
-  const [deliveryNotes, setDeliveryNotes] = useState('');
-  const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
   const [stockErrors, setStockErrors] = useState<StockError[]>([]);
-  const [isValidatingStock, setIsValidatingStock] = useState(false);
 
   // Cargar carrito desde localStorage al montar
   useEffect(() => {
@@ -80,40 +73,6 @@ export default function CartPage() {
     setTimeout(() => setNotification(''), type === 'error' ? 5000 : 3000);
   };
 
-  const validateStock = async (): Promise<boolean> => {
-    if (cartItems.length === 0) return true;
-
-    setIsValidatingStock(true);
-    setStockErrors([]);
-
-    try {
-      const items = cartItems.map(item => ({
-        product_id: Number(item.id),
-        quantity: item.cantidad,
-      }));
-
-      const result: StockCheckResult = await checkStockAvailability(items);
-
-      if (!result.all_available) {
-        const errors: StockError[] = result.unavailable.map(item => ({
-          productId: String(item.product_id),
-          productName: item.product_name || `Producto #${item.product_id}`,
-          requested: item.requested,
-          available: item.available,
-        }));
-        setStockErrors(errors);
-        return false;
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error validando stock:', error);
-      return true;
-    } finally {
-      setIsValidatingStock(false);
-    }
-  };
-
   const adjustQuantityToStock = (productId: string, availableStock: number) => {
     if (availableStock <= 0) {
       removeItem(productId);
@@ -129,121 +88,11 @@ export default function CartPage() {
     }
   };
 
-  const parseStockErrorMessage = (message: string): { productId: number; available: number; requested: number } | null => {
-    const match = message.match(/insufficient stock for product (\d+) \(available: (\d+), requested: (\d+)\)/i);
-    if (match) {
-      return {
-        productId: parseInt(match[1]),
-        available: parseInt(match[2]),
-        requested: parseInt(match[3]),
-      };
-    }
-    return null;
-  };
-
   const getAuthToken = () => {
     const cookie = document.cookie
       .split(';')
       .find((value) => value.trim().startsWith('auth_token='));
     return cookie ? cookie.split('=')[1] : null;
-  };
-
-  const handleCheckout = async () => {
-    const token = getAuthToken();
-    if (!token) {
-      showNotification('Debes iniciar sesión para pagar tu carrito', 'warning');
-      setTimeout(() => {
-        window.location.href = '/login';
-      }, 800);
-      return;
-    }
-
-    const sanitizedAddress = sanitizeAddress(deliveryAddress);
-    const sanitizedNotes = sanitizeText(deliveryNotes);
-
-    if (!sanitizedAddress) {
-      showNotification('Ingresa una dirección de entrega válida', 'error');
-      return;
-    }
-
-    if (sanitizedAddress.length < 10) {
-      showNotification('La dirección debe tener al menos 10 caracteres', 'error');
-      return;
-    }
-
-    setStockErrors([]);
-    setIsProcessingCheckout(true);
-
-    try {
-      const stockValid = await validateStock();
-      if (!stockValid) {
-        showNotification('Algunos productos no tienen stock suficiente. Revisa los errores abajo.', 'error');
-        setIsProcessingCheckout(false);
-        return;
-      }
-
-      const formattedDeliveryAddress = sanitizedNotes
-        ? `${sanitizedAddress} | Consideraciones: ${sanitizedNotes}`
-        : sanitizedAddress;
-
-      await clearServerCart();
-
-      for (const item of cartItems) {
-        const productId = Number(item.id);
-        if (!Number.isFinite(productId) || productId <= 0) {
-          continue;
-        }
-        await addToCart(productId, item.cantidad, item.precio);
-      }
-
-      const order = await createOrder({
-        delivery_address: formattedDeliveryAddress,
-        latitude: -33.4489,
-        longitude: -70.6693,
-      });
-
-      const payment = await processPayment(order.id);
-
-      if (!payment.payment_url) {
-        throw new Error('No se pudo obtener la URL de pago');
-      }
-
-      setCartItems([]);
-      limpiarCarrito();
-      showNotification('Orden creada. Redirigiendo al pago...', 'success');
-
-      setTimeout(() => {
-        window.location.href = payment.payment_url;
-      }, 500);
-    } catch (error: any) {
-      console.error('Checkout error:', error);
-      
-      const stockError = parseStockErrorMessage(error.message || '');
-      if (stockError) {
-        const product = cartItems.find(item => Number(item.id) === stockError.productId);
-        setStockErrors([{
-          productId: String(stockError.productId),
-          productName: product?.nombre || `Producto #${stockError.productId}`,
-          requested: stockError.requested,
-          available: stockError.available,
-        }]);
-        showNotification(
-          `Stock insuficiente para "${product?.nombre || 'producto'}". Disponible: ${stockError.available}`,
-          'error'
-        );
-      } else if (error.message?.includes('payment')) {
-        showNotification('Error al procesar el pago. Por favor intenta nuevamente.', 'error');
-      } else if (error.message?.includes('Sesión expirada')) {
-        showNotification('Tu sesión ha expirado. Redirigiendo al login...', 'warning');
-        setTimeout(() => {
-          window.location.href = '/login';
-        }, 1500);
-      } else {
-        showNotification(error.message || 'No se pudo completar el checkout. Intenta nuevamente.', 'error');
-      }
-    } finally {
-      setIsProcessingCheckout(false);
-    }
   };
 
   // Cálculos
@@ -436,43 +285,21 @@ export default function CartPage() {
               <span>${total.toLocaleString('es-CL')}</span>
             </div>
 
-            <div className="summary-section" style={{ marginTop: '16px' }}>
-              <div className="summary-row" style={{ display: 'block' }}>
-                <span style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Dirección de entrega</span>
-                <input
-                  type="text"
-                  value={deliveryAddress}
-                  onChange={(e) => setDeliveryAddress(e.target.value)}
-                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
-                />
-              </div>
-              <div className="summary-row" style={{ display: 'block', marginTop: '8px' }}>
-                <span style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Cosas a considerar (opcional)</span>
-                <textarea
-                  value={deliveryNotes}
-                  onChange={(e) => setDeliveryNotes(e.target.value)}
-                  rows={3}
-                  style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', resize: 'vertical' }}
-                />
-              </div>
-            </div>
-
-            <button 
-              className="checkout-btn" 
-              onClick={handleCheckout} 
-              disabled={isProcessingCheckout || isValidatingStock || stockErrors.length > 0}
+            <Link 
+              href="/checkout"
+              className="checkout-btn"
               style={{
-                opacity: (isProcessingCheckout || isValidatingStock || stockErrors.length > 0) ? 0.7 : 1,
+                display: 'block',
+                textAlign: 'center',
+                textDecoration: 'none',
+                opacity: stockErrors.length > 0 ? 0.7 : 1,
+                pointerEvents: stockErrors.length > 0 ? 'none' : 'auto',
               }}
             >
-              {isValidatingStock 
-                ? '🔍 Verificando disponibilidad...' 
-                : isProcessingCheckout 
-                  ? '⏳ Procesando checkout...' 
-                  : stockErrors.length > 0
-                    ? '⚠️ Resuelve los errores de stock'
-                    : '💳 Proceder al pago'}
-            </button>
+              {stockErrors.length > 0
+                ? '⚠️ Resuelve los errores de stock'
+                : '💳 Proceder al checkout'}
+            </Link>
 
             {!isLoggedIn && (
               <p style={{ marginTop: '10px', fontSize: '0.9rem', color: '#b91c1c' }}>

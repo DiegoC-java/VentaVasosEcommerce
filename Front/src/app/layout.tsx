@@ -9,6 +9,7 @@ import '@/Diseño/shop.css';
 import '@/Diseño/sidebar.css';
 import '@/Diseño/product-detail.css';
 import '@/Diseño/cart.css';
+import '@/Diseño/checkout.css';
 
 export const metadata: Metadata = {
   title: 'Vasos Copiapó - Venta de vasos de calidad',
