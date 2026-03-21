@@ -1,4 +1,5 @@
 const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
+const CLIENT_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
 
 export interface ProductFilters {
   categoria?: string;
@@ -12,6 +13,28 @@ export interface ProductsResult {
   total: number;
   totalPaginas: number;
   paginaActual: number;
+}
+
+export interface StockCheckItem {
+  product_id: number;
+  quantity: number;
+}
+
+export interface StockCheckResult {
+  all_available: boolean;
+  available: Array<{
+    product_id: number;
+    product_name: string;
+    requested: number;
+    available: number;
+  }>;
+  unavailable: Array<{
+    product_id: number;
+    product_name?: string;
+    requested: number;
+    available: number;
+    reason: 'insufficient_stock' | 'product_not_found';
+  }>;
 }
 
 const ITEMS_PER_PAGE = 12;
@@ -71,4 +94,40 @@ export async function obtenerProductos(
     totalPaginas: Math.ceil(total / ITEMS_PER_PAGE),
     paginaActual: pagina,
   };
+}
+
+/**
+ * Verifica disponibilidad de stock para múltiples productos
+ * Usado antes del checkout para validar que hay stock suficiente
+ */
+export async function checkStockAvailability(items: StockCheckItem[]): Promise<StockCheckResult> {
+  const response = await fetch(`${CLIENT_API_URL}/products/check-stock`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ items }),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.error?.message || 'Error al verificar stock');
+  }
+
+  return result.data;
+}
+
+/**
+ * Obtiene un producto por ID (cliente)
+ */
+export async function obtenerProducto(id: number): Promise<any> {
+  const response = await fetch(`${CLIENT_API_URL}/products/${id}`);
+  const result = await response.json();
+
+  if (!response.ok || !result.success) {
+    throw new Error(result.error?.message || 'Producto no encontrado');
+  }
+
+  return result.data;
 }

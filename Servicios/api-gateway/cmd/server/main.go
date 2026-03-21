@@ -67,6 +67,7 @@ func main() {
 	api.HandleFunc("/products/{id:[0-9]+}", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
 	api.HandleFunc("/products/{id:[0-9]+}/price", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
 	api.HandleFunc("/products/{id:[0-9]+}/reviews", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
+	api.HandleFunc("/products/check-stock", serviceProxy.ProxyToCatalog).Methods("POST", "OPTIONS")
 
 	// Protected routes (JWT required)
 	protected := api.PathPrefix("").Subrouter()

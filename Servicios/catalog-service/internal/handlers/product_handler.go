@@ -256,6 +256,75 @@ func (h *ProductHandler) GetProductPrice(w http.ResponseWriter, r *http.Request)
 	response.Success(w, result)
 }
 
+// CheckStockAvailability handles POST /api/v1/products/check-stock
+// Verifies if requested quantities are available for multiple products
+func (h *ProductHandler) CheckStockAvailability(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	var req struct {
+		Items []struct {
+			ProductID int `json:"product_id"`
+			Quantity  int `json:"quantity"`
+		} `json:"items"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if len(req.Items) == 0 {
+		response.BadRequest(w, "No items provided")
+		return
+	}
+
+	// Check each product's stock
+	unavailable := []map[string]interface{}{}
+	available := []map[string]interface{}{}
+
+	for _, item := range req.Items {
+		if item.ProductID <= 0 || item.Quantity <= 0 {
+			continue
+		}
+
+		product, err := h.service.GetProduct(ctx, item.ProductID)
+		if err != nil {
+			unavailable = append(unavailable, map[string]interface{}{
+				"product_id": item.ProductID,
+				"requested":  item.Quantity,
+				"available":  0,
+				"reason":     "product_not_found",
+			})
+			continue
+		}
+
+		if product.Stock < item.Quantity {
+			unavailable = append(unavailable, map[string]interface{}{
+				"product_id":   item.ProductID,
+				"product_name": product.Name,
+				"requested":    item.Quantity,
+				"available":    product.Stock,
+				"reason":       "insufficient_stock",
+			})
+		} else {
+			available = append(available, map[string]interface{}{
+				"product_id":   item.ProductID,
+				"product_name": product.Name,
+				"requested":    item.Quantity,
+				"available":    product.Stock,
+			})
+		}
+	}
+
+	result := map[string]interface{}{
+		"all_available": len(unavailable) == 0,
+		"available":     available,
+		"unavailable":   unavailable,
+	}
+
+	response.Success(w, result)
+}
+
 // Admin handlers
 func (h *ProductHandler) GetInventoryReport(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
