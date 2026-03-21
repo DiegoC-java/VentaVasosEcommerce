@@ -1,12 +1,14 @@
 package services
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
+	"github.com/jung-kurt/gofpdf"
 	"github.com/redis/go-redis/v9"
 	"github.com/sirupsen/logrus"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/order-service/internal/repository"
@@ -422,3 +424,55 @@ func (s *OrderService) enqueueEmailNotification(ctx context.Context, to, subject
 		logger.Error("Failed to enqueue notification:", err)
 	}
 }
+
+func (s *OrderService) GenerateOrdersPDF(orders []*models.Order) ([]byte, error) {
+	pdf := gofpdf.New("P", "mm", "A4", "")
+	pdf.AddPage()
+
+	pdf.SetFont("Arial", "B", 16)
+	pdf.Cell(0, 10, "Reporte de Ordenes - VentaVasos")
+	pdf.Ln(12)
+
+	pdf.SetFont("Arial", "", 10)
+	pdf.Cell(0, 6, fmt.Sprintf("Generado: %s", time.Now().Format("02/01/2006 15:04")))
+	pdf.Ln(10)
+
+	pdf.SetFont("Arial", "B", 9)
+	pdf.SetFillColor(230, 230, 230)
+	pdf.CellFormat(20, 8, "ID", "1", 0, "C", true, 0, "")
+	pdf.CellFormat(50, 8, "Numero Orden", "1", 0, "C", true, 0, "")
+	pdf.CellFormat(30, 8, "Total (CLP)", "1", 0, "C", true, 0, "")
+	pdf.CellFormat(30, 8, "Estado", "1", 0, "C", true, 0, "")
+	pdf.CellFormat(30, 8, "Pago", "1", 0, "C", true, 0, "")
+	pdf.CellFormat(30, 8, "Fecha", "1", 1, "C", true, 0, "")
+
+	pdf.SetFont("Arial", "", 8)
+	for _, order := range orders {
+		pdf.CellFormat(20, 7, fmt.Sprintf("%d", order.ID), "1", 0, "C", false, 0, "")
+		pdf.CellFormat(50, 7, order.OrderNumber, "1", 0, "L", false, 0, "")
+		pdf.CellFormat(30, 7, fmt.Sprintf("$%.2f", order.TotalAmount), "1", 0, "R", false, 0, "")
+		pdf.CellFormat(30, 7, order.Status, "1", 0, "C", false, 0, "")
+		pdf.CellFormat(30, 7, order.PaymentStatus, "1", 0, "C", false, 0, "")
+		pdf.CellFormat(30, 7, order.CreatedAt.Format("02/01/06"), "1", 1, "C", false, 0, "")
+	}
+
+	pdf.Ln(10)
+	pdf.SetFont("Arial", "B", 10)
+	
+	var totalAmount float64
+	for _, order := range orders {
+		totalAmount += order.TotalAmount
+	}
+	
+	pdf.Cell(0, 8, fmt.Sprintf("Total de ordenes: %d", len(orders)))
+	pdf.Ln(6)
+	pdf.Cell(0, 8, fmt.Sprintf("Monto total: $%.2f CLP", totalAmount))
+
+	var buf bytes.Buffer
+	if err := pdf.Output(&buf); err != nil {
+		return nil, err
+	}
+
+	return buf.Bytes(), nil
+}
+

@@ -277,3 +277,33 @@ func (r *TrackingRepository) GetShipmentNotificationData(ctx context.Context, sh
 
 	return email, orderNumber, nil
 }
+
+func (r *TrackingRepository) GetShipmentByTrackingID(ctx context.Context, trackingID string) (*models.Shipment, error) {
+	query := `
+		SELECT id, tracking_id, order_id, driver_id, status, current_lat, current_lng,
+		       dest_lat, dest_lng, estimated_eta, actual_delivery, created_at, updated_at
+		FROM logistics.shipments
+		WHERE tracking_id = $1
+	`
+	var shipment models.Shipment
+	err := r.db.QueryRow(ctx, query, trackingID).Scan(
+		&shipment.ID,
+		&shipment.TrackingID,
+		&shipment.OrderID,
+		&shipment.DriverID,
+		&shipment.Status,
+		&shipment.CurrentLat,
+		&shipment.CurrentLng,
+		&shipment.DestLat,
+		&shipment.DestLng,
+		&shipment.EstimatedETA,
+		&shipment.ActualDelivery,
+		&shipment.CreatedAt,
+		&shipment.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &shipment, nil
+}
+

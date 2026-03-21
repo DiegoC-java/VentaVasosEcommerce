@@ -5,6 +5,12 @@
 
 import { apiClient } from '@/lib/api-client';
 import { Order } from './orderService';
+export { 
+  createProduct, 
+  updateProduct, 
+  deleteProduct, 
+  updateProductStock 
+} from './catalogService';
 
 // ==================== ESTADÍSTICAS ====================
 
@@ -470,12 +476,12 @@ export async function getInventoryReport(): Promise<any> {
 }
 
 /**
- * Exporta órdenes a CSV (admin)
+ * Función auxiliar para exportar reportes (DRY)
  */
-export async function exportOrdersCSV(_filters: ReportFilters = {}): Promise<Blob> {
+async function exportReport(endpoint: string, filters: ReportFilters = {}): Promise<Blob> {
   const params = new URLSearchParams();
-  if (_filters.start_date) params.append('start_date', _filters.start_date);
-  if (_filters.end_date) params.append('end_date', _filters.end_date);
+  if (filters.start_date) params.append('start_date', filters.start_date);
+  if (filters.end_date) params.append('end_date', filters.end_date);
 
   const token = typeof window !== 'undefined'
     ? document.cookie
@@ -486,9 +492,9 @@ export async function exportOrdersCSV(_filters: ReportFilters = {}): Promise<Blo
 
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
   const query = params.toString();
-  const endpoint = query ? `/admin/reports/orders/csv?${query}` : '/admin/reports/orders/csv';
+  const fullEndpoint = query ? `${endpoint}?${query}` : endpoint;
 
-  const response = await fetch(`${baseUrl}${endpoint}`, {
+  const response = await fetch(`${baseUrl}${fullEndpoint}`, {
     method: 'GET',
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -497,13 +503,27 @@ export async function exportOrdersCSV(_filters: ReportFilters = {}): Promise<Blo
   });
 
   if (!response.ok) {
-    throw new Error('Error exporting CSV');
+    throw new Error(`Error exporting report from ${endpoint}`);
   }
 
   return response.blob();
 }
 
-// ==================== PRODUCTOS (admin functions) ====================
+/**
+ * Exporta órdenes a CSV (admin)
+ */
+export async function exportOrdersCSV(filters: ReportFilters = {}): Promise<Blob> {
+  return exportReport('/admin/reports/orders/csv', filters);
+}
+
+/**
+ * Exporta órdenes a PDF (admin)
+ */
+export async function exportOrdersPDF(filters: ReportFilters = {}): Promise<Blob> {
+  return exportReport('/admin/reports/orders/pdf', filters);
+}
+
+// ==================== PRODUCTOS ====================
 
 export interface ProductPayload {
   sku: string;
@@ -522,48 +542,15 @@ export interface ProductPayload {
 }
 
 /**
- * Crea un nuevo producto (admin)
- */
-export async function createProduct(product: ProductPayload): Promise<any> {
-  return apiClient.post('/products', product);
-}
-
-/**
- * Actualiza un producto existente (admin)
- */
-export async function updateProduct(productId: number, product: ProductPayload): Promise<any> {
-  return apiClient.put(`/products/${productId}`, product);
-}
-
-/**
- * Elimina un producto (admin)
- */
-export async function deleteProduct(productId: number): Promise<{ message: string }> {
-  return apiClient.delete<{ message: string }>(`/products/${productId}`);
-}
-
-/**
- * Actualiza stock de un producto (admin)
- */
-export async function updateProductStock(
-  productId: number,
-  quantity: number
-): Promise<{ message: string }> {
-  return apiClient.patch<{ message: string }>(`/products/${productId}/stock`, {
-    quantity
-  });
-}
-
-/**
  * Actualiza stock masivo de productos (admin)
- * Implementado como operaciones individuales sobre endpoint de stock
  */
 export async function bulkUpdateStock(
-  _updates: Array<{ product_id: number; quantity: number }>
+  updates: Array<{ product_id: number; quantity: number }>
 ): Promise<{ message: string; updated_count: number }> {
+  const { updateProductStock } = await import('./catalogService');
   let updatedCount = 0;
 
-  for (const update of _updates) {
+  for (const update of updates) {
     await updateProductStock(update.product_id, update.quantity);
     updatedCount += 1;
   }

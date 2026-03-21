@@ -7,6 +7,7 @@ replace github.com/tu-org/VentaVasosEcommerce/Servicios/shared => ../shared
 require (
 	github.com/gorilla/mux v1.8.1
 	github.com/jackc/pgx/v5 v5.5.2
+	github.com/jung-kurt/gofpdf v1.16.2
 	github.com/redis/go-redis/v9 v9.4.0
 	github.com/sirupsen/logrus v1.9.3
 	github.com/tu-org/VentaVasosEcommerce/Servicios/shared v0.0.0

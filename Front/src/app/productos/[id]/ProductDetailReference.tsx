@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import ReviewForm from '@/components/shop/ReviewForm';
+import { FavoriteButton } from '@/components/FavoriteButton';
+import { AddToCartButton } from '@/components/shop/AddToCartButton';
 
 const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
 
@@ -112,13 +114,14 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
             </p>
 
             <div className="product-actions">
-              <button 
-                className="add-to-cart-btn"
-                disabled={producto.stock === 0}
-              >
-                {producto.stock > 0 ? 'Agregar al carrito' : 'Agotado'}
-              </button>
-              <button className="add-to-favorites-btn">❤️ Agregar a favoritos</button>
+              <AddToCartButton
+                id={producto.id}
+                nombre={producto.name}
+                precio={producto.base_price_clp}
+                imagenUrl={producto.images?.[0]}
+                stock={producto.stock}
+              />
+              <FavoriteButton productId={productId} />
             </div>
 
             <div className="reviews-section">

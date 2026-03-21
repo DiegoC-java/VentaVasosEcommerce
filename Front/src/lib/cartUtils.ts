@@ -1,3 +1,5 @@
+import { getAuthToken } from './auth-client';
+
 export interface CartItem {
   id: string;
   nombre: string;
@@ -8,14 +10,6 @@ export interface CartItem {
 
 const LEGACY_CART_KEY = 'carrito';
 const GUEST_CART_ID_KEY = 'guest_cart_id';
-
-function getAuthToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  const cookie = document.cookie
-    .split(';')
-    .find((value) => value.trim().startsWith('auth_token='));
-  return cookie ? cookie.split('=')[1] : null;
-}
 
 function getUserIdFromToken(token: string | null): number | null {
   if (!token) return null;

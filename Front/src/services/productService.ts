@@ -1,5 +1,7 @@
-const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
-const CLIENT_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+import { API_INTERNAL_URL, API_BASE_URL } from '@/lib/api-config';
+import { Product } from '@/types/models';
+
+export type { Product };
 
 export interface ProductFilters {
   categoria?: string;
@@ -79,7 +81,7 @@ export async function obtenerProductos(
     params.append('sort', sortValue);
   }
 
-  const response = await fetch(`${API_URL}/products?${params.toString()}`);
+  const response = await fetch(`${API_INTERNAL_URL}/products?${params.toString()}`);
   const result = await response.json();
 
   if (!response.ok || !result.success) {
@@ -112,7 +114,7 @@ export async function obtenerProductos(
  * Usado antes del checkout para validar que hay stock suficiente
  */
 export async function checkStockAvailability(items: StockCheckItem[]): Promise<StockCheckResult> {
-  const response = await fetch(`${CLIENT_API_URL}/products/check-stock`, {
+  const response = await fetch(`${API_BASE_URL}/products/check-stock`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -133,7 +135,7 @@ export async function checkStockAvailability(items: StockCheckItem[]): Promise<S
  * Obtiene un producto por ID (cliente)
  */
 export async function obtenerProducto(id: number): Promise<any> {
-  const response = await fetch(`${CLIENT_API_URL}/products/${id}`);
+  const response = await fetch(`${API_BASE_URL}/products/${id}`);
   const result = await response.json();
 
   if (!response.ok || !result.success) {

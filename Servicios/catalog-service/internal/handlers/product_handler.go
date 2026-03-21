@@ -337,3 +337,96 @@ func (h *ProductHandler) GetInventoryReport(w http.ResponseWriter, r *http.Reque
 
 	response.Success(w, report)
 }
+
+// Favorites handlers
+func (h *ProductHandler) AddToFavorites(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	productID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid product ID")
+		return
+	}
+
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID <= 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
+
+	if err := h.service.AddToFavorites(ctx, userID, productID); err != nil {
+		response.InternalError(w, "Failed to add to favorites")
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Added to favorites"})
+}
+
+func (h *ProductHandler) RemoveFromFavorites(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	productID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid product ID")
+		return
+	}
+
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID <= 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
+
+	if err := h.service.RemoveFromFavorites(ctx, userID, productID); err != nil {
+		response.InternalError(w, "Failed to remove from favorites")
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Removed from favorites"})
+}
+
+func (h *ProductHandler) GetUserFavorites(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID <= 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
+
+	products, err := h.service.GetUserFavorites(ctx, userID)
+	if err != nil {
+		response.InternalError(w, "Failed to get favorites")
+		return
+	}
+
+	response.Success(w, products)
+}
+
+func (h *ProductHandler) CheckIsFavorite(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	productID, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid product ID")
+		return
+	}
+
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID <= 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
+
+	isFavorite, err := h.service.IsFavorite(ctx, userID, productID)
+	if err != nil {
+		response.InternalError(w, "Failed to check favorite status")
+		return
+	}
+
+	response.Success(w, map[string]bool{"is_favorite": isFavorite})
+}
+

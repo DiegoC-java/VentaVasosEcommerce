@@ -75,6 +75,7 @@ func main() {
 
 	// User profile
 	protected.HandleFunc("/auth/me", authHandler.GetProfile).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/auth/profile", authHandler.UpdateProfile).Methods("PUT", "OPTIONS")
 
 	// Admin routes (role: ADMIN) - DEFINIR ANTES QUE RUTAS GENERALES
 	adminRoutes := protected.PathPrefix("/admin").Subrouter()
@@ -93,6 +94,7 @@ func main() {
 	adminRoutes.HandleFunc("/orders/{id:[0-9]+}/cancel", serviceProxy.ProxyToOrder).Methods("PATCH", "OPTIONS")
 	adminRoutes.HandleFunc("/reports/sales", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
 	adminRoutes.HandleFunc("/reports/orders/csv", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
+	adminRoutes.HandleFunc("/reports/orders/pdf", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
 	adminRoutes.HandleFunc("/reports/inventory", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
 
 	// General protected routes (Cart & Orders)
@@ -104,6 +106,7 @@ func main() {
 	protected.HandleFunc("/orders/user/{user_id:[0-9]+}", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/orders/{id:[0-9]+}/payment", serviceProxy.ProxyToOrder).Methods("POST", "OPTIONS")
 	protected.HandleFunc("/shipments/{id:[0-9]+}", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/shipments/by-tracking/{tracking_id}", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/shipments/{id:[0-9]+}/location", serviceProxy.ProxyToTracking).Methods("POST", "OPTIONS")
 	protected.HandleFunc("/shipments/{id:[0-9]+}/eta", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/shipments/{id:[0-9]+}/updates", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
@@ -117,6 +120,11 @@ func main() {
 	
 	// Image uploads (MinIO via Catalog Service)
 	protected.HandleFunc("/uploads/image", serviceProxy.ProxyToCatalog).Methods("POST", "DELETE", "OPTIONS")
+
+	// Favorites (Wishlist)
+	protected.HandleFunc("/favorites", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/favorites/{id:[0-9]+}", serviceProxy.ProxyToCatalog).Methods("POST", "DELETE", "OPTIONS")
+	protected.HandleFunc("/favorites/{id:[0-9]+}/check", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
 
 	// CORS configuration
 	corsHandler := cors.New(cors.Options{

@@ -496,3 +496,77 @@ func (r *ProductRepository) GetInventoryReport(ctx context.Context) (map[string]
 		"by_material":           materialStats,
 	}, nil
 }
+
+// Favorites operations
+func (r *ProductRepository) AddToFavorites(ctx context.Context, userID, productID int) error {
+	query := `
+		INSERT INTO favorites (user_id, product_id, created_at)
+		VALUES ($1, $2, NOW())
+		ON CONFLICT (user_id, product_id) DO NOTHING
+	`
+	_, err := r.db.Exec(ctx, query, userID, productID)
+	return err
+}
+
+func (r *ProductRepository) RemoveFromFavorites(ctx context.Context, userID, productID int) error {
+	query := `DELETE FROM favorites WHERE user_id = $1 AND product_id = $2`
+	_, err := r.db.Exec(ctx, query, userID, productID)
+	return err
+}
+
+func (r *ProductRepository) GetUserFavorites(ctx context.Context, userID int) ([]models.Product, error) {
+	query := `
+		SELECT p.id, p.sku, p.name, p.description, p.base_price_clp, p.stock, 
+		       p.material, p.capacity, p.color, p.images, p.rating, p.reviews,
+		       p.weight, p.height, p.width, p.length, p.created_at, p.updated_at
+		FROM products p
+		INNER JOIN favorites f ON f.product_id = p.id
+		WHERE f.user_id = $1
+		ORDER BY f.created_at DESC
+	`
+
+	rows, err := r.db.Query(ctx, query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	products := []models.Product{}
+	for rows.Next() {
+		var product models.Product
+		err := rows.Scan(
+			&product.ID,
+			&product.SKU,
+			&product.Name,
+			&product.Description,
+			&product.BasePriceCLP,
+			&product.Stock,
+			&product.Material,
+			&product.Capacity,
+			&product.Color,
+			&product.Images,
+			&product.Rating,
+			&product.Reviews,
+			&product.Weight,
+			&product.Height,
+			&product.Width,
+			&product.Length,
+			&product.CreatedAt,
+			&product.UpdatedAt,
+		)
+		if err != nil {
+			continue
+		}
+		products = append(products, product)
+	}
+
+	return products, rows.Err()
+}
+
+func (r *ProductRepository) IsFavorite(ctx context.Context, userID, productID int) (bool, error) {
+	query := `SELECT EXISTS(SELECT 1 FROM favorites WHERE user_id = $1 AND product_id = $2)`
+	var exists bool
+	err := r.db.QueryRow(ctx, query, userID, productID).Scan(&exists)
+	return exists, err
+}
+

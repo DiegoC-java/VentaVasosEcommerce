@@ -8,6 +8,7 @@ import { obtenerCarrito, limpiarCarrito } from '@/lib/cartUtils';
 import { addToCart, clearServerCart, createOrder, processPayment } from '@/services/orderService';
 import { checkStockAvailability } from '@/services/productService';
 import { sanitizeAddress, sanitizeText } from '@/lib/sanitize';
+import { getAuthToken } from '@/lib/auth-client';
 
 interface UseCheckoutReturn {
   currentStep: CheckoutStep;
@@ -23,14 +24,6 @@ interface UseCheckoutReturn {
   goToNextStep: () => Promise<void>;
   goToPreviousStep: () => void;
   clearError: () => void;
-}
-
-function getAuthToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  const cookie = document.cookie
-    .split(';')
-    .find((value) => value.trim().startsWith('auth_token='));
-  return cookie ? cookie.split('=')[1] : null;
 }
 
 function calculateTotals(cartItems: CartItem[]): OrderTotals {

@@ -219,6 +219,10 @@ func (s *TrackingService) UpdateShipmentStatus(ctx context.Context, shipmentID i
 	return nil
 }
 
+func (s *TrackingService) GetShipmentByTrackingID(ctx context.Context, trackingID string) (*models.Shipment, error) {
+	return s.repo.GetShipmentByTrackingID(ctx, trackingID)
+}
+
 func (s *TrackingService) enqueueEmailNotification(ctx context.Context, to, subject, body string) {
 	payload := map[string]interface{}{
 		"type":     "email",

@@ -21,14 +21,16 @@ interface ShipmentApiResponse {
   id: number;
   order_id: number;
   driver_id?: number;
+  driver_name?: string;
   status: Shipment['status'];
+  tracking_id?: string;
   current_latitude?: number;
   current_longitude?: number;
-  estimated_arrival?: string;
-  actual_arrival?: string;
   current_lat?: number;
   current_lng?: number;
+  estimated_arrival?: string;
   estimated_eta?: string;
+  actual_arrival?: string;
   actual_delivery?: string;
   created_at: string;
   updated_at: string;

@@ -430,6 +430,79 @@ func (h *AuthHandler) UpdateUserRole(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, map[string]string{"message": "User role updated successfully"})
 }
 
+func (h *AuthHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
+	userID, ok := r.Context().Value("userID").(int)
+	if !ok {
+		response.Unauthorized(w, "Invalid authentication")
+		return
+	}
+
+	var req struct {
+		FirstName string  `json:"first_name"`
+		LastName  string  `json:"last_name"`
+		Phone     *string `json:"phone"`
+		Address   *string `json:"address"`
+		City      *string `json:"city"`
+		Region    *string `json:"region"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if req.FirstName == "" || req.LastName == "" {
+		response.BadRequest(w, "First name and last name are required")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	query := `
+		UPDATE users 
+		SET first_name = $1, last_name = $2, phone = $3, address = $4, city = $5, region = $6, updated_at = NOW()
+		WHERE id = $7
+		RETURNING id, email, first_name, last_name, phone, address, city, region, role
+	`
+
+	var user struct {
+		ID        int     `json:"id"`
+		Email     string  `json:"email"`
+		FirstName string  `json:"firstName"`
+		LastName  string  `json:"lastName"`
+		Phone     *string `json:"phone"`
+		Address   *string `json:"address"`
+		City      *string `json:"city"`
+		Region    *string `json:"region"`
+		Role      string  `json:"role"`
+	}
+
+	err := h.db.QueryRow(ctx, query, req.FirstName, req.LastName, req.Phone, req.Address, req.City, req.Region, userID).Scan(
+		&user.ID,
+		&user.Email,
+		&user.FirstName,
+		&user.LastName,
+		&user.Phone,
+		&user.Address,
+		&user.City,
+		&user.Region,
+		&user.Role,
+	)
+
+	if err == pgx.ErrNoRows {
+		response.NotFound(w, "User not found")
+		return
+	}
+	if err != nil {
+		logger.Error("Database error updating profile:", err)
+		response.InternalError(w, "Failed to update profile")
+		return
+	}
+
+	response.Success(w, user)
+}
+
 func (h *AuthHandler) sendWelcomeEmail(toEmail, firstName string) {
 	notificationURL := os.Getenv("NOTIFICATION_SERVICE_URL")
 	if notificationURL == "" {

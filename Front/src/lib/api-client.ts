@@ -3,7 +3,8 @@
  * Maneja autenticación JWT y manejo de errores centralizado
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+import { getAuthToken, clearAuthToken } from './auth-client';
+import { API_BASE_URL } from './api-config';
 
 interface ApiError {
   success: false;
@@ -28,38 +29,22 @@ export class ApiClient {
   }
 
   /**
-   * Obtiene el token JWT de las cookies
-   */
-  private getAuthToken(): string | null {
-    if (typeof window === 'undefined') return null;
-    
-    const cookies = document.cookie.split(';');
-    const authCookie = cookies.find(c => c.trim().startsWith('auth_token='));
-    
-    if (!authCookie) return null;
-    
-    return authCookie.split('=')[1];
-  }
-
-  /**
    * Realiza una petición HTTP al API Gateway
    */
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
-    const token = this.getAuthToken();
+    const token = getAuthToken();
     
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
 
-    // Agregar token si existe
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    // Merge con headers personalizados
     const mergedHeaders = {
       ...headers,
       ...(options.headers as Record<string, string>),
@@ -71,14 +56,12 @@ export class ApiClient {
       const response = await fetch(url, {
         ...options,
         headers: mergedHeaders,
-        credentials: 'include', // Envía cookies en cross-origin (localhost:3000 → localhost:8080)
+        credentials: 'include',
       });
 
-      // Si es 401, el token expiró
       if (response.status === 401) {
-        // Limpiar cookie y redirigir a login
+        clearAuthToken();
         if (typeof window !== 'undefined') {
-          document.cookie = 'auth_token=; Max-Age=0; path=/;';
           window.location.href = '/login';
         }
         throw new Error('Sesión expirada');

@@ -5,6 +5,7 @@ import {
   getSalesReport, 
   getInventoryReport, 
   exportOrdersCSV,
+  exportOrdersPDF,
   SalesReport 
 } from '@/services/adminService';
 
@@ -54,6 +55,24 @@ export default function ReportesAdminPage() {
     }
   };
 
+  const handleExportPDF = async () => {
+    try {
+      const blob = await exportOrdersPDF({ start_date: startDate, end_date: endDate });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ordenes_${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      alert('PDF exportado exitosamente');
+    } catch (error: any) {
+      console.error('Error exporting PDF:', error);
+      alert(error.message || 'Error al exportar PDF');
+    }
+  };
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('es-CL', {
       style: 'currency',
@@ -79,6 +98,9 @@ export default function ReportesAdminPage() {
           </button>
           <button className="admin-btn admin-btn-success" onClick={handleExportCSV}>
             📥 Exportar CSV
+          </button>
+          <button className="admin-btn admin-btn-danger" onClick={handleExportPDF}>
+            📄 Exportar PDF
           </button>
         </div>
       </div>

@@ -439,3 +439,23 @@ func (h *OrderHandler) ExportOrdersCSV(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 }
+
+func (h *OrderHandler) ExportOrdersPDF(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	orders, err := h.service.GetAllOrders(ctx)
+	if err != nil {
+		response.InternalError(w, "Failed to export orders")
+		return
+	}
+
+	pdfBytes, err := h.service.GenerateOrdersPDF(orders)
+	if err != nil {
+		response.InternalError(w, "Failed to generate PDF")
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=orders_%s.pdf", time.Now().Format("2006-01-02")))
+	w.Write(pdfBytes)
+}
+

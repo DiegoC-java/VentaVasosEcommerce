@@ -40,6 +40,25 @@ func (h *TrackingHandler) GetShipment(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, shipment)
 }
 
+func (h *TrackingHandler) GetShipmentByTracking(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+	trackingID := vars["tracking_id"]
+
+	if trackingID == "" {
+		response.BadRequest(w, "Tracking ID is required")
+		return
+	}
+
+	shipment, err := h.service.GetShipmentByTrackingID(ctx, trackingID)
+	if err != nil {
+		response.NotFound(w, "Shipment not found")
+		return
+	}
+
+	response.Success(w, shipment)
+}
+
 func (h *TrackingHandler) UpdateLocation(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)

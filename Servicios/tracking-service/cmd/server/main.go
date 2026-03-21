@@ -60,6 +60,7 @@ func main() {
 	// Tracking endpoints
 	api := router.PathPrefix("/api/v1").Subrouter()
 	api.HandleFunc("/shipments/{id}", trackingHandler.GetShipment).Methods("GET")
+	api.HandleFunc("/shipments/by-tracking/{tracking_id}", trackingHandler.GetShipmentByTracking).Methods("GET")
 	api.HandleFunc("/shipments/{id}/location", trackingHandler.UpdateLocation).Methods("POST")
 	api.HandleFunc("/shipments/{id}/eta", trackingHandler.GetETA).Methods("GET")
 	api.HandleFunc("/shipments/{id}/updates", trackingHandler.GetUpdates).Methods("GET")

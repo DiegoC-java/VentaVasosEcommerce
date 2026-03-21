@@ -65,6 +65,7 @@ func main() {
 	api.HandleFunc("/admin/orders/{id}/cancel", orderHandler.CancelOrder).Methods("PATCH")
 	api.HandleFunc("/admin/reports/sales", orderHandler.GetSalesReport).Methods("GET")
 	api.HandleFunc("/admin/reports/orders/csv", orderHandler.ExportOrdersCSV).Methods("GET")
+	api.HandleFunc("/admin/reports/orders/pdf", orderHandler.ExportOrdersPDF).Methods("GET")
 
 	// Start server
 	port := os.Getenv("PORT")

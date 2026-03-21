@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 
+import { OrdersTableClient } from './OrdersTableClient.tsx';
+
 const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
 
 interface Order {
@@ -28,28 +30,6 @@ async function getUserOrders(userId: number, token: string): Promise<Order[]> {
   } catch {
     return [];
   }
-}
-
-function getStatusBadge(status: string): { color: string; text: string } {
-  const statusMap: Record<string, { color: string; text: string }> = {
-    'PENDING': { color: 'bg-yellow-100 text-yellow-800', text: 'Pendiente' },
-    'CONFIRMED': { color: 'bg-blue-100 text-blue-800', text: 'Confirmado' },
-    'DISPATCHED': { color: 'bg-purple-100 text-purple-800', text: 'Despachado' },
-    'IN_TRANSIT': { color: 'bg-indigo-100 text-indigo-800', text: 'En Tránsito' },
-    'DELIVERED': { color: 'bg-green-100 text-green-800', text: 'Entregado' },
-    'CANCELLED': { color: 'bg-red-100 text-red-800', text: 'Cancelado' },
-  };
-  return statusMap[status] || { color: 'bg-gray-100 text-gray-800', text: status };
-}
-
-function getPaymentBadge(status: string): { color: string; text: string } {
-  const statusMap: Record<string, { color: string; text: string }> = {
-    'PENDING': { color: 'bg-yellow-100 text-yellow-800', text: 'Pendiente' },
-    'APPROVED': { color: 'bg-green-100 text-green-800', text: 'Aprobado' },
-    'REJECTED': { color: 'bg-red-100 text-red-800', text: 'Rechazado' },
-    'REFUNDED': { color: 'bg-gray-100 text-gray-800', text: 'Reembolsado' },
-  };
-  return statusMap[status] || { color: 'bg-gray-100 text-gray-800', text: status };
 }
 
 export default async function MiCuentaPage() {
@@ -105,6 +85,18 @@ export default async function MiCuentaPage() {
         <h2>Acciones Rápidas</h2>
         <div className="flex flex-wrap gap-3">
           <Link 
+            href="/mi-cuenta/editar" 
+            className="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+          >
+            ✏️ Editar Perfil
+          </Link>
+          <Link 
+            href="/favoritos" 
+            className="inline-flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
+          >
+            ❤️ Mis Favoritos
+          </Link>
+          <Link 
             href="/productos" 
             className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
           >
@@ -147,48 +139,7 @@ export default async function MiCuentaPage() {
             </Link>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-2 font-semibold text-gray-700">Orden</th>
-                  <th className="text-left py-3 px-2 font-semibold text-gray-700">Fecha</th>
-                  <th className="text-left py-3 px-2 font-semibold text-gray-700">Total</th>
-                  <th className="text-left py-3 px-2 font-semibold text-gray-700">Estado</th>
-                  <th className="text-left py-3 px-2 font-semibold text-gray-700">Pago</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((order) => {
-                  const statusBadge = getStatusBadge(order.status);
-                  const paymentBadge = getPaymentBadge(order.payment_status);
-                  return (
-                    <tr key={order.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="py-3 px-2 font-medium text-blue-600">
-                        #{order.order_number}
-                      </td>
-                      <td className="py-3 px-2 text-gray-600">
-                        {new Date(order.created_at).toLocaleDateString('es-CL')}
-                      </td>
-                      <td className="py-3 px-2 font-medium">
-                        ${order.total_amount?.toLocaleString('es-CL') || 0}
-                      </td>
-                      <td className="py-3 px-2">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${statusBadge.color}`}>
-                          {statusBadge.text}
-                        </span>
-                      </td>
-                      <td className="py-3 px-2">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${paymentBadge.color}`}>
-                          {paymentBadge.text}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <OrdersTableClient orders={orders} />
         )}
       </div>
     </div>

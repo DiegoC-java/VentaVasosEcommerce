@@ -135,6 +135,23 @@ func (s *ProductService) GetInventoryReport(ctx context.Context) (map[string]int
 	return s.repo.GetInventoryReport(ctx)
 }
 
+func (s *ProductService) AddToFavorites(ctx context.Context, userID, productID int) error {
+	return s.repo.AddToFavorites(ctx, userID, productID)
+}
+
+func (s *ProductService) RemoveFromFavorites(ctx context.Context, userID, productID int) error {
+	return s.repo.RemoveFromFavorites(ctx, userID, productID)
+}
+
+func (s *ProductService) GetUserFavorites(ctx context.Context, userID int) ([]models.Product, error) {
+	return s.repo.GetUserFavorites(ctx, userID)
+}
+
+func (s *ProductService) IsFavorite(ctx context.Context, userID, productID int) (bool, error) {
+	return s.repo.IsFavorite(ctx, userID, productID)
+}
+
+
 func (s *ProductService) UpsertReview(ctx context.Context, productID, userID, rating int, comment string) error {
 	if rating < 1 || rating > 5 {
 		return fmt.Errorf("rating must be between 1 and 5")

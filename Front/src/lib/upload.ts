@@ -3,7 +3,8 @@
  * Supports HD quality images with automatic optimization
  */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+import { getAuthToken } from './auth-client';
+import { API_BASE_URL } from './api-config';
 
 export interface UploadResult {
   url: string;
@@ -107,7 +108,7 @@ export async function uploadImage(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_URL}/uploads/image`, {
+  const response = await fetch(`${API_BASE_URL}/uploads/image`, {
     method: 'POST',
     headers,
     body: formData,
@@ -148,7 +149,7 @@ export async function deleteImage(imageUrl: string): Promise<void> {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_URL}/uploads/image`, {
+  const response = await fetch(`${API_BASE_URL}/uploads/image`, {
     method: 'DELETE',
     headers,
     body: JSON.stringify({ url: imageUrl }),
@@ -159,14 +160,6 @@ export async function deleteImage(imageUrl: string): Promise<void> {
     const data = await response.json();
     throw new Error(data.error?.message || 'Error al eliminar la imagen');
   }
-}
-
-function getAuthToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  const cookie = document.cookie
-    .split(';')
-    .find((c) => c.trim().startsWith('auth_token='));
-  return cookie ? cookie.split('=')[1] : null;
 }
 
 export function isValidImageType(file: File): boolean {
