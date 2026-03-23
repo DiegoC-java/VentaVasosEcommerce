@@ -2,7 +2,6 @@ import { obtenerUsuarioActual } from '@/lib/auth-utils';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-
 import { OrdersTableClient } from './OrdersTableClient.tsx';
 
 const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
