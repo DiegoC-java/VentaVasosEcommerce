@@ -248,14 +248,28 @@ func (h *AuthHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	var user UserProfile
-	query := `SELECT id, email, first_name, last_name, role FROM users WHERE id = $1`
+	var user struct {
+		ID        int     `json:"id"`
+		Email     string  `json:"email"`
+		FirstName string  `json:"firstName"`
+		LastName  string  `json:"lastName"`
+		Phone     *string `json:"phone"`
+		Address   *string `json:"address"`
+		City      *string `json:"city"`
+		Region    *string `json:"region"`
+		Role      string  `json:"role"`
+	}
+	query := `SELECT id, email, first_name, last_name, phone, address, city, region, role FROM users WHERE id = $1`
 
 	err := h.db.QueryRow(ctx, query, userID).Scan(
 		&user.ID,
 		&user.Email,
 		&user.FirstName,
 		&user.LastName,
+		&user.Phone,
+		&user.Address,
+		&user.City,
+		&user.Region,
 		&user.Role,
 	)
 

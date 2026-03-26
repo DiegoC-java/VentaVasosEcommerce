@@ -9,6 +9,7 @@ export interface UsuarioActual {
   email: string;
   nombre: string;
   esAdmin: boolean;
+  profilePicture?: string;
 }
 
 export async function obtenerUsuarioActual(): Promise<UsuarioActual | null> {
@@ -22,6 +23,7 @@ export async function obtenerUsuarioActual(): Promise<UsuarioActual | null> {
         email: session.user.email || '',
         nombre: session.user.name || session.user.email || 'Usuario',
         esAdmin: session.user.role === 'ADMIN',
+        profilePicture: session.user.image || undefined,
       };
     }
 
@@ -56,6 +58,7 @@ export async function obtenerUsuarioActual(): Promise<UsuarioActual | null> {
       email: user.email,
       nombre: `${user.firstName} ${user.lastName}`,
       esAdmin: user.role === 'ADMIN',
+      profilePicture: user.profilePicture || undefined,
     };
   } catch {
     return null;
