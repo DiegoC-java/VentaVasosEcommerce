@@ -76,15 +76,17 @@ func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *mod
 	}
 	defer tx.Rollback(ctx)
 
-	// Insert order with payment_status and delivery_address
+	// Insert order with discount fields
 	query := `
-		INSERT INTO orders (user_id, total_amount, status, payment_status, region, delivery_address)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		INSERT INTO orders (user_id, total_amount, discount_amount, coupon_code, status, payment_status, region, delivery_address)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		RETURNING id, order_number, created_at
 	`
 	err = tx.QueryRow(ctx, query,
 		order.UserID,
 		order.TotalAmount,
+		order.DiscountAmount,
+		order.CouponCode,
 		order.Status,
 		order.PaymentStatus,
 		order.Region,
@@ -140,10 +142,10 @@ func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *mod
 
 // GetByID retrieves an order and its items
 func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, []models.OrderItem, error) {
-	// Get order including delivery_address
+	// Get order including discount fields
 	query := `
-		SELECT id, user_id, order_number, total_amount, status, payment_status,
-		       region, delivery_address, created_at, updated_at
+		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
+		       status, payment_status, region, delivery_address, created_at, updated_at
 		FROM orders
 		WHERE id = $1
 	`
@@ -153,6 +155,8 @@ func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, [
 		&order.UserID,
 		&order.OrderNumber,
 		&order.TotalAmount,
+		&order.DiscountAmount,
+		&order.CouponCode,
 		&order.Status,
 		&order.PaymentStatus,
 		&order.Region,
@@ -191,8 +195,8 @@ func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, [
 // GetByUserID retrieves all orders for a user
 func (r *OrderRepository) GetByUserID(ctx context.Context, userID int) ([]models.Order, error) {
 	query := `
-		SELECT id, user_id, order_number, total_amount, status, payment_status,
-		       region, delivery_address, created_at, updated_at
+		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
+		       status, payment_status, region, delivery_address, created_at, updated_at
 		FROM orders
 		WHERE user_id = $1
 		ORDER BY created_at DESC
@@ -211,6 +215,8 @@ func (r *OrderRepository) GetByUserID(ctx context.Context, userID int) ([]models
 			&order.UserID,
 			&order.OrderNumber,
 			&order.TotalAmount,
+			&order.DiscountAmount,
+			&order.CouponCode,
 			&order.Status,
 			&order.PaymentStatus,
 			&order.Region,
@@ -285,8 +291,8 @@ func (r *OrderRepository) ClearCart(ctx context.Context, userID int) error {
 // Admin operations
 func (r *OrderRepository) GetAllOrders(ctx context.Context) ([]*models.Order, error) {
 	query := `
-		SELECT id, user_id, order_number, total_amount, status, payment_status,
-			   region, created_at, updated_at
+		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
+		       status, payment_status, region, created_at, updated_at
 		FROM orders
 		ORDER BY created_at DESC
 	`
@@ -304,6 +310,8 @@ func (r *OrderRepository) GetAllOrders(ctx context.Context) ([]*models.Order, er
 			&order.UserID,
 			&order.OrderNumber,
 			&order.TotalAmount,
+			&order.DiscountAmount,
+			&order.CouponCode,
 			&order.Status,
 			&order.PaymentStatus,
 			&order.Region,
@@ -404,4 +412,262 @@ func (r *OrderRepository) GetOrderNotificationData(ctx context.Context, orderID 
 	}
 
 	return email, orderNumber, totalAmount, nil
+}
+
+// Coupon operations
+func (r *OrderRepository) ValidateCoupon(ctx context.Context, code string, userID int, subtotal float64) (*models.Coupon, error) {
+	query := `
+		SELECT id, code, discount_type, discount_value, min_purchase_amount, 
+		       max_discount_amount, usage_limit, used_count, is_active, 
+		       valid_from, valid_until, created_at, updated_at
+		FROM coupons
+		WHERE code = $1 AND is_active = true
+	`
+
+	var coupon models.Coupon
+	err := r.db.QueryRow(ctx, query, strings.ToUpper(code)).Scan(
+		&coupon.ID,
+		&coupon.Code,
+		&coupon.DiscountType,
+		&coupon.DiscountValue,
+		&coupon.MinPurchaseAmount,
+		&coupon.MaxDiscountAmount,
+		&coupon.UsageLimit,
+		&coupon.UsedCount,
+		&coupon.IsActive,
+		&coupon.ValidFrom,
+		&coupon.ValidUntil,
+		&coupon.CreatedAt,
+		&coupon.UpdatedAt,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cupón no encontrado o inválido")
+	}
+
+	if coupon.ValidUntil != nil && time.Now().After(*coupon.ValidUntil) {
+		return nil, fmt.Errorf("cupón expirado")
+	}
+
+	if time.Now().Before(coupon.ValidFrom) {
+		return nil, fmt.Errorf("cupón aún no válido")
+	}
+
+	if coupon.UsageLimit != nil && coupon.UsedCount >= *coupon.UsageLimit {
+		return nil, fmt.Errorf("cupón alcanzó límite de uso")
+	}
+
+	if subtotal < coupon.MinPurchaseAmount {
+		return nil, fmt.Errorf("monto mínimo de compra no alcanzado (mínimo: $%.0f)", coupon.MinPurchaseAmount)
+	}
+
+	return &coupon, nil
+}
+
+func (r *OrderRepository) CalculateDiscount(coupon *models.Coupon, subtotal float64) float64 {
+	var discount float64
+
+	if coupon.DiscountType == "PERCENTAGE" {
+		discount = subtotal * (coupon.DiscountValue / 100)
+	} else {
+		discount = coupon.DiscountValue
+	}
+
+	if coupon.MaxDiscountAmount != nil && discount > *coupon.MaxDiscountAmount {
+		discount = *coupon.MaxDiscountAmount
+	}
+
+	if discount > subtotal {
+		discount = subtotal
+	}
+
+	return discount
+}
+
+func (r *OrderRepository) ApplyCoupon(ctx context.Context, couponID, userID, orderID int, discountApplied float64) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	usageQuery := `
+		INSERT INTO coupon_usage (coupon_id, user_id, order_id, discount_applied)
+		VALUES ($1, $2, $3, $4)
+	`
+	_, err = tx.Exec(ctx, usageQuery, couponID, userID, orderID, discountApplied)
+	if err != nil {
+		return err
+	}
+
+	updateQuery := `
+		UPDATE coupons
+		SET used_count = used_count + 1, updated_at = NOW()
+		WHERE id = $1
+	`
+	_, err = tx.Exec(ctx, updateQuery, couponID)
+	if err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
+}
+
+func (r *OrderRepository) GetActiveCoupons(ctx context.Context) ([]models.Coupon, error) {
+	query := `
+		SELECT id, code, discount_type, discount_value, min_purchase_amount, 
+		       max_discount_amount, usage_limit, used_count, is_active, 
+		       valid_from, valid_until, created_at, updated_at
+		FROM coupons
+		WHERE is_active = true 
+		  AND (valid_until IS NULL OR valid_until >= NOW())
+		ORDER BY created_at DESC
+	`
+
+	rows, err := r.db.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var coupons []models.Coupon
+	for rows.Next() {
+		var coupon models.Coupon
+		err := rows.Scan(
+			&coupon.ID,
+			&coupon.Code,
+			&coupon.DiscountType,
+			&coupon.DiscountValue,
+			&coupon.MinPurchaseAmount,
+			&coupon.MaxDiscountAmount,
+			&coupon.UsageLimit,
+			&coupon.UsedCount,
+			&coupon.IsActive,
+			&coupon.ValidFrom,
+			&coupon.ValidUntil,
+			&coupon.CreatedAt,
+			&coupon.UpdatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+		coupons = append(coupons, coupon)
+	}
+
+	return coupons, rows.Err()
+}
+
+func (r *OrderRepository) GetAllOrdersPaginated(ctx context.Context, page, limit int, status string) ([]*models.Order, int, error) {
+	offset := (page - 1) * limit
+
+	baseQuery := `FROM orders WHERE 1=1`
+	args := []interface{}{}
+	argPos := 1
+
+	if status != "" {
+		baseQuery += fmt.Sprintf(" AND status = $%d", argPos)
+		args = append(args, status)
+		argPos++
+	}
+
+	countQuery := `SELECT COUNT(*) ` + baseQuery
+	var total int
+	if err := r.db.QueryRow(ctx, countQuery, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	selectQuery := `
+		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
+		       status, payment_status, region, created_at, updated_at
+	` + baseQuery + ` ORDER BY created_at DESC LIMIT $` + fmt.Sprintf("%d", argPos) + ` OFFSET $` + fmt.Sprintf("%d", argPos+1)
+	
+	args = append(args, limit, offset)
+
+	rows, err := r.db.Query(ctx, selectQuery, args...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	var orders []*models.Order
+	for rows.Next() {
+		order := &models.Order{}
+		err := rows.Scan(
+			&order.ID,
+			&order.UserID,
+			&order.OrderNumber,
+			&order.TotalAmount,
+			&order.DiscountAmount,
+			&order.CouponCode,
+			&order.Status,
+			&order.PaymentStatus,
+			&order.Region,
+			&order.CreatedAt,
+			&order.UpdatedAt,
+		)
+		if err != nil {
+			return nil, 0, err
+		}
+		orders = append(orders, order)
+	}
+
+	return orders, total, rows.Err()
+}
+
+func (r *OrderRepository) UpdatePaymentID(ctx context.Context, orderID int, paymentID string) error {
+	query := `
+		UPDATE orders
+		SET payment_id = $1, updated_at = NOW()
+		WHERE id = $2
+	`
+	_, err := r.db.Exec(ctx, query, paymentID, orderID)
+	return err
+}
+
+func (r *OrderRepository) UpdatePaymentStatusByOrderNumber(ctx context.Context, orderNumber, paymentStatus, paymentID string) error {
+	query := `
+		UPDATE orders
+		SET payment_status = $1, payment_id = $2, updated_at = NOW()
+		WHERE order_number = $3
+	`
+	_, err := r.db.Exec(ctx, query, paymentStatus, paymentID, orderNumber)
+	return err
+}
+
+func (r *OrderRepository) GetOrderItems(ctx context.Context, orderID int) ([]struct {
+	ProductName string
+	Quantity    int
+	UnitPrice   float64
+}, error) {
+	query := `
+		SELECT p.name, oi.quantity, oi.unit_price
+		FROM order_items oi
+		JOIN products p ON p.id = oi.product_id
+		WHERE oi.order_id = $1
+	`
+	
+	rows, err := r.db.Query(ctx, query, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var items []struct {
+		ProductName string
+		Quantity    int
+		UnitPrice   float64
+	}
+
+	for rows.Next() {
+		var item struct {
+			ProductName string
+			Quantity    int
+			UnitPrice   float64
+		}
+		if err := rows.Scan(&item.ProductName, &item.Quantity, &item.UnitPrice); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+
+	return items, rows.Err()
 }

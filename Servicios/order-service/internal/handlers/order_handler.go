@@ -124,6 +124,7 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		DeliveryAddress string  `json:"delivery_address"`
 		Latitude        float64 `json:"latitude"`
 		Longitude       float64 `json:"longitude"`
+		CouponCode      string  `json:"coupon_code"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -131,13 +132,12 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Validate required fields
 	if req.DeliveryAddress == "" || req.Latitude == 0 || req.Longitude == 0 {
 		response.BadRequest(w, "Missing required fields: delivery_address, latitude, longitude")
 		return
 	}
 
-	order, err := h.service.CreateOrder(ctx, userID, req.DeliveryAddress, req.Latitude, req.Longitude)
+	order, err := h.service.CreateOrder(ctx, userID, req.DeliveryAddress, req.Latitude, req.Longitude, req.CouponCode)
 	if err != nil {
 		response.InternalError(w, err.Error())
 		return
@@ -263,13 +263,27 @@ func (h *OrderHandler) WebpayWebhook(w http.ResponseWriter, r *http.Request) {
 func (h *OrderHandler) GetAllOrders(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	orders, err := h.service.GetAllOrders(ctx)
+	// Parse pagination parameters
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	if page < 1 {
+		page = 1
+	}
+
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	if limit < 1 || limit > 100 {
+		limit = 50
+	}
+
+	// Get filters
+	status := r.URL.Query().Get("status")
+
+	orders, total, err := h.service.GetAllOrdersPaginated(ctx, page, limit, status)
 	if err != nil {
 		response.InternalError(w, "Failed to get orders")
 		return
 	}
 
-	response.Success(w, orders)
+	response.WithPagination(w, orders, page, limit, total)
 }
 
 func (h *OrderHandler) UpdateOrderStatus(w http.ResponseWriter, r *http.Request) {
@@ -457,5 +471,57 @@ func (h *OrderHandler) ExportOrdersPDF(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=orders_%s.pdf", time.Now().Format("2006-01-02")))
 	w.Write(pdfBytes)
+}
+
+// Coupon handlers
+func (h *OrderHandler) ValidateCoupon(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	userID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || userID == 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
+
+	var req struct {
+		Code     string  `json:"code"`
+		Subtotal float64 `json:"subtotal"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if req.Code == "" || req.Subtotal <= 0 {
+		response.BadRequest(w, "Code and subtotal are required")
+		return
+	}
+
+	coupon, discount, err := h.service.ValidateCoupon(ctx, req.Code, userID, req.Subtotal)
+	if err != nil {
+		response.BadRequest(w, err.Error())
+		return
+	}
+
+	result := map[string]interface{}{
+		"valid":            true,
+		"coupon":           coupon,
+		"discount_amount":  discount,
+		"final_amount":     req.Subtotal - discount,
+	}
+
+	response.Success(w, result)
+}
+
+func (h *OrderHandler) GetActiveCoupons(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	coupons, err := h.service.GetActiveCoupons(ctx)
+	if err != nil {
+		response.InternalError(w, "Failed to get coupons")
+		return
+	}
+
+	response.Success(w, coupons)
 }
 

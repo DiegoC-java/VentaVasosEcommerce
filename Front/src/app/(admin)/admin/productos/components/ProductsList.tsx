@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getProducts } from '@/services/catalogService';
 import { deleteProduct } from '@/services/adminService';
+import { Pagination } from '@/components/Pagination';
 
 interface Product {
   id: number;
@@ -29,17 +30,27 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMaterial, setFilterMaterial] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const limit = 20;
 
   useEffect(() => {
     fetchProducts();
-  }, [refreshTrigger]);
+  }, [refreshTrigger, currentPage, searchTerm, filterMaterial]);
 
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const response = await getProducts();
-      const productsData = (response as any).products || response;
-      setProducts(productsData as Product[]);
+      const response = await getProducts({
+        page: currentPage,
+        limit,
+        search: searchTerm || undefined,
+        material: filterMaterial || undefined,
+      });
+      setProducts(response.products || []);
+      setTotal(response.total || 0);
+      setTotalPages(response.total_pages || 1);
     } catch (error) {
       console.error('Error fetching products:', error);
     } finally {
@@ -62,13 +73,9 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
     }
   };
 
-  const filteredProducts = products.filter((product) => {
-    const matchesSearch =
-      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.sku.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesMaterial = !filterMaterial || product.material === filterMaterial;
-    return matchesSearch && matchesMaterial;
-  });
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
 
   const materials = Array.from(new Set(products.map((p) => p.material).filter(Boolean)));
 
@@ -88,20 +95,26 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
   return (
     <div className="admin-table-container">
       <div className="admin-table-header">
-        <h2 className="admin-table-title">Productos ({filteredProducts.length})</h2>
+        <h2 className="admin-table-title">Productos ({total})</h2>
         <div className="admin-table-search">
           <input
             type="text"
             placeholder="Buscar por nombre o SKU..."
             className="admin-search-input"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
           />
           <select
             className="admin-form-select"
             style={{ width: '180px' }}
             value={filterMaterial}
-            onChange={(e) => setFilterMaterial(e.target.value)}
+            onChange={(e) => {
+              setFilterMaterial(e.target.value);
+              setCurrentPage(1);
+            }}
           >
             <option value="">Todos los materiales</option>
             {materials.map((material) => (
@@ -115,7 +128,7 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
 
       {loading ? (
         <div className="admin-loading">Cargando productos...</div>
-      ) : filteredProducts.length === 0 ? (
+      ) : products.length === 0 ? (
         <div className="admin-empty">
           <div className="admin-empty-icon">📦</div>
           <div className="admin-empty-text">
@@ -125,84 +138,94 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
           </div>
         </div>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>SKU</th>
-                <th>Nombre</th>
-                <th>Material</th>
-                <th>Capacidad</th>
-                <th>Precio</th>
-                <th>Stock</th>
-                <th>Dimensiones</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredProducts.map((product) => (
-                <tr key={product.id}>
-                  <td>
-                    <strong>{product.sku}</strong>
-                  </td>
-                  <td>
-                    <div style={{ maxWidth: '200px' }}>
-                      <div style={{ fontWeight: 600 }}>{product.name}</div>
-                      {product.color && (
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>
-                          Color: {product.color}
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                  <td>{product.material || '-'}</td>
-                  <td>{product.capacity ? `${product.capacity} ml` : '-'}</td>
-                  <td>
-                    <strong>{formatCurrency(product.base_price_clp)}</strong>
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      {getStockBadge(product.stock)}
-                      <span style={{ fontSize: '12px', color: '#64748b' }}>
-                        {product.stock} unidades
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    {product.weight || product.height ? (
-                      <div style={{ fontSize: '12px', color: '#64748b' }}>
-                        {product.weight && <div>Peso: {product.weight}g</div>}
-                        {product.height && product.width && product.length && (
-                          <div>
-                            {product.height}×{product.width}×{product.length} cm
+        <>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>Nombre</th>
+                  <th>Material</th>
+                  <th>Capacidad</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th>Dimensiones</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((product) => (
+                  <tr key={product.id}>
+                    <td>
+                      <strong>{product.sku}</strong>
+                    </td>
+                    <td>
+                      <div style={{ maxWidth: '200px' }}>
+                        <div style={{ fontWeight: 600 }}>{product.name}</div>
+                        {product.color && (
+                          <div style={{ fontSize: '12px', color: '#64748b' }}>
+                            Color: {product.color}
                           </div>
                         )}
                       </div>
-                    ) : (
-                      <span style={{ color: '#94a3b8' }}>Sin datos</span>
-                    )}
-                  </td>
-                  <td>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button
-                        onClick={() => onEdit(product)}
-                        className="admin-btn admin-btn-secondary admin-btn-sm"
-                      >
-                        ✏️ Editar
-                      </button>
-                      <button
-                        onClick={() => handleDelete(product.id)}
-                        className="admin-btn admin-btn-danger admin-btn-sm"
-                      >
-                        🗑️
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </td>
+                    <td>{product.material || '-'}</td>
+                    <td>{product.capacity ? `${product.capacity} ml` : '-'}</td>
+                    <td>
+                      <strong>{formatCurrency(product.base_price_clp)}</strong>
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {getStockBadge(product.stock)}
+                        <span style={{ fontSize: '12px', color: '#64748b' }}>
+                          {product.stock} unidades
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      {product.weight || product.height ? (
+                        <div style={{ fontSize: '12px', color: '#64748b' }}>
+                          {product.weight && <div>Peso: {product.weight}g</div>}
+                          {product.height && product.width && product.length && (
+                            <div>
+                              {product.height}×{product.width}×{product.length} cm
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <span style={{ color: '#94a3b8' }}>Sin datos</span>
+                      )}
+                    </td>
+                    <td>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          onClick={() => onEdit(product)}
+                          className="admin-btn admin-btn-secondary admin-btn-sm"
+                        >
+                          ✏️ Editar
+                        </button>
+                        <button
+                          onClick={() => handleDelete(product.id)}
+                          className="admin-btn admin-btn-danger admin-btn-sm"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={handlePageChange}
+            />
+          )}
+        </>
       )}
     </div>
   );

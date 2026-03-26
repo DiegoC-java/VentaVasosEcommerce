@@ -1,4 +1,6 @@
 import { cookies } from 'next/headers';
+import { getServerSession } from 'next-auth';
+import { authOptions } from './auth';
 
 const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
 
@@ -11,6 +13,19 @@ export interface UsuarioActual {
 
 export async function obtenerUsuarioActual(): Promise<UsuarioActual | null> {
   try {
+    // Primero intentar obtener sesión de NextAuth (Google OAuth)
+    const session = await getServerSession(authOptions);
+    
+    if (session?.user) {
+      return {
+        id: parseInt(session.user.id),
+        email: session.user.email || '',
+        nombre: session.user.name || session.user.email || 'Usuario',
+        esAdmin: session.user.role === 'ADMIN',
+      };
+    }
+
+    // Si no hay sesión de NextAuth, intentar con cookie tradicional
     const cookieStore = await cookies();
     const token = cookieStore.get('auth_token')?.value;
 

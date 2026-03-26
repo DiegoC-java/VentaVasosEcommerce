@@ -28,7 +28,7 @@ func NewOrderService(repo *repository.OrderRepository, redis *redis.Client) *Ord
 	}
 }
 
-func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddress string, lat, lng float64) (*models.Order, error) {
+func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddress string, lat, lng float64, couponCode string) (*models.Order, error) {
 	// Get cart
 	cart, err := s.repo.GetCart(ctx, userID)
 	if err != nil {
@@ -41,7 +41,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddr
 	}
 
 	// Calculate total and prepare order items
-	var total float64
+	var subtotal float64
 	var orderItems []models.OrderItem
 	for _, item := range items {
 		itemMap, ok := item.(map[string]interface{})
@@ -61,7 +61,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddr
 		quantity := int(quantityVal)
 		price := priceVal
 
-		total += price * float64(quantity)
+		subtotal += price * float64(quantity)
 		orderItems = append(orderItems, models.OrderItem{
 			ProductID: productID,
 			Quantity:  quantity,
@@ -73,26 +73,51 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddr
 		return nil, fmt.Errorf("no valid items in cart")
 	}
 
+	// Apply coupon if provided
+	var discount float64
+	var couponPtr *string
+	if couponCode != "" {
+		coupon, discountAmount, err := s.ValidateCoupon(ctx, couponCode, userID, subtotal)
+		if err != nil {
+			logger.Error("Failed to validate coupon:", err)
+		} else {
+			discount = discountAmount
+			couponPtr = &coupon.Code
+		}
+	}
+
+	totalAmount := subtotal - discount
+
 	// Create order model
 	order := &models.Order{
 		UserID:          userID,
-		TotalAmount:     total,
+		TotalAmount:     totalAmount,
+		DiscountAmount:  discount,
+		CouponCode:      couponPtr,
 		Status:          "PENDING",
 		PaymentStatus:   "PENDING",
 		Region:          "Metropolitana",
 		DeliveryAddress: deliveryAddress,
 	}
 
-	// The repository already handles retry logic for deadlocks
 	if err := s.repo.CreateOrder(ctx, order, orderItems); err != nil {
 		logger.Error("Failed to create order:", err)
 		return nil, err
+	}
+
+	// If coupon was used, record the usage
+	if couponPtr != nil && discount > 0 {
+		if coupon, discountAmount, err := s.ValidateCoupon(ctx, *couponPtr, userID, subtotal); err == nil {
+			_ = s.repo.ApplyCoupon(ctx, coupon.ID, userID, order.ID, discountAmount)
+		}
 	}
 
 	logger.WithFields(logrus.Fields{
 		"order_id":     order.ID,
 		"order_number": order.OrderNumber,
 		"user_id":      userID,
+		"discount":     discount,
+		"coupon_code":  couponCode,
 	}).Info("Order created successfully")
 
 	if email, err := s.repo.GetUserEmailByID(ctx, userID); err == nil && email != "" {
@@ -313,6 +338,10 @@ func (s *OrderService) GetAllOrders(ctx context.Context) ([]*models.Order, error
 	return s.repo.GetAllOrders(ctx)
 }
 
+func (s *OrderService) GetAllOrdersPaginated(ctx context.Context, page, limit int, status string) ([]*models.Order, int, error) {
+	return s.repo.GetAllOrdersPaginated(ctx, page, limit, status)
+}
+
 func (s *OrderService) UpdateOrderStatus(ctx context.Context, orderID int, status string) error {
 	statusMap := map[string]string{
 		"pending":    "PENDING",
@@ -474,5 +503,33 @@ func (s *OrderService) GenerateOrdersPDF(orders []*models.Order) ([]byte, error)
 	}
 
 	return buf.Bytes(), nil
+}
+
+// Coupon operations
+func (s *OrderService) ValidateCoupon(ctx context.Context, code string, userID int, subtotal float64) (*models.Coupon, float64, error) {
+	coupon, err := s.repo.ValidateCoupon(ctx, code, userID, subtotal)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	discount := s.repo.CalculateDiscount(coupon, subtotal)
+
+	logger.WithFields(logrus.Fields{
+		"coupon_code":     coupon.Code,
+		"user_id":         userID,
+		"subtotal":        subtotal,
+		"discount":        discount,
+		"discount_type":   coupon.DiscountType,
+	}).Info("Coupon validated successfully")
+
+	return coupon, discount, nil
+}
+
+func (s *OrderService) ApplyCoupon(ctx context.Context, couponID, userID, orderID int, discountApplied float64) error {
+	return s.repo.ApplyCoupon(ctx, couponID, userID, orderID, discountApplied)
+}
+
+func (s *OrderService) GetActiveCoupons(ctx context.Context) ([]models.Coupon, error) {
+	return s.repo.GetActiveCoupons(ctx)
 }
 

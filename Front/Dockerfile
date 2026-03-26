@@ -2,22 +2,20 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Instalar pnpm, dumb-init y netcat para health checks
-RUN apk add --no-cache dumb-init ca-certificates netcat-openbsd && \
-    corepack enable && \
-    corepack prepare pnpm@latest --activate
+# Instalar dumb-init y netcat para health checks
+RUN apk add --no-cache dumb-init ca-certificates netcat-openbsd
 
 # Copiar package files del Frontend
-COPY Front/package.json Front/pnpm-lock.yaml* ./
+COPY Front/package.json Front/package-lock.json* ./
 
 # Instalar todas las dependencias
-RUN pnpm install --frozen-lockfile
+RUN npm ci --legacy-peer-deps || npm install --legacy-peer-deps
 
 # Copiar todo el código del Frontend
 COPY Front/ .
 
 # Build de Next.js
-RUN pnpm run build
+RUN npm run build
 
 # Copiar el script de entrypoint
 COPY Front/entrypoint.sh /app/entrypoint.sh

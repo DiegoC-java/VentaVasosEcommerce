@@ -27,6 +27,8 @@ export interface Order {
   order_number: string;
   total_amount?: number;
   total_clp?: number;
+  discount_amount?: number;
+  coupon_code?: string;
   status: 'PENDING' | 'CONFIRMED' | 'DISPATCHED' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED';
   payment_status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REFUNDED';
   delivery_address?: string;

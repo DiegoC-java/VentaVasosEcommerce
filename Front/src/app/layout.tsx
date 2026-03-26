@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Header from '@/components/Header';
+import { AuthProvider } from '@/components/providers/AuthProvider';
 import '@/Diseño/globals.css';
 import '@/Diseño/navbar.css';
 import '@/Diseño/footer.css';
@@ -24,8 +25,10 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body>
-        <Header />
-        <main>{children}</main>
+        <AuthProvider>
+          <Header />
+          <main>{children}</main>
+        </AuthProvider>
       </body>
     </html>
   );

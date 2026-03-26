@@ -21,7 +21,7 @@ interface AuthResult {
 export function useAuth(options: UseAuthOptions = {}) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { redirectTo = '/' } = options;
+  const { redirectTo = '/productos' } = options;
 
   const syncCartToServer = async (userId: number) => {
     try {
@@ -48,7 +48,7 @@ export function useAuth(options: UseAuthOptions = {}) {
         await syncCartToServer(resultado.usuario.id);
       }
 
-      const finalRedirect = resultado.usuario.role === 'ADMIN' && redirectTo === '/'
+      const finalRedirect = resultado.usuario.role === 'ADMIN' && redirectTo === '/productos'
         ? '/admin'
         : redirectTo;
 

@@ -21,6 +21,8 @@ export async function ShopReference({ searchParams }: PageProps) {
   const precioMax = params.precioMax ? parseFloat(params.precioMax as string) : undefined;
   const ordenar = params.ordenar as string | undefined;
   const busqueda = params.busqueda as string | undefined;
+  const soloStock = params.soloStock === 'true';
+  const minRating = params.minRating ? parseFloat(params.minRating as string) : undefined;
 
   const { productos, total, totalPaginas, paginaActual } = await obtenerProductos(
     pagina,
@@ -30,6 +32,8 @@ export async function ShopReference({ searchParams }: PageProps) {
       precioMax,
       ordenar,
       busqueda,
+      soloStock,
+      minRating,
     }
   );
 
@@ -129,37 +133,41 @@ export async function ShopReference({ searchParams }: PageProps) {
               {/* Paginación */}
               {totalPaginas > 1 && (
                 <section className="paginacion">
-                  {paginaActual > 1 && (
-                    <Link
-                      href={`/productos?pagina=${paginaActual - 1}${
-                        categoria ? `&categoria=${categoria}` : ''
-                      }${precioMin ? `&precioMin=${precioMin}` : ''}${
-                        precioMax ? `&precioMax=${precioMax}` : ''
-                      }${ordenar ? `&ordenar=${ordenar}` : ''}${
-                        busqueda ? `&busqueda=${busqueda}` : ''
-                      }`}
-                      className="btn-pagina"
-                    >
-                      ← Anterior
-                    </Link>
-                  )}
-                  <span className="pagina-info">
-                    Página {paginaActual} de {totalPaginas}
-                  </span>
-                  {paginaActual < totalPaginas && (
-                    <Link
-                      href={`/productos?pagina=${paginaActual + 1}${
-                        categoria ? `&categoria=${categoria}` : ''
-                      }${precioMin ? `&precioMin=${precioMin}` : ''}${
-                        precioMax ? `&precioMax=${precioMax}` : ''
-                      }${ordenar ? `&ordenar=${ordenar}` : ''}${
-                        busqueda ? `&busqueda=${busqueda}` : ''
-                      }`}
-                      className="btn-pagina"
-                    >
-                      Siguiente →
-                    </Link>
-                  )}
+              {paginaActual > 1 && (
+                <Link
+                  href={`/productos?pagina=${paginaActual - 1}${
+                    categoria ? `&categoria=${categoria}` : ''
+                  }${precioMin ? `&precioMin=${precioMin}` : ''}${
+                    precioMax ? `&precioMax=${precioMax}` : ''
+                  }${ordenar ? `&ordenar=${ordenar}` : ''}${
+                    busqueda ? `&busqueda=${busqueda}` : ''
+                  }${soloStock ? `&soloStock=true` : ''}${
+                    minRating ? `&minRating=${minRating}` : ''
+                  }`}
+                  className="btn-pagina"
+                >
+                  ← Anterior
+                </Link>
+              )}
+              <span className="pagina-info">
+                Página {paginaActual} de {totalPaginas}
+              </span>
+              {paginaActual < totalPaginas && (
+                <Link
+                  href={`/productos?pagina=${paginaActual + 1}${
+                    categoria ? `&categoria=${categoria}` : ''
+                  }${precioMin ? `&precioMin=${precioMin}` : ''}${
+                    precioMax ? `&precioMax=${precioMax}` : ''
+                  }${ordenar ? `&ordenar=${ordenar}` : ''}${
+                    busqueda ? `&busqueda=${busqueda}` : ''
+                  }${soloStock ? `&soloStock=true` : ''}${
+                    minRating ? `&minRating=${minRating}` : ''
+                  }`}
+                  className="btn-pagina"
+                >
+                  Siguiente →
+                </Link>
+              )}
                 </section>
               )}
             </>

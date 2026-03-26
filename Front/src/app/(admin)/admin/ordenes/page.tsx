@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getAllOrders, updateOrderStatus, updatePaymentStatus } from '@/services/adminService';
+import { getOrdersPaginated, updateOrderStatus, updatePaymentStatus } from '@/services/adminService';
+import { Pagination } from '@/components/Pagination';
 import { Order } from '@/services/orderService';
 
 export default function OrdenesAdminPage() {
@@ -9,16 +10,22 @@ export default function OrdenesAdminPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const limit = 20;
 
   useEffect(() => {
     fetchOrders();
-  }, []);
+  }, [currentPage, filterStatus]);
 
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const data = await getAllOrders();
-      setOrders(data);
+      const result = await getOrdersPaginated(currentPage, limit, filterStatus || undefined);
+      setOrders(result.orders);
+      setTotal(result.total);
+      setTotalPages(result.total_pages);
     } catch (error) {
       console.error('Error fetching orders:', error);
     } finally {
@@ -103,15 +110,19 @@ export default function OrdenesAdminPage() {
     const matchesSearch =
       order.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (order.user_id && order.user_id.toString().includes(searchTerm));
-    const matchesStatus = !filterStatus || order.status === filterStatus;
-    return matchesSearch && matchesStatus;
+    return matchesSearch;
   });
 
   const stats = {
-    total: orders.length,
+    total: total,
     pending: orders.filter((o) => o.status === 'PENDING').length,
     confirmed: orders.filter((o) => o.status === 'CONFIRMED').length,
     dispatched: orders.filter((o) => o.status === 'DISPATCHED').length,
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setCurrentPage(newPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -161,7 +172,10 @@ export default function OrdenesAdminPage() {
               className="admin-form-select"
               style={{ width: '180px' }}
               value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
+              onChange={(e) => {
+                setFilterStatus(e.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="">Todos los estados</option>
               <option value="PENDING">Pendiente</option>
@@ -269,6 +283,15 @@ export default function OrdenesAdminPage() {
                 ))}
               </tbody>
             </table>
+
+            {/* Paginación */}
+            <div className="mt-6">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+              />
+            </div>
           </div>
         )}
       </div>

@@ -146,6 +146,31 @@ export async function getAllOrders(): Promise<Order[]> {
 }
 
 /**
+ * Obtiene órdenes con paginación (admin)
+ */
+export async function getOrdersPaginated(page: number = 1, limit: number = 50, status?: string): Promise<{ orders: Order[], total: number, page: number, total_pages: number }> {
+  try {
+    const params = new URLSearchParams({
+      page: page.toString(),
+      limit: limit.toString(),
+    });
+    if (status) params.append('status', status);
+
+    const response = await apiClient.get<any>(`/admin/orders?${params.toString()}`);
+    
+    return {
+      orders: (response.data || []).map(normalizeAdminOrder),
+      total: response.meta?.total || 0,
+      page: response.meta?.page || page,
+      total_pages: response.meta?.total_pages || 1,
+    };
+  } catch (error) {
+    console.error('Error fetching paginated orders:', error);
+    return { orders: [], total: 0, page: 1, total_pages: 1 };
+  }
+}
+
+/**
  * Obtiene detalles completos de una orden (admin)
  */
 export async function getOrderDetails(orderId: number): Promise<OrderDetails> {

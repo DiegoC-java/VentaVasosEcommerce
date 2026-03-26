@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
-import ReviewForm from '@/components/shop/ReviewForm';
+import { ReviewSection } from '@/components/ReviewSection';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { AddToCartButton } from '@/components/shop/AddToCartButton';
 
@@ -37,26 +37,6 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
   }
 
   const producto = data.data;
-
-  let productReviews: Array<{
-    id: number;
-    rating: number;
-    comment: string;
-    reviewer_name: string;
-    created_at: string;
-  }> = [];
-
-  try {
-    const reviewsResponse = await fetch(`${API_URL}/products/${productId}/reviews?limit=10`);
-    if (reviewsResponse.ok) {
-      const reviewsData = await reviewsResponse.json();
-      if (reviewsData?.success && Array.isArray(reviewsData.data)) {
-        productReviews = reviewsData.data;
-      }
-    }
-  } catch {
-    productReviews = [];
-  }
 
   if (!producto || producto.stock === 0) {
     notFound();
@@ -123,28 +103,14 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
               />
               <FavoriteButton productId={productId} />
             </div>
-
-            <div className="reviews-section">
-              <h2>Reseñas recientes</h2>
-              {productReviews.length === 0 ? (
-                <p className="review-comment">Aún no hay reseñas para este producto.</p>
-              ) : (
-                <div className="reviews-list">
-                  {productReviews.map((review) => (
-                    <div key={review.id} className="review-item">
-                      <div className="review-header">
-                        <span className="review-author">{review.reviewer_name?.trim() || 'Cliente'}</span>
-                        <span className="review-rating">{'⭐'.repeat(Math.max(1, Math.min(5, review.rating)))}</span>
-                      </div>
-                      <p className="review-comment">{review.comment || 'Sin comentario'}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <ReviewForm productId={productId} />
-            </div>
           </div>
+        </div>
+
+        {/* Sección de Reviews */}
+        <div className="mt-12">
+          <ReviewSection
+            productId={productId}
+          />
         </div>
       </div>
       <Footer />

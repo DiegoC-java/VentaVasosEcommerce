@@ -54,6 +54,8 @@ type Order struct {
 	TotalAmount       float64    `json:"total_amount"`
 	ShippingCost      float64    `json:"shipping_cost"`
 	TaxAmount         float64    `json:"tax_amount"`
+	DiscountAmount    float64    `json:"discount_amount"`
+	CouponCode        *string    `json:"coupon_code,omitempty"`
 	PaymentID         *string    `json:"payment_id,omitempty"`
 	PaymentStatus     string     `json:"payment_status"`
 	Region            string     `json:"region"`
@@ -72,6 +74,33 @@ type OrderItem struct {
 	Quantity  int     `json:"quantity"`
 	UnitPrice float64 `json:"unit_price"`
 	Subtotal  float64 `json:"subtotal"`
+}
+
+// Coupon represents a discount coupon
+type Coupon struct {
+	ID                 int        `json:"id"`
+	Code               string     `json:"code"`
+	DiscountType       string     `json:"discount_type"`
+	DiscountValue      float64    `json:"discount_value"`
+	MinPurchaseAmount  float64    `json:"min_purchase_amount"`
+	MaxDiscountAmount  *float64   `json:"max_discount_amount,omitempty"`
+	UsageLimit         *int       `json:"usage_limit,omitempty"`
+	UsedCount          int        `json:"used_count"`
+	IsActive           bool       `json:"is_active"`
+	ValidFrom          time.Time  `json:"valid_from"`
+	ValidUntil         *time.Time `json:"valid_until,omitempty"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+}
+
+// CouponUsage represents usage tracking
+type CouponUsage struct {
+	ID              int       `json:"id"`
+	CouponID        int       `json:"coupon_id"`
+	UserID          int       `json:"user_id"`
+	OrderID         int       `json:"order_id"`
+	DiscountApplied float64   `json:"discount_applied"`
+	UsedAt          time.Time `json:"used_at"`
 }
 
 // Shipment represents a shipment

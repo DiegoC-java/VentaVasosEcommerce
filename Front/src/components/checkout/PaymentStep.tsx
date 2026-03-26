@@ -87,11 +87,14 @@ function PaymentMethod() {
     <div className="checkout-payment-section">
       <h3 className="checkout-review-title">💳 Método de pago</h3>
       <div className="checkout-payment-option">
-        <input type="radio" checked readOnly id="webpay" />
-        <label htmlFor="webpay" className="checkout-payment-label">
-          <strong>Webpay Plus</strong>
-          <span>Tarjetas de crédito y débito</span>
+        <input type="radio" checked readOnly id="mercadopago" />
+        <label htmlFor="mercadopago" className="checkout-payment-label">
+          <strong>Mercado Pago</strong>
+          <span>Tarjetas de crédito, débito, efectivo y más</span>
         </label>
+      </div>
+      <div className="checkout-payment-info">
+        <p>Serás redirigido a Mercado Pago para completar tu pago de forma segura.</p>
       </div>
     </div>
   );

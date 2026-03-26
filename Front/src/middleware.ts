@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { getToken } from 'next-auth/jwt';
 
 const PUBLIC_ROUTES = [
   '/',
   '/login',
   '/register',
   '/productos',
+  '/cupones',
   '/api/logout',
 ];
 
@@ -13,6 +15,7 @@ const PROTECTED_ROUTES = [
   '/mi-cuenta',
   '/carrito',
   '/checkout',
+  '/favoritos',
 ];
 
 const ADMIN_ROUTES = [
@@ -62,22 +65,30 @@ function isTokenExpired(token: string): boolean {
   return Date.now() >= exp * 1000;
 }
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
   if (isPublicRoute(pathname)) {
     return NextResponse.next();
   }
 
-  const token = request.cookies.get('auth_token')?.value;
+  // Verificar sesión de NextAuth primero (Google OAuth)
+  const nextAuthToken = await getToken({ 
+    req: request, 
+    secret: process.env.NEXTAUTH_SECRET 
+  });
 
-  if (!token || isTokenExpired(token)) {
+  // Verificar cookie tradicional
+  const authToken = request.cookies.get('auth_token')?.value;
+
+  // Si no hay ningún tipo de autenticación
+  if (!nextAuthToken && (!authToken || isTokenExpired(authToken))) {
     if (isProtectedRoute(pathname) || isAdminRoute(pathname)) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
       
       const response = NextResponse.redirect(loginUrl);
-      if (token && isTokenExpired(token)) {
+      if (authToken && isTokenExpired(authToken)) {
         response.cookies.delete('auth_token');
       }
       return response;
@@ -85,28 +96,49 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const payload = decodeJwtPayload(token);
-  
+  // Determinar el rol del usuario
+  let userRole = 'CUSTOMER';
+  let userId: number | null = null;
+  let userEmail: string | null = null;
+
+  if (nextAuthToken) {
+    // Usar datos de NextAuth
+    userRole = (nextAuthToken.role as string) || 'CUSTOMER';
+    userId = parseInt(nextAuthToken.id as string);
+    userEmail = nextAuthToken.email as string;
+  } else if (authToken) {
+    // Usar datos del JWT tradicional
+    const payload = decodeJwtPayload(authToken);
+    if (payload) {
+      userRole = payload.role || 'CUSTOMER';
+      userId = payload.user_id || null;
+      userEmail = payload.email || null;
+    }
+  }
+
+  // Verificar acceso a rutas de admin
   if (isAdminRoute(pathname)) {
-    if (payload?.role !== 'ADMIN') {
+    if (userRole !== 'ADMIN') {
       return NextResponse.redirect(new URL('/mi-cuenta', request.url));
     }
   }
 
+  // Redirigir si ya está autenticado y va a login/register
   if (pathname === '/login' || pathname === '/register') {
-    const redirect = payload?.role === 'ADMIN' ? '/admin' : '/mi-cuenta';
+    const redirect = userRole === 'ADMIN' ? '/admin' : '/productos';
     return NextResponse.redirect(new URL(redirect, request.url));
   }
 
+  // Agregar headers con info del usuario
   const requestHeaders = new Headers(request.headers);
-  if (payload?.user_id) {
-    requestHeaders.set('x-user-id', String(payload.user_id));
+  if (userId) {
+    requestHeaders.set('x-user-id', String(userId));
   }
-  if (payload?.email) {
-    requestHeaders.set('x-user-email', payload.email);
+  if (userEmail) {
+    requestHeaders.set('x-user-email', userEmail);
   }
-  if (payload?.role) {
-    requestHeaders.set('x-user-role', payload.role);
+  if (userRole) {
+    requestHeaders.set('x-user-role', userRole);
   }
 
   return NextResponse.next({

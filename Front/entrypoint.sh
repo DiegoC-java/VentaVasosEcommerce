@@ -37,5 +37,4 @@ echo "========================================"
 echo ""
 
 # Iniciar Next.js
-exec pnpm start
-
+exec npm start

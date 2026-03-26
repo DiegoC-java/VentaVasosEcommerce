@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation';
 import { CartItem, CheckoutStep, ShippingInfo, OrderTotals } from '@/types/checkout';
 import { CHECKOUT_STEPS, SHIPPING_CONFIG, DEFAULT_COORDINATES } from '@/constants/checkout';
 import { obtenerCarrito, limpiarCarrito } from '@/lib/cartUtils';
-import { addToCart, clearServerCart, createOrder, processPayment } from '@/services/orderService';
+import { addToCart, clearServerCart, createOrder } from '@/services/orderService';
 import { checkStockAvailability } from '@/services/productService';
 import { sanitizeAddress, sanitizeText } from '@/lib/sanitize';
 import { getAuthToken } from '@/lib/auth-client';
+import { createPayment } from '@/services/paymentService';
+import type { CouponValidationResult } from '@/services/couponService';
 
 interface UseCheckoutReturn {
   currentStep: CheckoutStep;
@@ -20,21 +22,25 @@ interface UseCheckoutReturn {
   isProcessing: boolean;
   isLoggedIn: boolean;
   error: string;
+  appliedCoupon: CouponValidationResult | null;
   setShippingInfo: (info: ShippingInfo) => void;
+  handleCouponApplied: (result: CouponValidationResult) => void;
+  handleCouponRemoved: () => void;
   goToNextStep: () => Promise<void>;
   goToPreviousStep: () => void;
   clearError: () => void;
 }
 
-function calculateTotals(cartItems: CartItem[]): OrderTotals {
+function calculateTotals(cartItems: CartItem[], discount: number = 0): OrderTotals {
   const subtotal = cartItems.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
-  const shipping = subtotal > SHIPPING_CONFIG.freeShippingThreshold 
+  const subtotalAfterDiscount = Math.max(0, subtotal - discount);
+  const shipping = subtotalAfterDiscount > SHIPPING_CONFIG.freeShippingThreshold 
     ? 0 
     : SHIPPING_CONFIG.defaultShippingCost;
-  const tax = Math.round(subtotal * SHIPPING_CONFIG.taxRate);
-  const total = subtotal + shipping + tax;
+  const tax = Math.round(subtotalAfterDiscount * SHIPPING_CONFIG.taxRate);
+  const total = subtotalAfterDiscount + shipping + tax;
 
-  return { subtotal, shipping, tax, total };
+  return { subtotal, shipping, tax, discount, total };
 }
 
 export function useCheckout(): UseCheckoutReturn {
@@ -45,6 +51,7 @@ export function useCheckout(): UseCheckoutReturn {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState('');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   
   const [shippingInfo, setShippingInfo] = useState<ShippingInfo>({
     address: '',
@@ -60,9 +67,17 @@ export function useCheckout(): UseCheckoutReturn {
   }, []);
 
   const currentStepIndex = CHECKOUT_STEPS.findIndex(s => s.key === currentStep);
-  const totals = calculateTotals(cartItems);
+  const totals = calculateTotals(cartItems, appliedCoupon?.discount_amount || 0);
 
   const clearError = useCallback(() => setError(''), []);
+
+  const handleCouponApplied = useCallback((result: CouponValidationResult) => {
+    setAppliedCoupon(result);
+  }, []);
+
+  const handleCouponRemoved = useCallback(() => {
+    setAppliedCoupon(null);
+  }, []);
 
   const validateStock = useCallback(async (): Promise<boolean> => {
     if (cartItems.length === 0) return false;
@@ -132,16 +147,22 @@ export function useCheckout(): UseCheckoutReturn {
         }
       }
 
-      const order = await createOrder({
+      const orderData: any = {
         delivery_address: fullAddress,
         latitude: DEFAULT_COORDINATES.latitude,
         longitude: DEFAULT_COORDINATES.longitude,
-      });
+      };
 
-      const payment = await processPayment(order.id);
+      if (appliedCoupon) {
+        orderData.coupon_code = appliedCoupon.coupon.code;
+      }
 
-      if (!payment.payment_url) {
-        throw new Error('No se pudo obtener la URL de pago');
+      const order = await createOrder(orderData);
+
+      const paymentPreference = await createPayment(order.id);
+
+      if (!paymentPreference.checkout_url) {
+        throw new Error('No se pudo obtener la URL de pago de Mercado Pago');
       }
 
       setCartItems([]);
@@ -149,7 +170,7 @@ export function useCheckout(): UseCheckoutReturn {
       setCurrentStep('confirmation');
 
       setTimeout(() => {
-        window.location.href = payment.payment_url;
+        window.location.href = paymentPreference.checkout_url;
       }, 2000);
     } catch (err: any) {
       console.error('Checkout error:', err);
@@ -157,7 +178,7 @@ export function useCheckout(): UseCheckoutReturn {
     } finally {
       setIsProcessing(false);
     }
-  }, [cartItems, shippingInfo]);
+  }, [cartItems, shippingInfo, appliedCoupon]);
 
   const goToNextStep = useCallback(async (): Promise<void> => {
     setError('');
@@ -203,7 +224,10 @@ export function useCheckout(): UseCheckoutReturn {
     isProcessing,
     isLoggedIn,
     error,
+    appliedCoupon,
     setShippingInfo,
+    handleCouponApplied,
+    handleCouponRemoved,
     goToNextStep,
     goToPreviousStep,
     clearError,

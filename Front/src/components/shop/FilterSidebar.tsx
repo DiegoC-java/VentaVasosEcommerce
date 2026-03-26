@@ -3,9 +3,18 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
+const MATERIALES = [
+  'Plástico',
+  'Vidrio',
+  'Acero Inoxidable',
+  'Cerámica',
+  'Papel',
+  'Biodegradable',
+];
+
 /**
- * FilterSidebar - Componente de sidebar para filtros
- * Permite filtrar productos por precio
+ * FilterSidebar - Componente de sidebar para filtros avanzados
+ * Permite filtrar por precio, material, stock y rating
  */
 export function FilterSidebar() {
   const router = useRouter();
@@ -16,6 +25,11 @@ export function FilterSidebar() {
   );
   const [precioMax, setPrecioMax] = useState(
     searchParams.get('precioMax') ? parseFloat(searchParams.get('precioMax')!) : 0
+  );
+  const [material, setMaterial] = useState(searchParams.get('categoria') || '');
+  const [soloStock, setSoloStock] = useState(searchParams.get('soloStock') === 'true');
+  const [minRating, setMinRating] = useState(
+    searchParams.get('minRating') ? parseFloat(searchParams.get('minRating')!) : 0
   );
 
   const handlePrecioMinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -42,9 +56,27 @@ export function FilterSidebar() {
     } else {
       params.delete('precioMax');
     }
+
+    if (material) {
+      params.set('categoria', material);
+    } else {
+      params.delete('categoria');
+    }
+
+    if (soloStock) {
+      params.set('soloStock', 'true');
+    } else {
+      params.delete('soloStock');
+    }
+
+    if (minRating > 0) {
+      params.set('minRating', minRating.toString());
+    } else {
+      params.delete('minRating');
+    }
     
-    params.set('pagina', '1'); // Reset a primera página
-    const newUrl = `/?${params.toString()}`;
+    params.set('pagina', '1');
+    const newUrl = `/productos?${params.toString()}`;
     router.push(newUrl);
     router.refresh();
   };
@@ -52,11 +84,17 @@ export function FilterSidebar() {
   const handleClearFilters = () => {
     setPrecioMin(0);
     setPrecioMax(0);
+    setMaterial('');
+    setSoloStock(false);
+    setMinRating(0);
     const params = new URLSearchParams(searchParams.toString());
     params.delete('precioMin');
     params.delete('precioMax');
+    params.delete('categoria');
+    params.delete('soloStock');
+    params.delete('minRating');
     params.set('pagina', '1');
-    const newUrl = params.toString() ? `/?${params.toString()}` : '/';
+    const newUrl = params.toString() ? `/productos?${params.toString()}` : '/productos';
     router.push(newUrl);
     router.refresh();
   };
@@ -66,6 +104,24 @@ export function FilterSidebar() {
       <div className="sidebar">
         <h2 className="sidebar-title">🔍 Filtros</h2>
 
+        {/* Filtro por Material/Categoría */}
+        <div className="filter-section">
+          <h3 className="filter-title">Categoría</h3>
+          <select
+            value={material}
+            onChange={(e) => setMaterial(e.target.value)}
+            className="filter-select"
+          >
+            <option value="">Todos los materiales</option>
+            {MATERIALES.map((mat) => (
+              <option key={mat} value={mat}>
+                {mat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Filtro por Precio */}
         <div className="filter-section">
           <h3 className="filter-title">Rango de Precio</h3>
           
@@ -114,13 +170,52 @@ export function FilterSidebar() {
               </p>
             </div>
           </div>
+        </div>
 
+        {/* Filtro por Disponibilidad */}
+        <div className="filter-section">
+          <h3 className="filter-title">Disponibilidad</h3>
+          <label className="filter-checkbox-label">
+            <input
+              type="checkbox"
+              checked={soloStock}
+              onChange={(e) => setSoloStock(e.target.checked)}
+              className="filter-checkbox"
+            />
+            <span>Solo productos en stock</span>
+          </label>
+        </div>
+
+        {/* Filtro por Rating */}
+        <div className="filter-section">
+          <h3 className="filter-title">Calificación Mínima</h3>
+          <div className="rating-filter">
+            {[0, 1, 2, 3, 4].map((rating) => (
+              <label key={rating} className="rating-option">
+                <input
+                  type="radio"
+                  name="rating"
+                  value={rating}
+                  checked={minRating === rating}
+                  onChange={(e) => setMinRating(parseFloat(e.target.value))}
+                  className="rating-radio"
+                />
+                <span className="rating-label">
+                  {rating === 0 ? 'Todas' : `${rating}+ estrellas`}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Botones de Acción */}
+        <div className="filter-section">
           <button
             type="button"
             onClick={handleFilterClick}
             className="filter-btn"
           >
-            Aplicar Filtro
+            Aplicar Filtros
           </button>
 
           <button
@@ -130,12 +225,6 @@ export function FilterSidebar() {
           >
             Limpiar Filtros
           </button>
-        </div>
-
-        <div className="filter-section">
-          <p className="text-sm text-gray-500 text-center">
-            💡 Próximamente: Filtros por categoría y marca
-          </p>
         </div>
       </div>
     </div>

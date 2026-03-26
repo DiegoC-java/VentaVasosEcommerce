@@ -86,9 +86,16 @@ services:
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-change_me_nextauth_secret}
       
+      # Google OAuth
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      
       # JWT
       JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      
+      # Mercado Pago
+      NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY: ${MERCADOPAGO_PUBLIC_KEY}
       
       # App
       NODE_ENV: ${NODE_ENV:-production}
@@ -209,6 +216,11 @@ services:
       REDIS_HOST: ${REDIS_HOST_INTERNAL:-redis}
       REDIS_PORT: ${REDIS_PORT:-6379}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-change_me_redis_password}
+      MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN}
+      MERCADOPAGO_PUBLIC_KEY: ${MERCADOPAGO_PUBLIC_KEY}
+      MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET}
+      MERCADOPAGO_ENV: ${MERCADOPAGO_ENV:-sandbox}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3000}
       WEBPAY_COMMERCE_CODE: ${WEBPAY_COMMERCE_CODE:-597055555532}
       WEBPAY_API_KEY: ${WEBPAY_API_KEY:-change_me_webpay_api_key}
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -272,12 +284,16 @@ services:
       REDIS_HOST: ${REDIS_HOST_INTERNAL:-redis}
       REDIS_PORT: ${REDIS_PORT:-6379}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-change_me_redis_password}
-      SENDGRID_API_KEY: "${SENDGRID_API_KEY:-}"
-      FROM_EMAIL: "${SENDGRID_FROM_EMAIL:-noreply@vasos.cl}"
-      FROM_NAME: "${SENDGRID_FROM_NAME:-VentaVasos}"
+      RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      RESEND_FROM_EMAIL: "${RESEND_FROM_EMAIL:-noreply@vasos.cl}"
+      RESEND_FROM_NAME: "${RESEND_FROM_NAME:-VentaVasos Ecommerce}"
+      SMS_PROVIDER: "${SMS_PROVIDER:-vonage}"
+      VONAGE_API_KEY: "${VONAGE_API_KEY:-}"
+      VONAGE_API_SECRET: "${VONAGE_API_SECRET:-}"
+      VONAGE_PHONE_NUMBER: "${VONAGE_PHONE_NUMBER:-VentaVasos}"
       TWILIO_ACCOUNT_SID: "${TWILIO_ACCOUNT_SID:-}"
       TWILIO_AUTH_TOKEN: "${TWILIO_AUTH_TOKEN:-}"
-      TWILIO_FROM_PHONE: "${TWILIO_PHONE_NUMBER:-${TWILIO_FROM_PHONE:-}}"
+      TWILIO_PHONE_NUMBER: "${TWILIO_PHONE_NUMBER:-}"
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       redis:

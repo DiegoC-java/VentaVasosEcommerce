@@ -3,13 +3,17 @@
 import Link from 'next/link';
 import { CartItem, OrderTotals } from '@/types/checkout';
 import { formatCLP } from '@/lib/formatters';
+import { CouponInput } from '@/components/CouponInput';
+import type { CouponValidationResult } from '@/services/couponService';
 
 interface CartStepProps {
   cartItems: CartItem[];
   totals: OrderTotals;
+  onCouponApplied?: (result: CouponValidationResult) => void;
+  onCouponRemoved?: () => void;
 }
 
-export function CartStep({ cartItems, totals }: CartStepProps) {
+export function CartStep({ cartItems, totals, onCouponApplied, onCouponRemoved }: CartStepProps) {
   if (cartItems.length === 0) {
     return (
       <div className="step-cart">
@@ -33,6 +37,18 @@ export function CartStep({ cartItems, totals }: CartStepProps) {
           <CartItemRow key={item.id} item={item} />
         ))}
       </div>
+
+      {/* Cupón de descuento */}
+      {onCouponApplied && onCouponRemoved && (
+        <div className="my-6">
+          <h3 className="text-lg font-semibold mb-3">¿Tienes un cupón?</h3>
+          <CouponInput
+            subtotal={totals.subtotal}
+            onCouponApplied={onCouponApplied}
+            onCouponRemoved={onCouponRemoved}
+          />
+        </div>
+      )}
 
       <OrderSummary totals={totals} />
     </div>
@@ -67,6 +83,12 @@ function OrderSummary({ totals }: { totals: OrderTotals }) {
         <span>Subtotal</span>
         <span>{formatCLP(totals.subtotal)}</span>
       </div>
+      {totals.discount > 0 && (
+        <div className="checkout-summary-row discount">
+          <span>Descuento</span>
+          <span className="text-green-600">-{formatCLP(totals.discount)}</span>
+        </div>
+      )}
       <div className="checkout-summary-row">
         <span>IVA (19%)</span>
         <span>{formatCLP(totals.tax)}</span>

@@ -9,6 +9,8 @@ export interface ProductFilters {
   precioMax?: number;
   ordenar?: string;
   busqueda?: string;
+  soloStock?: boolean;
+  minRating?: number;
 }
 
 export interface ProductsResult {
@@ -50,7 +52,7 @@ export async function obtenerProductos(
   pagina: number = 1,
   filters: ProductFilters = {}
 ): Promise<ProductsResult> {
-  const { categoria, precioMin, precioMax, ordenar, busqueda } = filters;
+  const { categoria, precioMin, precioMax, ordenar, busqueda, soloStock, minRating } = filters;
 
   const params = new URLSearchParams({
     page: pagina.toString(),
@@ -69,6 +71,12 @@ export async function obtenerProductos(
   if (busqueda) {
     params.append('search', busqueda);
   }
+  if (soloStock) {
+    params.append('in_stock', 'true');
+  }
+  if (minRating && minRating > 0) {
+    params.append('min_rating', minRating.toString());
+  }
   if (ordenar) {
     let sortValue = ordenar;
     if (ordenar === 'precio-desc') {
@@ -77,6 +85,10 @@ export async function obtenerProductos(
       sortValue = 'price_asc';
     } else if (ordenar === 'nombre') {
       sortValue = 'name';
+    } else if (ordenar === 'rating') {
+      sortValue = 'rating';
+    } else if (ordenar === 'popular') {
+      sortValue = 'popular';
     }
     params.append('sort', sortValue);
   }
@@ -88,17 +100,7 @@ export async function obtenerProductos(
     throw new Error(result.error?.message || 'Error al obtener productos');
   }
 
-  let productos = result.data;
-  
-  if (busqueda && productos) {
-    const searchLower = busqueda.toLowerCase();
-    productos = productos.filter((p: any) => 
-      p.name?.toLowerCase().includes(searchLower) ||
-      p.description?.toLowerCase().includes(searchLower) ||
-      p.sku?.toLowerCase().includes(searchLower)
-    );
-  }
-
+  const productos = result.data || [];
   const total = result.meta?.total || productos.length;
 
   return {

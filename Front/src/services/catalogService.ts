@@ -23,6 +23,10 @@ export interface ProductFilters {
   material?: string;
   min_price?: number;
   max_price?: number;
+  search?: string;
+  in_stock?: boolean;
+  min_rating?: number;
+  sort?: string;
   page?: number;
   limit?: number;
 }
@@ -52,6 +56,10 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
   if (filters.material) params.append('material', filters.material);
   if (filters.min_price) params.append('min_price', filters.min_price.toString());
   if (filters.max_price) params.append('max_price', filters.max_price.toString());
+  if (filters.search) params.append('search', filters.search);
+  if (filters.in_stock) params.append('in_stock', 'true');
+  if (filters.min_rating) params.append('min_rating', filters.min_rating.toString());
+  if (filters.sort) params.append('sort', filters.sort);
   if (filters.page) params.append('page', filters.page.toString());
   if (filters.limit) params.append('limit', filters.limit.toString());
 

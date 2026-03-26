@@ -5,6 +5,7 @@ import { register } from '@/actions/auth';
 import Link from 'next/link';
 import { AuthForm } from '@/components/auth/AuthForm';
 import { FormInput } from '@/components/auth/FormInput';
+import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
 import { useAuth } from '@/hooks/useAuth';
 
 /**
@@ -48,6 +49,12 @@ export function RegisterReference() {
       redirectText="¿Ya tienes cuenta?"
       redirectLink={<Link href="/login" style={{color: '#667eea', textDecoration: 'none', fontWeight: 'bold'}}>Inicia sesión aquí</Link>}
     >
+      <GoogleLoginButton callbackUrl="/productos" />
+      
+      <div className="auth-divider">
+        <span>O regístrate con email</span>
+      </div>
+
       <FormInput
         id="email"
         label="Email"

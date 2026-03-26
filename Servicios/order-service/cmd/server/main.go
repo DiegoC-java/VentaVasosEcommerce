@@ -36,6 +36,8 @@ func main() {
 	orderRepo := repository.NewOrderRepository(database.GetPool(), redisClient.GetClient())
 	orderService := services.NewOrderService(orderRepo, redisClient.GetClient())
 	orderHandler := handlers.NewOrderHandler(orderService)
+	paymentService := services.NewPaymentService()
+	paymentHandler := handlers.NewPaymentHandler(orderRepo, paymentService)
 	healthHandler := handlers.NewHealthHandler(database.GetPool(), redisClient.GetClient())
 
 	// Setup router
@@ -66,6 +68,15 @@ func main() {
 	api.HandleFunc("/admin/reports/sales", orderHandler.GetSalesReport).Methods("GET")
 	api.HandleFunc("/admin/reports/orders/csv", orderHandler.ExportOrdersCSV).Methods("GET")
 	api.HandleFunc("/admin/reports/orders/pdf", orderHandler.ExportOrdersPDF).Methods("GET")
+
+	// Coupon endpoints
+	api.HandleFunc("/coupons/validate", orderHandler.ValidateCoupon).Methods("POST")
+	api.HandleFunc("/coupons", orderHandler.GetActiveCoupons).Methods("GET")
+
+	// Payment endpoints (MercadoPago)
+	api.HandleFunc("/payments/create", paymentHandler.CreatePayment).Methods("POST")
+	api.HandleFunc("/payments/public-key", paymentHandler.GetPublicKey).Methods("GET")
+	api.HandleFunc("/webhooks/mercadopago", paymentHandler.WebhookMercadoPago).Methods("POST")
 
 	// Start server
 	port := os.Getenv("PORT")

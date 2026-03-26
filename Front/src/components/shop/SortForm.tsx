@@ -27,7 +27,7 @@ export function SortForm({ currentSort }: SortFormProps) {
     }
     
     params.set('pagina', '1'); // Reset a primera página
-    const newUrl = `/?${params.toString()}`;
+    const newUrl = `/productos?${params.toString()}`;
     router.push(newUrl);
     router.refresh();
   };
@@ -44,10 +44,12 @@ export function SortForm({ currentSort }: SortFormProps) {
         onChange={(e) => setOrdenar(e.target.value)}
         className="sort-select"
       >
-        <option value="">Predeterminado</option>
+        <option value="">Más recientes</option>
         <option value="precio-desc">Precio mayor</option>
         <option value="precio-asc">Precio menor</option>
         <option value="nombre">Nombre (A-Z)</option>
+        <option value="rating">Mejor calificados</option>
+        <option value="popular">Más populares</option>
       </select>
       <button type="submit" className="sort-btn">
         Aplicar

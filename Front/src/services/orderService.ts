@@ -64,6 +64,7 @@ export interface CreateOrderRequest {
   delivery_address: string;
   latitude: number;
   longitude: number;
+  coupon_code?: string;
 }
 
 export interface PaymentResponse {

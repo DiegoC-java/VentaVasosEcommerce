@@ -21,6 +21,8 @@ export default function CheckoutPage() {
     isProcessing,
     error,
     setShippingInfo,
+    handleCouponApplied,
+    handleCouponRemoved,
     goToNextStep,
     goToPreviousStep,
   } = useCheckout();
@@ -57,6 +59,8 @@ export default function CheckoutPage() {
           shippingInfo={shippingInfo}
           totals={totals}
           onShippingChange={setShippingInfo}
+          onCouponApplied={handleCouponApplied}
+          onCouponRemoved={handleCouponRemoved}
         />
       </div>
 
@@ -78,6 +82,8 @@ interface StepContentProps {
   shippingInfo: any;
   totals: any;
   onShippingChange: (info: any) => void;
+  onCouponApplied: (result: any) => void;
+  onCouponRemoved: () => void;
 }
 
 function StepContent({
@@ -86,10 +92,19 @@ function StepContent({
   shippingInfo,
   totals,
   onShippingChange,
+  onCouponApplied,
+  onCouponRemoved,
 }: StepContentProps) {
   switch (currentStep) {
     case 'cart':
-      return <CartStep cartItems={cartItems} totals={totals} />;
+      return (
+        <CartStep
+          cartItems={cartItems}
+          totals={totals}
+          onCouponApplied={onCouponApplied}
+          onCouponRemoved={onCouponRemoved}
+        />
+      );
     
     case 'shipping':
       return (

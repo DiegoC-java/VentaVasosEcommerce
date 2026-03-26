@@ -39,6 +39,13 @@ type RegisterRequest struct {
 	LastName  string `json:"lastName"`
 }
 
+type GoogleAuthRequest struct {
+	GoogleID string `json:"google_id"`
+	Email    string `json:"email"`
+	Name     string `json:"name"`
+	Picture  string `json:"picture"`
+}
+
 type AuthResponse struct {
 	Token string      `json:"token"`
 	User  UserProfile `json:"user"`
@@ -263,6 +270,112 @@ func (h *AuthHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.Success(w, user)
+}
+
+func (h *AuthHandler) GoogleAuth(w http.ResponseWriter, r *http.Request) {
+	var req GoogleAuthRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if req.GoogleID == "" || req.Email == "" {
+		response.BadRequest(w, "Google ID and email are required")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	var user struct {
+		ID        int
+		Email     string
+		FirstName string
+		LastName  string
+		Role      string
+		GoogleID  *string
+	}
+
+	checkQuery := `SELECT id, email, first_name, last_name, role, google_id FROM users WHERE google_id = $1 OR email = $2`
+	err := h.db.QueryRow(ctx, checkQuery, req.GoogleID, req.Email).Scan(
+		&user.ID,
+		&user.Email,
+		&user.FirstName,
+		&user.LastName,
+		&user.Role,
+		&user.GoogleID,
+	)
+
+	if err == pgx.ErrNoRows {
+		nameParts := strings.Split(req.Name, " ")
+		firstName := nameParts[0]
+		lastName := ""
+		if len(nameParts) > 1 {
+			lastName = strings.Join(nameParts[1:], " ")
+		}
+
+		insertQuery := `
+			INSERT INTO users (email, password_hash, first_name, last_name, role, google_id, profile_picture, created_at, updated_at)
+			VALUES ($1, '', $2, $3, 'CUSTOMER', $4, $5, NOW(), NOW())
+			RETURNING id, email, first_name, last_name, role
+		`
+
+		err = h.db.QueryRow(ctx, insertQuery, req.Email, firstName, lastName, req.GoogleID, req.Picture).Scan(
+			&user.ID,
+			&user.Email,
+			&user.FirstName,
+			&user.LastName,
+			&user.Role,
+		)
+
+		if err != nil {
+			logger.Error("Failed to create user from Google:", err)
+			response.Error(w, http.StatusInternalServerError, "CREATE_ERROR", "Failed to create user")
+			return
+		}
+
+		go h.sendWelcomeEmail(user.Email, user.FirstName)
+	} else if err != nil {
+		logger.Error("Database error during Google auth:", err)
+		response.Error(w, http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error")
+		return
+	} else if user.GoogleID == nil || *user.GoogleID == "" {
+		updateQuery := `UPDATE users SET google_id = $1, profile_picture = $2, updated_at = NOW() WHERE id = $3`
+		_, err := h.db.Exec(ctx, updateQuery, req.GoogleID, req.Picture, user.ID)
+		if err != nil {
+			logger.Error("Failed to link Google account:", err)
+		}
+	}
+
+	token, err := jwtutil.GenerateToken(user.ID, user.Email, user.Role, 7*24*time.Hour)
+	if err != nil {
+		logger.Error("Failed to generate token:", err)
+		response.Error(w, http.StatusInternalServerError, "TOKEN_ERROR", "Failed to generate token")
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "auth_token",
+		Value:    token,
+		Path:     "/",
+		MaxAge:   7 * 24 * 60 * 60,
+		HttpOnly: false,
+		Secure:   false,
+		SameSite: http.SameSiteLaxMode,
+	})
+
+	authResp := AuthResponse{
+		Token: token,
+		User: UserProfile{
+			ID:        user.ID,
+			Email:     user.Email,
+			FirstName: user.FirstName,
+			LastName:  user.LastName,
+			Role:      user.Role,
+		},
+	}
+
+	response.Success(w, authResp)
 }
 
 // Admin handlers

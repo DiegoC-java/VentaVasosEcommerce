@@ -109,7 +109,7 @@ func (r *ProductRepository) List(ctx context.Context, filters map[string]interfa
 	args := []interface{}{}
 	argPos := 1
 
-	// Apply filters
+	// Apply filters - Material/Categoría
 	if material, ok := filters["material"].(string); ok && material != "" {
 		query += fmt.Sprintf(" AND material = $%d", argPos)
 		countQuery += fmt.Sprintf(" AND material = $%d", argPos)
@@ -117,6 +117,7 @@ func (r *ProductRepository) List(ctx context.Context, filters map[string]interfa
 		argPos++
 	}
 
+	// Filter by price range
 	if minPrice, ok := filters["min_price"].(float64); ok && minPrice > 0 {
 		query += fmt.Sprintf(" AND base_price_clp >= $%d", argPos)
 		countQuery += fmt.Sprintf(" AND base_price_clp >= $%d", argPos)
@@ -131,6 +132,28 @@ func (r *ProductRepository) List(ctx context.Context, filters map[string]interfa
 		argPos++
 	}
 
+	// Filter by search text (nombre, descripción, SKU)
+	if search, ok := filters["search"].(string); ok && search != "" {
+		query += fmt.Sprintf(" AND (name ILIKE $%d OR description ILIKE $%d OR sku ILIKE $%d)", argPos, argPos, argPos)
+		countQuery += fmt.Sprintf(" AND (name ILIKE $%d OR description ILIKE $%d OR sku ILIKE $%d)", argPos, argPos, argPos)
+		args = append(args, "%"+search+"%")
+		argPos++
+	}
+
+	// Filter by stock availability
+	if inStock, ok := filters["in_stock"].(bool); ok && inStock {
+		query += " AND stock > 0"
+		countQuery += " AND stock > 0"
+	}
+
+	// Filter by minimum rating
+	if minRating, ok := filters["min_rating"].(float64); ok && minRating > 0 {
+		query += fmt.Sprintf(" AND rating >= $%d", argPos)
+		countQuery += fmt.Sprintf(" AND rating >= $%d", argPos)
+		args = append(args, minRating)
+		argPos++
+	}
+
 	// Order by
 	orderByClause := "created_at DESC"
 	if sort, ok := filters["sort"].(string); ok {
@@ -141,6 +164,12 @@ func (r *ProductRepository) List(ctx context.Context, filters map[string]interfa
 			orderByClause = "base_price_clp DESC"
 		case "name":
 			orderByClause = "name ASC"
+		case "rating":
+			orderByClause = "rating DESC, reviews DESC"
+		case "newest":
+			orderByClause = "created_at DESC"
+		case "popular":
+			orderByClause = "reviews DESC, rating DESC"
 		}
 	}
 	query += fmt.Sprintf(" ORDER BY %s", orderByClause)

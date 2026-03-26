@@ -61,6 +61,7 @@ func main() {
 	// Authentication routes (public)
 	api.HandleFunc("/auth/login", authHandler.Login).Methods("POST", "OPTIONS")
 	api.HandleFunc("/auth/register", authHandler.Register).Methods("POST", "OPTIONS")
+	api.HandleFunc("/auth/google", authHandler.GoogleAuth).Methods("POST", "OPTIONS")
 
 	// Public products (no auth)
 	api.HandleFunc("/products", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
@@ -112,6 +113,11 @@ func main() {
 	protected.HandleFunc("/shipments/{id:[0-9]+}/updates", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/driver/{driver_id:[0-9]+}/current", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
 
+	// Payment routes (MercadoPago)
+	protected.HandleFunc("/payments/create", serviceProxy.ProxyToOrder).Methods("POST", "OPTIONS")
+	api.HandleFunc("/payments/public-key", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
+	api.HandleFunc("/webhooks/mercadopago", serviceProxy.ProxyToOrder).Methods("POST", "OPTIONS")
+
 	// Admin product management (Catalog)
 	protected.HandleFunc("/products", serviceProxy.ProxyToCatalog).Methods("POST", "OPTIONS")
 	protected.HandleFunc("/products/{id:[0-9]+}", serviceProxy.ProxyToCatalog).Methods("PUT", "DELETE", "OPTIONS")
@@ -125,6 +131,10 @@ func main() {
 	protected.HandleFunc("/favorites", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/favorites/{id:[0-9]+}", serviceProxy.ProxyToCatalog).Methods("POST", "DELETE", "OPTIONS")
 	protected.HandleFunc("/favorites/{id:[0-9]+}/check", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
+
+	// Coupons (public y protected)
+	api.HandleFunc("/coupons", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
+	protected.HandleFunc("/coupons/validate", serviceProxy.ProxyToOrder).Methods("POST", "OPTIONS")
 
 	// CORS configuration
 	corsHandler := cors.New(cors.Options{

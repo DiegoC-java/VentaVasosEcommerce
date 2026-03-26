@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { AuthForm } from '@/components/auth/AuthForm';
 import { FormInput } from '@/components/auth/FormInput';
+import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
 import { useAuth } from '@/hooks/useAuth';
 import { LoginSchema } from '@/lib/validations';
 
@@ -74,6 +75,12 @@ export default function LoginPage() {
       redirectText="¿No tienes cuenta?"
       redirectLink={<Link href="/register" style={{color: '#667eea', textDecoration: 'none', fontWeight: 'bold'}}>Regístrate aquí</Link>}
     >
+      <GoogleLoginButton callbackUrl="/productos" />
+      
+      <div className="auth-divider">
+        <span>O continúa con email</span>
+      </div>
+
       <FormInput
         id="email"
         label="Email"
