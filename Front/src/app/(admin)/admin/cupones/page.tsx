@@ -7,6 +7,12 @@ export default function CuponesAdminPage() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const formatDate = (dateString: string | null | undefined) => {
+    if (!dateString) return 'Sin limite';
+    const date = new Date(dateString);
+    return Number.isNaN(date.getTime()) ? 'Fecha invalida' : date.toLocaleDateString('es-CL');
+  };
+
   useEffect(() => {
     loadCoupons();
   }, []);
@@ -72,15 +78,13 @@ export default function CuponesAdminPage() {
                       </span>
                     </td>
                     <td>{formatDiscount(coupon)}</td>
-                    <td>${coupon.min_purchase_amount.toLocaleString('es-CL')}</td>
+                    <td>${Number(coupon.min_purchase_amount ?? 0).toLocaleString('es-CL')}</td>
                     <td>
                       {coupon.used_count}
                       {coupon.usage_limit && ` / ${coupon.usage_limit}`}
                     </td>
                     <td>
-                      {coupon.valid_until
-                        ? new Date(coupon.valid_until).toLocaleDateString('es-CL')
-                        : 'Sin límite'}
+                      {formatDate(coupon.valid_until)}
                     </td>
                     <td>
                       <span

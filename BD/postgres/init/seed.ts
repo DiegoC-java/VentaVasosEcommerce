@@ -1,6 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
+const ADMIN_PASSWORD_HASH =
+  '$2b$12$lUqqu8DX.8y5kVJ57Hl35uIN/zO1NhdFX638oB1l5anCtMGZ9FJni';
 
 async function main() {
   console.log('🌱 Iniciando seed de la base de datos...');
@@ -11,13 +13,11 @@ async function main() {
   const admin = await prisma.user.upsert({
     where: { email: 'admin@vasos.cl' },
     update: {
-      passwordHash:
-        '$2b$12$cBlHGhnd26TDKrIu.8aiI.aUTDddtb3X7LLvUoJmfa0SOiIiVhwS6',
+      passwordHash: ADMIN_PASSWORD_HASH,
     },
     create: {
       email: 'admin@vasos.cl',
-      passwordHash:
-        '$2b$12$cBlHGhnd26TDKrIu.8aiI.aUTDddtb3X7LLvUoJmfa0SOiIiVhwS6',
+      passwordHash: ADMIN_PASSWORD_HASH,
       role: 'ADMIN',
       firstName: 'Admin',
       lastName: 'Sistema',

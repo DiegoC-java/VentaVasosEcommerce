@@ -13,6 +13,7 @@ export default function ReportesAdminPage() {
   const [salesReport, setSalesReport] = useState<SalesReport | null>(null);
   const [inventoryReport, setInventoryReport] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
@@ -24,6 +25,7 @@ export default function ReportesAdminPage() {
   const fetchReports = async () => {
     try {
       setLoading(true);
+      setError(null);
       const [sales, inventory] = await Promise.all([
         getSalesReport({ period, start_date: startDate, end_date: endDate }),
         getInventoryReport()
@@ -32,6 +34,9 @@ export default function ReportesAdminPage() {
       setInventoryReport(inventory);
     } catch (error) {
       console.error('Error fetching reports:', error);
+      setError('No se pudieron cargar los reportes');
+      setSalesReport(null);
+      setInventoryReport(null);
     } finally {
       setLoading(false);
     }
@@ -73,17 +78,26 @@ export default function ReportesAdminPage() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number | null | undefined) => {
     return new Intl.NumberFormat('es-CL', {
       style: 'currency',
       currency: 'CLP',
-    }).format(amount);
+    }).format(Number.isFinite(Number(amount)) ? Number(amount) : 0);
   };
 
   if (loading) {
     return (
       <div className="admin-loading" style={{ minHeight: '400px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         Cargando reportes...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="admin-empty" style={{ minHeight: '300px' }}>
+        <div className="admin-empty-icon">⚠️</div>
+        <div className="admin-empty-text">{error}</div>
       </div>
     );
   }
@@ -207,25 +221,25 @@ export default function ReportesAdminPage() {
                 <div style={{ padding: '16px', background: '#f8fafc', borderRadius: '8px' }}>
                   <div style={{ fontSize: '14px', color: '#64748b', marginBottom: '8px' }}>Total Productos</div>
                   <div style={{ fontSize: '32px', fontWeight: 700, color: '#1e293b' }}>
-                    {inventoryReport.total_products}
+                    {inventoryReport?.total_products ?? 0}
                   </div>
                 </div>
                 <div style={{ padding: '16px', background: '#fef3c7', borderRadius: '8px' }}>
                   <div style={{ fontSize: '14px', color: '#92400e', marginBottom: '8px' }}>Stock Bajo</div>
                   <div style={{ fontSize: '32px', fontWeight: 700, color: '#f59e0b' }}>
-                    {inventoryReport.low_stock_products}
+                    {inventoryReport?.low_stock_products ?? 0}
                   </div>
                 </div>
                 <div style={{ padding: '16px', background: '#fee2e2', borderRadius: '8px' }}>
                   <div style={{ fontSize: '14px', color: '#991b1b', marginBottom: '8px' }}>Sin Stock</div>
                   <div style={{ fontSize: '32px', fontWeight: 700, color: '#dc2626' }}>
-                    {inventoryReport.out_of_stock_products}
+                    {inventoryReport?.out_of_stock_products ?? 0}
                   </div>
                 </div>
                 <div style={{ padding: '16px', background: '#d1fae5', borderRadius: '8px' }}>
                   <div style={{ fontSize: '14px', color: '#065f46', marginBottom: '8px' }}>Valor Total</div>
                   <div style={{ fontSize: '24px', fontWeight: 700, color: '#059669' }}>
-                    {formatCurrency(inventoryReport.total_inventory_value || inventoryReport.total_value || 0)}
+                    {formatCurrency(inventoryReport?.total_inventory_value ?? inventoryReport?.total_value ?? 0)}
                   </div>
                 </div>
               </div>
@@ -252,7 +266,7 @@ export default function ReportesAdminPage() {
                 </tr>
               </thead>
               <tbody>
-                {salesReport.top_products.map((product, index) => (
+                {(salesReport.top_products || []).map((product, index) => (
                   <tr key={product.product_id}>
                     <td>
                       <strong>{index + 1}</strong>

@@ -203,7 +203,7 @@ func (r *TrackingRepository) GetAllShipments(ctx context.Context) ([]*models.Shi
 	}
 	defer rows.Close()
 
-	var shipments []*models.Shipment
+	shipments := make([]*models.Shipment, 0)
 	for rows.Next() {
 		shipment := &models.Shipment{}
 
@@ -238,7 +238,11 @@ func (r *TrackingRepository) GetAllShipments(ctx context.Context) ([]*models.Shi
 		shipments = append(shipments, shipment)
 	}
 
-	return shipments, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return shipments, nil
 }
 
 func (r *TrackingRepository) AssignDriver(ctx context.Context, shipmentID, driverID int) error {
@@ -306,4 +310,3 @@ func (r *TrackingRepository) GetShipmentByTrackingID(ctx context.Context, tracki
 	}
 	return &shipment, nil
 }
-

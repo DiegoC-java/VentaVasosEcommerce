@@ -67,8 +67,9 @@ function isTokenExpired(token: string): boolean {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  
-  if (isPublicRoute(pathname)) {
+
+  // Dejar pasar assets y APIs sin validacion de sesion.
+  if (pathname.startsWith('/_next') || pathname.startsWith('/api/') || pathname.match(/\.(ico|png|jpg|jpeg|svg|css|js|woff|woff2)$/)) {
     return NextResponse.next();
   }
 
@@ -80,6 +81,31 @@ export async function middleware(request: NextRequest) {
 
   // Verificar cookie tradicional
   const authToken = request.cookies.get('auth_token')?.value;
+
+  // En login/register: si ya hay sesion valida, redirigir a la ruta adecuada.
+  if (pathname === '/login' || pathname === '/register') {
+    if (nextAuthToken || (authToken && !isTokenExpired(authToken))) {
+      let userRole = 'CUSTOMER';
+
+      if (nextAuthToken) {
+        userRole = (nextAuthToken.role as string) || 'CUSTOMER';
+      } else if (authToken) {
+        const payload = decodeJwtPayload(authToken);
+        if (payload?.role) {
+          userRole = payload.role;
+        }
+      }
+
+      const redirect = userRole === 'ADMIN' ? '/admin' : '/productos';
+      return NextResponse.redirect(new URL(redirect, request.url));
+    }
+
+    return NextResponse.next();
+  }
+
+  if (isPublicRoute(pathname)) {
+    return NextResponse.next();
+  }
 
   // Si no hay ningún tipo de autenticación
   if (!nextAuthToken && (!authToken || isTokenExpired(authToken))) {
@@ -121,12 +147,6 @@ export async function middleware(request: NextRequest) {
     if (userRole !== 'ADMIN') {
       return NextResponse.redirect(new URL('/mi-cuenta', request.url));
     }
-  }
-
-  // Redirigir si ya está autenticado y va a login/register
-  if (pathname === '/login' || pathname === '/register') {
-    const redirect = userRole === 'ADMIN' ? '/admin' : '/productos';
-    return NextResponse.redirect(new URL(redirect, request.url));
   }
 
   // Agregar headers con info del usuario

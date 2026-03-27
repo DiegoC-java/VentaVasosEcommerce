@@ -8,6 +8,7 @@ import { Order } from '@/services/orderService';
 export default function OrdenesAdminPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -22,12 +23,15 @@ export default function OrdenesAdminPage() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
+      setError(null);
       const result = await getOrdersPaginated(currentPage, limit, filterStatus || undefined);
-      setOrders(result.orders);
+      setOrders(Array.isArray(result.orders) ? result.orders : []);
       setTotal(result.total);
       setTotalPages(result.total_pages);
     } catch (error) {
       console.error('Error fetching orders:', error);
+      setError('No se pudieron cargar las ordenes');
+      setOrders([]);
     } finally {
       setLoading(false);
     }
@@ -89,15 +93,19 @@ export default function OrdenesAdminPage() {
     return <span className={`admin-badge ${statusInfo.className}`}>{statusInfo.label}</span>;
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number | null | undefined) => {
     return new Intl.NumberFormat('es-CL', {
       style: 'currency',
       currency: 'CLP',
-    }).format(amount);
+    }).format(Number.isFinite(Number(amount)) ? Number(amount) : 0);
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString('es-CL', {
+  const formatDate = (dateString: string | null | undefined) => {
+    if (!dateString) return 'Fecha no disponible';
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Fecha invalida';
+
+    return date.toLocaleString('es-CL', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -106,10 +114,13 @@ export default function OrdenesAdminPage() {
     });
   };
 
+  const normalizedSearchTerm = searchTerm.toLowerCase();
   const filteredOrders = orders.filter((order) => {
+    const orderNumber = (order?.order_number || '').toLowerCase();
+    const userId = order?.user_id != null ? String(order.user_id) : '';
     const matchesSearch =
-      order.order_number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (order.user_id && order.user_id.toString().includes(searchTerm));
+      orderNumber.includes(normalizedSearchTerm) ||
+      userId.includes(searchTerm);
     return matchesSearch;
   });
 
@@ -190,6 +201,11 @@ export default function OrdenesAdminPage() {
 
         {loading ? (
           <div className="admin-loading">Cargando órdenes...</div>
+        ) : error ? (
+          <div className="admin-empty">
+            <div className="admin-empty-icon">⚠️</div>
+            <div className="admin-empty-text">{error}</div>
+          </div>
         ) : filteredOrders.length === 0 ? (
           <div className="admin-empty">
             <div className="admin-empty-icon">📦</div>

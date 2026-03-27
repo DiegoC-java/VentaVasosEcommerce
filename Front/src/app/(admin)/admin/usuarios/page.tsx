@@ -12,6 +12,7 @@ import {
 export default function UsuariosAdminPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterRole, setFilterRole] = useState('');
   const [filterActive, setFilterActive] = useState<boolean | undefined>(undefined);
@@ -23,15 +24,18 @@ export default function UsuariosAdminPage() {
   const fetchUsers = async () => {
     try {
       setLoading(true);
+      setError(null);
       const filters: UserFilters = {
         role: filterRole || undefined,
         is_active: filterActive,
         search: searchTerm || undefined,
       };
       const data = await getAllUsers(filters);
-      setUsers(data);
+      setUsers(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error('Error fetching users:', error);
+      setError('No se pudieron cargar los usuarios');
+      setUsers([]);
     } finally {
       setLoading(false);
     }
@@ -90,8 +94,12 @@ export default function UsuariosAdminPage() {
     );
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('es-CL', {
+  const formatDate = (dateString: string | null | undefined) => {
+    if (!dateString) return 'Fecha no disponible';
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Fecha invalida';
+
+    return date.toLocaleDateString('es-CL', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -191,6 +199,11 @@ export default function UsuariosAdminPage() {
 
         {loading ? (
           <div className="admin-loading">Cargando usuarios...</div>
+        ) : error ? (
+          <div className="admin-empty">
+            <div className="admin-empty-icon">⚠️</div>
+            <div className="admin-empty-text">{error}</div>
+          </div>
         ) : filteredUsers.length === 0 ? (
           <div className="admin-empty">
             <div className="admin-empty-icon">👥</div>

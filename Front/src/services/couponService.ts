@@ -27,6 +27,27 @@ export interface CouponValidationResult {
   final_amount: number;
 }
 
+function normalizeCouponsPayload(payload: unknown): Coupon[] {
+  if (Array.isArray(payload)) {
+    return payload as Coupon[];
+  }
+
+  // Compatibilidad defensiva con respuestas inconsistentes del backend/proxy.
+  if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+
+    if (Array.isArray(record.coupons)) {
+      return record.coupons as Coupon[];
+    }
+
+    if (Array.isArray(record.items)) {
+      return record.items as Coupon[];
+    }
+  }
+
+  return [];
+}
+
 /**
  * Valida un cupón y calcula el descuento
  */
@@ -41,7 +62,8 @@ export async function validateCoupon(code: string, subtotal: number): Promise<Co
  * Obtiene todos los cupones activos (para mostrar al usuario)
  */
 export async function getActiveCoupons(): Promise<Coupon[]> {
-  return apiClient.get<Coupon[]>('/coupons');
+  const payload = await apiClient.get<unknown>('/coupons');
+  return normalizeCouponsPayload(payload);
 }
 
 /**

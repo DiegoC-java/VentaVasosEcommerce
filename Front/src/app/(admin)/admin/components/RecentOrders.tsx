@@ -18,7 +18,7 @@ export default function RecentOrders() {
       setLoading(true);
       const allOrders = await getAllOrders();
       // Tomar solo las últimas 5 órdenes
-      const recentOrders = allOrders.slice(0, 5);
+      const recentOrders = (Array.isArray(allOrders) ? allOrders : []).slice(0, 5);
       setOrders(recentOrders);
     } catch (error) {
       console.error('Error fetching orders:', error);
@@ -41,15 +41,19 @@ export default function RecentOrders() {
     return <span className={`admin-badge ${statusInfo.className}`}>{statusInfo.label}</span>;
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number | null | undefined) => {
     return new Intl.NumberFormat('es-CL', {
       style: 'currency',
       currency: 'CLP',
-    }).format(amount);
+    }).format(Number.isFinite(Number(amount)) ? Number(amount) : 0);
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString('es-CL', {
+  const formatDate = (dateString: string | null | undefined) => {
+    if (!dateString) return 'Fecha no disponible';
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Fecha invalida';
+
+    return date.toLocaleString('es-CL', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -90,7 +94,7 @@ export default function RecentOrders() {
             {orders.map((order) => (
               <tr key={order.id}>
                 <td>
-                  <strong>{order.order_number}</strong>
+                  <strong>{order.order_number || 'Sin numero'}</strong>
                 </td>
                 <td>User #{order.user_id}</td>
                 <td>

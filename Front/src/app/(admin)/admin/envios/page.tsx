@@ -13,6 +13,7 @@ export default function EnviosAdminPage() {
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [drivers, setDrivers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState('');
   const [selectedShipment, setSelectedShipment] = useState<number | null>(null);
   const [selectedDriver, setSelectedDriver] = useState<number | null>(null);
@@ -24,14 +25,18 @@ export default function EnviosAdminPage() {
   const fetchData = async () => {
     try {
       setLoading(true);
+      setError(null);
       const [shipmentsData, usersData] = await Promise.all([
         getAllShipments(),
         getAllUsers({ role: 'driver' })
       ]);
-      setShipments(shipmentsData);
-      setDrivers(usersData);
+      setShipments(Array.isArray(shipmentsData) ? shipmentsData : []);
+      setDrivers(Array.isArray(usersData) ? usersData : []);
     } catch (error) {
       console.error('Error fetching data:', error);
+      setError('No se pudieron cargar los envios');
+      setShipments([]);
+      setDrivers([]);
     } finally {
       setLoading(false);
     }
@@ -83,8 +88,12 @@ export default function EnviosAdminPage() {
     return <span className={`admin-badge ${statusInfo.className}`}>{statusInfo.label}</span>;
   };
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString('es-CL', {
+  const formatDate = (dateString: string | null | undefined) => {
+    if (!dateString) return 'Fecha no disponible';
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Fecha invalida';
+
+    return date.toLocaleString('es-CL', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -158,6 +167,11 @@ export default function EnviosAdminPage() {
 
         {loading ? (
           <div className="admin-loading">Cargando envíos...</div>
+        ) : error ? (
+          <div className="admin-empty">
+            <div className="admin-empty-icon">⚠️</div>
+            <div className="admin-empty-text">{error}</div>
+          </div>
         ) : filteredShipments.length === 0 ? (
           <div className="admin-empty">
             <div className="admin-empty-icon">🚚</div>
@@ -207,7 +221,7 @@ export default function EnviosAdminPage() {
                     </td>
                     <td>{getStatusBadge(shipment.status)}</td>
                     <td>
-                      {shipment.current_latitude && shipment.current_longitude ? (
+                      {typeof shipment.current_latitude === 'number' && typeof shipment.current_longitude === 'number' ? (
                         <div style={{ fontSize: '12px', color: '#64748b' }}>
                           {shipment.current_latitude.toFixed(4)}, {shipment.current_longitude.toFixed(4)}
                         </div>

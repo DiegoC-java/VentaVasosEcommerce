@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import AdminSidebar from './components/AdminSidebar';
-import { getAuthToken } from '@/lib/auth-client';
+import { getApiAuthToken } from '@/lib/auth-client';
 import '@/Diseño/admin.css';
 
 interface Usuario {
@@ -28,7 +28,7 @@ export default function AdminLayout({
   }, []);
 
   const verificarAutenticacion = async () => {
-    const token = getAuthToken();
+    const token = await getApiAuthToken();
     
     if (!token) {
       router.replace('/login?redirect=/admin');

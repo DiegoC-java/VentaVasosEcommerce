@@ -3,7 +3,7 @@
  * Maneja autenticación JWT y manejo de errores centralizado
  */
 
-import { getAuthToken, clearAuthToken } from './auth-client';
+import { getApiAuthToken, clearAuthToken } from './auth-client';
 import { API_BASE_URL } from './api-config';
 
 interface ApiError {
@@ -35,7 +35,7 @@ export class ApiClient {
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
-    const token = getAuthToken();
+    const token = await getApiAuthToken();
     
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -62,7 +62,10 @@ export class ApiClient {
       if (response.status === 401) {
         clearAuthToken();
         if (typeof window !== 'undefined') {
-          window.location.href = '/login';
+          const isAdminPath = window.location.pathname.startsWith('/admin');
+          if (!isAdminPath) {
+            window.location.href = '/login';
+          }
         }
         throw new Error('Sesión expirada');
       }

@@ -5,12 +5,37 @@
 
 import { apiClient } from '@/lib/api-client';
 import { Order } from './orderService';
+import { getApiAuthToken } from '@/lib/auth-client';
 export { 
   createProduct, 
   updateProduct, 
   deleteProduct, 
   updateProductStock 
 } from './catalogService';
+
+function asArray<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
+}
+
+function asNumber(value: unknown, fallback = 0): number {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function asString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function asOptionalNumber(value: unknown): number | undefined {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function toDateOrNull(value: unknown): Date | null {
+  if (typeof value !== 'string' || value.trim() === '') return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
 // ==================== ESTADÍSTICAS ====================
 
@@ -37,28 +62,32 @@ export async function getAdminStats(): Promise<AdminStats> {
       getAllUsers()
     ]);
 
-    const productsData = products.products || [];
-    const lowStock = productsData.filter((p: any) => p.stock < 10);
-    const pending = orders.filter((o: Order) => o.status === 'PENDING');
-    const totalRevenue = orders.reduce((sum: number, o: Order) => sum + o.total_clp, 0);
+    const productsData = asArray<any>((products as any)?.products ?? (products as any)?.data ?? products);
+    const ordersData = asArray<Order>(orders);
+    const usersData = asArray<User>(users);
+
+    const lowStock = productsData.filter((p: any) => asNumber(p?.stock) < 10);
+    const pending = ordersData.filter((o: Order) => o.status === 'PENDING');
+    const totalRevenue = ordersData.reduce((sum: number, o: Order) => sum + asNumber(o.total_clp), 0);
 
     // Calcular estadísticas del mes actual
     const now = new Date();
     const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const ordersThisMonth = orders.filter((o: Order) => 
-      new Date(o.created_at) >= firstDayOfMonth
-    );
+    const ordersThisMonth = ordersData.filter((o: Order) => {
+      const createdAt = toDateOrNull(o.created_at);
+      return !!createdAt && createdAt >= firstDayOfMonth;
+    });
     const revenueThisMonth = ordersThisMonth.reduce((sum: number, o: Order) => 
-      sum + o.total_clp, 0
+      sum + asNumber(o.total_clp), 0
     );
 
     return {
       totalProducts: productsData.length,
       lowStockProducts: lowStock.length,
-      totalOrders: orders.length,
+      totalOrders: ordersData.length,
       pendingOrders: pending.length,
       totalRevenue,
-      totalUsers: users.length,
+      totalUsers: usersData.length,
       revenueThisMonth,
       ordersThisMonth: ordersThisMonth.length
     };
@@ -109,26 +138,26 @@ interface AdminOrderItemApiResponse {
 
 function normalizeAdminOrder(order: AdminOrderApiResponse): Order {
   return {
-    id: order.id,
-    user_id: order.user_id,
-    order_number: order.order_number,
-    total_clp: order.total_clp ?? order.total_amount ?? 0,
-    status: order.status as Order['status'],
-    payment_status: order.payment_status as Order['payment_status'],
-    delivery_address: order.delivery_address || '',
-    created_at: order.created_at,
-    updated_at: order.updated_at,
+    id: asNumber(order?.id),
+    user_id: asNumber(order?.user_id),
+    order_number: asString(order?.order_number),
+    total_clp: asNumber(order?.total_clp ?? order?.total_amount),
+    status: asString(order?.status, 'PENDING') as Order['status'],
+    payment_status: asString(order?.payment_status, 'PENDING') as Order['payment_status'],
+    delivery_address: asString(order?.delivery_address),
+    created_at: asString(order?.created_at),
+    updated_at: asString(order?.updated_at),
   };
 }
 
 function normalizeAdminOrderItem(item: AdminOrderItemApiResponse): OrderItem {
   return {
-    id: item.id,
-    order_id: item.order_id,
-    product_id: item.product_id,
-    product_name: item.product_name,
-    quantity: item.quantity,
-    price_clp_per_unit: item.price_clp_per_unit ?? item.unit_price ?? 0,
+    id: asNumber(item?.id),
+    order_id: asNumber(item?.order_id),
+    product_id: asNumber(item?.product_id),
+    product_name: asString(item?.product_name),
+    quantity: asNumber(item?.quantity),
+    price_clp_per_unit: asNumber(item?.price_clp_per_unit ?? item?.unit_price),
   };
 }
 
@@ -137,8 +166,11 @@ function normalizeAdminOrderItem(item: AdminOrderItemApiResponse): OrderItem {
  */
 export async function getAllOrders(): Promise<Order[]> {
   try {
-    const response = await apiClient.get<AdminOrderApiResponse[]>('/admin/orders');
-    return response.map(normalizeAdminOrder);
+    const response = await apiClient.get<unknown>('/admin/orders');
+    const orders = asArray<AdminOrderApiResponse>(
+      (response as any)?.data ?? (response as any)?.orders ?? response
+    );
+    return orders.map(normalizeAdminOrder);
   } catch (error) {
     console.error('Error fetching all orders:', error);
     return [];
@@ -157,12 +189,13 @@ export async function getOrdersPaginated(page: number = 1, limit: number = 50, s
     if (status) params.append('status', status);
 
     const response = await apiClient.get<any>(`/admin/orders?${params.toString()}`);
+    const rows = asArray<AdminOrderApiResponse>(response?.data ?? response?.orders ?? response);
     
     return {
-      orders: (response.data || []).map(normalizeAdminOrder),
-      total: response.meta?.total || 0,
-      page: response.meta?.page || page,
-      total_pages: response.meta?.total_pages || 1,
+      orders: rows.map(normalizeAdminOrder),
+      total: asNumber(response?.meta?.total ?? response?.total, rows.length),
+      page: asNumber(response?.meta?.page ?? response?.page, page),
+      total_pages: asNumber(response?.meta?.total_pages ?? response?.total_pages, 1),
     };
   } catch (error) {
     console.error('Error fetching paginated orders:', error);
@@ -175,12 +208,17 @@ export async function getOrdersPaginated(page: number = 1, limit: number = 50, s
  */
 export async function getOrderDetails(orderId: number): Promise<OrderDetails> {
   try {
-    const response = await apiClient.get<{ order: AdminOrderApiResponse; items: AdminOrderItemApiResponse[] }>(
+    const response = await apiClient.get<{ order?: AdminOrderApiResponse; items?: AdminOrderItemApiResponse[] }>(
       `/orders/${orderId}`
     );
+
+    if (!response?.order) {
+      throw new Error('Orden no encontrada');
+    }
+
     return {
       ...normalizeAdminOrder(response.order),
-      items: response.items.map(normalizeAdminOrderItem)
+      items: asArray<AdminOrderItemApiResponse>(response.items).map(normalizeAdminOrderItem)
     };
   } catch (error) {
     console.error('Error fetching order details:', error);
@@ -256,14 +294,15 @@ export interface UserFilters {
  */
 export async function getAllUsers(_filters: UserFilters = {}): Promise<User[]> {
   try {
-    const response = await apiClient.get<AdminUserApiResponse[]>('/admin/users');
-    const mappedUsers = response.map((user) => {
+    const response = await apiClient.get<unknown>('/admin/users');
+    const users = asArray<AdminUserApiResponse>((response as any)?.users ?? (response as any)?.data ?? response);
+    const mappedUsers = users.map((user) => {
       const fullName = [user.firstName, user.lastName]
         .filter(Boolean)
         .join(' ')
         .trim();
 
-      const normalizedRole = user.role.toLowerCase();
+      const normalizedRole = asString(user.role).toLowerCase();
       const role: User['role'] =
         normalizedRole === 'admin' || normalizedRole === 'driver' || normalizedRole === 'customer'
           ? normalizedRole
@@ -271,24 +310,26 @@ export async function getAllUsers(_filters: UserFilters = {}): Promise<User[]> {
 
       return {
         id: user.id,
-        email: user.email,
-        name: fullName || user.email,
+        email: asString(user.email),
+        name: fullName || asString(user.email),
         role,
-        phone: user.phone,
+        phone: asString(user.phone),
         is_active: true,
-        created_at: user.created_at,
-        updated_at: user.updated_at,
+        created_at: asString(user.created_at),
+        updated_at: asString(user.updated_at),
       };
     });
+
+    const normalizedSearch = asString(_filters.search).toLowerCase();
 
     return mappedUsers.filter((user) => {
       const roleMatches = !_filters.role || user.role === _filters.role;
       const activeMatches = _filters.is_active === undefined || user.is_active === _filters.is_active;
       const searchMatches =
-        !_filters.search ||
-        user.email.toLowerCase().includes(_filters.search.toLowerCase()) ||
-        user.name.toLowerCase().includes(_filters.search.toLowerCase()) ||
-        (!!user.phone && user.phone.includes(_filters.search));
+        !normalizedSearch ||
+        asString(user.email).toLowerCase().includes(normalizedSearch) ||
+        asString(user.name).toLowerCase().includes(normalizedSearch) ||
+        asString(user.phone).includes(normalizedSearch);
 
       return roleMatches && activeMatches && searchMatches;
     });
@@ -309,7 +350,7 @@ export async function getUserDetails(_userId: number): Promise<User> {
     .join(' ')
     .trim();
 
-  const normalizedRole = user.role.toLowerCase();
+  const normalizedRole = asString(user.role).toLowerCase();
   const role: User['role'] =
     normalizedRole === 'admin' || normalizedRole === 'driver' || normalizedRole === 'customer'
       ? normalizedRole
@@ -317,13 +358,13 @@ export async function getUserDetails(_userId: number): Promise<User> {
 
   return {
     id: user.id,
-    email: user.email,
-    name: fullName || user.email,
+    email: asString(user.email),
+    name: fullName || asString(user.email),
     role,
-    phone: user.phone,
+    phone: asString(user.phone),
     is_active: true,
-    created_at: user.created_at,
-    updated_at: user.updated_at,
+    created_at: asString(user.created_at),
+    updated_at: asString(user.updated_at),
   };
 }
 
@@ -394,19 +435,20 @@ interface ShipmentApiResponse {
  */
 export async function getAllShipments(): Promise<Shipment[]> {
   try {
-    const response = await apiClient.get<ShipmentApiResponse[]>('/admin/shipments');
-    return response.map((shipment) => ({
-      id: shipment.id,
-      order_id: shipment.order_id,
-      driver_id: shipment.driver_id || 0,
-      driver_name: shipment.driver_name,
-      status: shipment.status,
-      current_latitude: shipment.current_latitude ?? shipment.current_lat,
-      current_longitude: shipment.current_longitude ?? shipment.current_lng,
-      estimated_arrival: shipment.estimated_arrival ?? shipment.estimated_eta,
-      actual_arrival: shipment.actual_arrival ?? shipment.actual_delivery,
-      created_at: shipment.created_at,
-      updated_at: shipment.updated_at,
+    const response = await apiClient.get<unknown>('/admin/shipments');
+    const shipments = asArray<ShipmentApiResponse>((response as any)?.shipments ?? (response as any)?.data ?? response);
+    return shipments.map((shipment) => ({
+      id: asNumber(shipment?.id),
+      order_id: asNumber(shipment?.order_id),
+      driver_id: asNumber(shipment?.driver_id, 0),
+      driver_name: asString(shipment?.driver_name),
+      status: asString(shipment?.status, 'PENDING') as Shipment['status'],
+      current_latitude: asOptionalNumber(shipment?.current_latitude ?? shipment?.current_lat),
+      current_longitude: asOptionalNumber(shipment?.current_longitude ?? shipment?.current_lng),
+      estimated_arrival: asString(shipment?.estimated_arrival ?? shipment?.estimated_eta),
+      actual_arrival: asString(shipment?.actual_arrival ?? shipment?.actual_delivery),
+      created_at: asString(shipment?.created_at),
+      updated_at: asString(shipment?.updated_at),
     }));
   } catch (error) {
     console.error('Error fetching shipments:', error);
@@ -470,16 +512,23 @@ export async function getSalesReport(filters: ReportFilters = {}): Promise<any> 
     if (filters.end_date) params.append('end_date', filters.end_date);
     
     const response = await apiClient.get<any>(`/admin/reports/sales?${params.toString()}`);
+    const topProducts = asArray<any>(response?.top_products).map((item) => ({
+      product_id: asNumber(item?.product_id),
+      product_name: asString(item?.product_name, 'Sin nombre'),
+      quantity_sold: asNumber(item?.quantity_sold),
+      revenue: asNumber(item?.revenue),
+    }));
+
     return {
-      period: response.period || filters.period || 'custom',
-      total_orders: response.total_orders || 0,
-      total_revenue: response.total_revenue ?? response.total_sales ?? 0,
-      average_order_value: response.average_order_value ?? response.average_order ?? 0,
-      top_products: response.top_products || [],
-      paid_orders: response.paid_orders || 0,
-      pending_orders: response.pending_orders || 0,
-      start_date: response.start_date,
-      end_date: response.end_date,
+      period: asString(response?.period, filters.period || 'custom'),
+      total_orders: asNumber(response?.total_orders),
+      total_revenue: asNumber(response?.total_revenue ?? response?.total_sales),
+      average_order_value: asNumber(response?.average_order_value ?? response?.average_order),
+      top_products: topProducts,
+      paid_orders: asNumber(response?.paid_orders),
+      pending_orders: asNumber(response?.pending_orders),
+      start_date: asString(response?.start_date),
+      end_date: asString(response?.end_date),
     };
   } catch (error) {
     console.error('Error fetching sales report:', error);
@@ -493,7 +542,13 @@ export async function getSalesReport(filters: ReportFilters = {}): Promise<any> 
 export async function getInventoryReport(): Promise<any> {
   try {
     const response = await apiClient.get<any>('/admin/reports/inventory');
-    return response;
+    return {
+      total_products: asNumber(response?.total_products),
+      low_stock_products: asNumber(response?.low_stock_products),
+      out_of_stock_products: asNumber(response?.out_of_stock_products),
+      total_inventory_value: asNumber(response?.total_inventory_value ?? response?.total_value),
+      total_value: asNumber(response?.total_value ?? response?.total_inventory_value),
+    };
   } catch (error) {
     console.error('Error fetching inventory report:', error);
     throw error;
@@ -508,12 +563,7 @@ async function exportReport(endpoint: string, filters: ReportFilters = {}): Prom
   if (filters.start_date) params.append('start_date', filters.start_date);
   if (filters.end_date) params.append('end_date', filters.end_date);
 
-  const token = typeof window !== 'undefined'
-    ? document.cookie
-        .split(';')
-        .find((cookie) => cookie.trim().startsWith('auth_token='))
-        ?.split('=')[1]
-    : undefined;
+  const token = await getApiAuthToken();
 
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
   const query = params.toString();

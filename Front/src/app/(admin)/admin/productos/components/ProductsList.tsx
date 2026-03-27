@@ -48,7 +48,7 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
         search: searchTerm || undefined,
         material: filterMaterial || undefined,
       });
-      setProducts(response.products || []);
+      setProducts(Array.isArray(response?.products) ? response.products : []);
       setTotal(response.total || 0);
       setTotalPages(response.total_pages || 1);
     } catch (error) {
@@ -77,7 +77,13 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
     setCurrentPage(page);
   };
 
-  const materials = Array.from(new Set(products.map((p) => p.material).filter(Boolean)));
+  const materials = Array.from(
+    new Set(
+      products
+        .map((p) => p?.material)
+        .filter((material): material is string => typeof material === 'string' && material.length > 0)
+    )
+  );
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('es-CL', {

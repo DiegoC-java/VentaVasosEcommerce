@@ -10,6 +10,7 @@ interface UseAuthOptions {
 
 interface AuthResult {
   exito: boolean;
+  token?: string;
   usuario?: {
     id: number;
     email: string;
@@ -44,6 +45,11 @@ export function useAuth(options: UseAuthOptions = {}) {
 
   const handleAuthResponse = async (resultado: AuthResult) => {
     if (resultado.exito && resultado.usuario) {
+      if (resultado.token && typeof window !== 'undefined') {
+        document.cookie = `auth_token=${resultado.token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+        localStorage.setItem('auth_token', resultado.token);
+      }
+
       if (tieneCarritoInvitado()) {
         await syncCartToServer(resultado.usuario.id);
       }
