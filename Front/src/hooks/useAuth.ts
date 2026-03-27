@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { migrarCarritoAlUsuario, tieneCarritoInvitado } from '@/lib/cartUtils';
 import { addToCart, clearServerCart } from '@/services/orderService';
+import { buildAuthCookie } from '@/lib/session-config';
 
 interface UseAuthOptions {
   redirectTo?: string;
@@ -46,7 +47,7 @@ export function useAuth(options: UseAuthOptions = {}) {
   const handleAuthResponse = async (resultado: AuthResult) => {
     if (resultado.exito && resultado.usuario) {
       if (resultado.token && typeof window !== 'undefined') {
-        document.cookie = `auth_token=${resultado.token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+        document.cookie = buildAuthCookie(resultado.token);
         localStorage.setItem('auth_token', resultado.token);
       }
 

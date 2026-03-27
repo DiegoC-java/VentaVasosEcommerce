@@ -19,6 +19,27 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+const defaultAuthTokenDuration = 7 * 24 * time.Hour
+
+func getAuthTokenDuration() time.Duration {
+	configuredHours := strings.TrimSpace(os.Getenv("AUTH_TOKEN_TTL_HOURS"))
+	if configuredHours == "" {
+		return defaultAuthTokenDuration
+	}
+
+	hours, err := time.ParseDuration(configuredHours + "h")
+	if err != nil || hours <= 0 {
+		logger.Warn("Invalid AUTH_TOKEN_TTL_HOURS value, using default 7d")
+		return defaultAuthTokenDuration
+	}
+
+	return hours
+}
+
+func getAuthTokenMaxAgeSeconds(duration time.Duration) int {
+	return int(duration.Seconds())
+}
+
 type AuthHandler struct {
 	db *pgxpool.Pool
 }
@@ -113,8 +134,11 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Generate JWT token (7 days)
-	token, err := jwtutil.GenerateToken(user.ID, user.Email, user.Role, 7*24*time.Hour)
+	authTokenDuration := getAuthTokenDuration()
+	maxAgeSeconds := getAuthTokenMaxAgeSeconds(authTokenDuration)
+
+	// Generate JWT token with configurable duration
+	token, err := jwtutil.GenerateToken(user.ID, user.Email, user.Role, authTokenDuration)
 	if err != nil {
 		logger.Error("Failed to generate token:", err)
 		response.Error(w, http.StatusInternalServerError, "TOKEN_ERROR", "Failed to generate token")
@@ -126,9 +150,9 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		Name:     "auth_token",
 		Value:    token,
 		Path:     "/",
-		MaxAge:   7 * 24 * 60 * 60, // 7 days
-		HttpOnly: false,            // Allow JavaScript to read it
-		Secure:   false,            // false for HTTP localhost
+		MaxAge:   maxAgeSeconds,
+		HttpOnly: false, // Allow JavaScript to read it
+		Secure:   false, // false for HTTP localhost
 		SameSite: http.SameSiteLaxMode,
 	})
 
@@ -206,8 +230,11 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Generate JWT token (7 days)
-	token, err := jwtutil.GenerateToken(user.ID, user.Email, user.Role, 7*24*time.Hour)
+	authTokenDuration := getAuthTokenDuration()
+	maxAgeSeconds := getAuthTokenMaxAgeSeconds(authTokenDuration)
+
+	// Generate JWT token with configurable duration
+	token, err := jwtutil.GenerateToken(user.ID, user.Email, user.Role, authTokenDuration)
 	if err != nil {
 		logger.Error("Failed to generate token:", err)
 		response.Error(w, http.StatusInternalServerError, "TOKEN_ERROR", "Failed to generate token")
@@ -219,9 +246,9 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		Name:     "auth_token",
 		Value:    token,
 		Path:     "/",
-		MaxAge:   7 * 24 * 60 * 60, // 7 days
-		HttpOnly: false,            // Allow JavaScript to read it
-		Secure:   false,            // false for HTTP localhost
+		MaxAge:   maxAgeSeconds,
+		HttpOnly: false, // Allow JavaScript to read it
+		Secure:   false, // false for HTTP localhost
 		SameSite: http.SameSiteLaxMode,
 	})
 
@@ -361,7 +388,10 @@ func (h *AuthHandler) GoogleAuth(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	token, err := jwtutil.GenerateToken(user.ID, user.Email, user.Role, 7*24*time.Hour)
+	authTokenDuration := getAuthTokenDuration()
+	maxAgeSeconds := getAuthTokenMaxAgeSeconds(authTokenDuration)
+
+	token, err := jwtutil.GenerateToken(user.ID, user.Email, user.Role, authTokenDuration)
 	if err != nil {
 		logger.Error("Failed to generate token:", err)
 		response.Error(w, http.StatusInternalServerError, "TOKEN_ERROR", "Failed to generate token")
@@ -372,7 +402,7 @@ func (h *AuthHandler) GoogleAuth(w http.ResponseWriter, r *http.Request) {
 		Name:     "auth_token",
 		Value:    token,
 		Path:     "/",
-		MaxAge:   7 * 24 * 60 * 60,
+		MaxAge:   maxAgeSeconds,
 		HttpOnly: false,
 		Secure:   false,
 		SameSite: http.SameSiteLaxMode,

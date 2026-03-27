@@ -2,6 +2,7 @@
 
 // import { verificarRateLimit } from '@/lib/rateLimit'; // DESHABILITADO TEMPORALMENTE
 import { RegisterSchema, LoginSchema } from '@/lib/validations';
+import { AUTH_TOKEN_COOKIE_NAME, AUTH_TOKEN_MAX_AGE_SECONDS } from '@/lib/session-config';
 import { cookies, headers } from 'next/headers';
 
 const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
@@ -59,12 +60,12 @@ export async function register(datos: unknown) {
 
     // Guardar token en cookie explícitamente (Requerido para Server Actions)
     const cookieStore = await cookies();
-    cookieStore.set('auth_token', data.data.token, {
+    cookieStore.set(AUTH_TOKEN_COOKIE_NAME, data.data.token, {
       httpOnly: false, // Permite lectura desde JavaScript del navegador (apiClient)
       secure: secureCookie,
       sameSite: 'lax',
       path: '/',
-      maxAge: 7 * 24 * 60 * 60, // 7 días
+      maxAge: AUTH_TOKEN_MAX_AGE_SECONDS,
     });
 
     return {
@@ -116,12 +117,12 @@ export async function login(datos: unknown) {
 
     // Guardar token en cookie explícitamente (Requerido para Server Actions)
     const cookieStore = await cookies();
-    cookieStore.set('auth_token', data.data.token, {
+    cookieStore.set(AUTH_TOKEN_COOKIE_NAME, data.data.token, {
       httpOnly: false, // Permite lectura desde JavaScript del navegador (apiClient)
       secure: secureCookie,
       sameSite: 'lax',
       path: '/',
-      maxAge: 7 * 24 * 60 * 60, // 7 días
+      maxAge: AUTH_TOKEN_MAX_AGE_SECONDS,
     });
 
     return {
@@ -145,6 +146,6 @@ export async function login(datos: unknown) {
 
 export async function logout() {
   const cookieStore = await cookies();
-  cookieStore.delete('auth_token');
+  cookieStore.delete(AUTH_TOKEN_COOKIE_NAME);
   return { exito: true };
 }

@@ -60,6 +60,7 @@ export class ApiClient {
       });
 
       if (response.status === 401) {
+        const authErrorReason = response.headers.get('X-Auth-Error') || 'unknown';
         clearAuthToken();
         if (typeof window !== 'undefined') {
           const isAdminPath = window.location.pathname.startsWith('/admin');
@@ -67,7 +68,12 @@ export class ApiClient {
             window.location.href = '/login';
           }
         }
-        throw new Error('Sesión expirada');
+        const error = new Error(`Sesión inválida (${authErrorReason})`);
+        (error as any).response = {
+          status: response.status,
+          authErrorReason,
+        };
+        throw error;
       }
 
       const data: ApiResponse<T> = await response.json();

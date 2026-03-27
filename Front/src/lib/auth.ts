@@ -6,6 +6,7 @@
 import { NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
+import { AUTH_TOKEN_MAX_AGE_SECONDS } from './session-config';
 
 // API URL interna para callbacks de servidor (dentro de Docker network)
 const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
@@ -133,7 +134,7 @@ export const authOptions: NextAuthOptions = {
   },
   session: {
     strategy: 'jwt',
-    maxAge: 7 * 24 * 60 * 60,
+    maxAge: AUTH_TOKEN_MAX_AGE_SECONDS,
   },
   secret: process.env.NEXTAUTH_SECRET,
   debug: process.env.NODE_ENV === 'development',

@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -26,6 +27,7 @@ func (m *AuthMiddleware) Authenticate(next http.Handler) http.Handler {
 
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
+			w.Header().Set("X-Auth-Error", "missing_authorization_header")
 			response.Error(w, http.StatusUnauthorized, "UNAUTHORIZED", "Missing authorization header")
 			return
 		}
@@ -33,6 +35,7 @@ func (m *AuthMiddleware) Authenticate(next http.Handler) http.Handler {
 		// Extract token from "Bearer <token>"
 		parts := strings.Split(authHeader, " ")
 		if len(parts) != 2 || parts[0] != "Bearer" {
+			w.Header().Set("X-Auth-Error", "invalid_authorization_format")
 			response.Error(w, http.StatusUnauthorized, "UNAUTHORIZED", "Invalid authorization format")
 			return
 		}
@@ -42,7 +45,14 @@ func (m *AuthMiddleware) Authenticate(next http.Handler) http.Handler {
 		// Validate token
 		claims, err := jwt.ValidateToken(tokenString)
 		if err != nil {
-			response.Error(w, http.StatusUnauthorized, "UNAUTHORIZED", "Invalid or expired token")
+			if errors.Is(err, jwt.ErrExpiredToken) {
+				w.Header().Set("X-Auth-Error", "expired_token")
+				response.Error(w, http.StatusUnauthorized, "UNAUTHORIZED", "Token expired")
+				return
+			}
+
+			w.Header().Set("X-Auth-Error", "invalid_token")
+			response.Error(w, http.StatusUnauthorized, "UNAUTHORIZED", "Invalid token")
 			return
 		}
 

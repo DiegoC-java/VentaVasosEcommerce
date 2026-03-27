@@ -2,6 +2,11 @@
  * Utilidades para manejo de autenticación en el cliente
  */
 
+import {
+  AUTH_TOKEN_COOKIE_NAME,
+  buildAuthCookie,
+} from './session-config';
+
 /**
  * Obtiene el token JWT de las cookies del navegador
  * Centraliza la lógica que antes estaba duplicada en varios archivos
@@ -10,11 +15,34 @@ export function getAuthToken(): string | null {
   if (typeof window === 'undefined') return null;
   
   const cookies = document.cookie.split(';');
-  const authCookie = cookies.find(c => c.trim().startsWith('auth_token='));
+  const authCookie = cookies.find(c => c.trim().startsWith(`${AUTH_TOKEN_COOKIE_NAME}=`));
   
   if (!authCookie) return null;
   
   return authCookie.split('=')[1];
+}
+
+function decodeJwtExp(token: string): number | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+
+    const payload = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = payload.padEnd(Math.ceil(payload.length / 4) * 4, '=');
+    const decoded = atob(padded);
+    const parsed = JSON.parse(decoded) as { exp?: number };
+
+    if (typeof parsed.exp !== 'number') return null;
+    return parsed.exp;
+  } catch {
+    return null;
+  }
+}
+
+function isJwtExpired(token: string): boolean {
+  const exp = decodeJwtExp(token);
+  if (!exp) return false;
+  return Date.now() >= exp * 1000;
 }
 
 function getAuthTokenFromStorage(): string | null {
@@ -33,11 +61,22 @@ function getAuthTokenFromStorage(): string | null {
  */
 export async function getApiAuthToken(): Promise<string | null> {
   const cookieToken = getAuthToken();
-  if (cookieToken) return cookieToken;
+  if (cookieToken) {
+    if (isJwtExpired(cookieToken)) {
+      clearAuthToken();
+      return null;
+    }
+    return cookieToken;
+  }
 
   const storageToken = getAuthTokenFromStorage();
   if (storageToken) {
-    document.cookie = `auth_token=${storageToken}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+    if (isJwtExpired(storageToken)) {
+      clearAuthToken();
+      return null;
+    }
+
+    document.cookie = buildAuthCookie(storageToken);
     return storageToken;
   }
 
@@ -55,9 +94,13 @@ export async function getApiAuthToken(): Promise<string | null> {
       session?.backendToken || session?.user?.accessToken;
 
     if (!sessionToken) return null;
+    if (isJwtExpired(sessionToken)) {
+      clearAuthToken();
+      return null;
+    }
 
     // Mantener compatibilidad con el resto del cliente que lee auth_token.
-    document.cookie = `auth_token=${sessionToken}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+    document.cookie = buildAuthCookie(sessionToken);
 
     return sessionToken;
   } catch {
@@ -77,7 +120,7 @@ export function isAuthenticated(): boolean {
  */
 export function clearAuthToken(): void {
   if (typeof window === 'undefined') return;
-  document.cookie = 'auth_token=; Max-Age=0; path=/;';
+  document.cookie = `${AUTH_TOKEN_COOKIE_NAME}=; Max-Age=0; path=/;`;
 
   try {
     localStorage.removeItem('auth_token');

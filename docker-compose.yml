@@ -93,6 +93,7 @@ services:
       # JWT
       JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      NEXT_PUBLIC_AUTH_TOKEN_MAX_AGE_SECONDS: ${NEXT_PUBLIC_AUTH_TOKEN_MAX_AGE_SECONDS:-604800}
       
       # Mercado Pago
       NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY: ${MERCADOPAGO_PUBLIC_KEY}
@@ -132,6 +133,7 @@ services:
       REDIS_PORT: ${REDIS_PORT:-6379}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-change_me_redis_password}
       JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret}
+      AUTH_TOKEN_TTL_HOURS: ${AUTH_TOKEN_TTL_HOURS:-168}
       CATALOG_SERVICE_URL: ${CATALOG_SERVICE_URL:-http://catalog-service:8081}
       ORDER_SERVICE_URL: ${ORDER_SERVICE_URL:-http://order-service:8082}
       TRACKING_SERVICE_URL: ${TRACKING_SERVICE_URL:-http://tracking-service:8083}

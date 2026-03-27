@@ -3,6 +3,8 @@
  */
 
 import { apiClient } from '@/lib/api-client';
+import { API_BASE_URL } from '@/lib/api-config';
+import { getApiAuthToken } from '@/lib/auth-client';
 
 export interface Product {
   id: number;
@@ -47,6 +49,59 @@ export interface DynamicPriceResponse {
   currency: string;
 }
 
+interface ApiEnvelope<T> {
+  success: boolean;
+  data?: T;
+  meta?: {
+    page?: number;
+    per_page?: number;
+    total?: number;
+    total_pages?: number;
+  };
+}
+
+function normalizeProductsPayload(payload: unknown, page: number, limit: number): ProductsResponse {
+  if (Array.isArray(payload)) {
+    return {
+      products: payload as Product[],
+      total: payload.length,
+      page,
+      limit,
+      total_pages: Math.max(1, Math.ceil(payload.length / Math.max(1, limit))),
+    };
+  }
+
+  if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    const products = Array.isArray(record.products)
+      ? (record.products as Product[])
+      : Array.isArray(record.items)
+        ? (record.items as Product[])
+        : [];
+
+    const total = Number(record.total ?? products.length) || products.length;
+    const totalPages = Number(record.total_pages ?? Math.ceil(total / Math.max(1, limit))) || 1;
+    const currentPage = Number(record.page ?? page) || page;
+    const currentLimit = Number(record.limit ?? limit) || limit;
+
+    return {
+      products,
+      total,
+      page: currentPage,
+      limit: currentLimit,
+      total_pages: totalPages,
+    };
+  }
+
+  return {
+    products: [],
+    total: 0,
+    page,
+    limit,
+    total_pages: 1,
+  };
+}
+
 /**
  * Obtiene lista de productos con filtros y paginación
  */
@@ -66,7 +121,43 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
   const query = params.toString();
   const endpoint = query ? `/products?${query}` : '/products';
 
-  return apiClient.get<ProductsResponse>(endpoint);
+  const requestedPage = filters.page || 1;
+  const requestedLimit = filters.limit || 20;
+
+  if (typeof window === 'undefined') {
+    const payload = await apiClient.get<unknown>(endpoint);
+    return normalizeProductsPayload(payload, requestedPage, requestedLimit);
+  }
+
+  const token = await getApiAuthToken();
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    throw new Error('No se pudieron cargar los productos');
+  }
+
+  const envelope = (await response.json()) as ApiEnvelope<unknown>;
+  if (!envelope.success) {
+    throw new Error('No se pudieron cargar los productos');
+  }
+
+  const normalized = normalizeProductsPayload(envelope.data, requestedPage, requestedLimit);
+  const meta = envelope.meta || {};
+
+  return {
+    ...normalized,
+    total: Number(meta.total ?? normalized.total) || normalized.total,
+    page: Number(meta.page ?? normalized.page) || normalized.page,
+    limit: Number(meta.per_page ?? normalized.limit) || normalized.limit,
+    total_pages: Number(meta.total_pages ?? normalized.total_pages) || normalized.total_pages,
+  };
 }
 
 /**
