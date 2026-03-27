@@ -6,14 +6,11 @@ import { AuthForm } from '@/components/auth/AuthForm';
 import { FormInput } from '@/components/auth/FormInput';
 import { GoogleLoginButton } from '@/components/auth/GoogleLoginButton';
 import { useAuth } from '@/hooks/useAuth';
-import { LoginSchema } from '@/lib/validations';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/v1';
+import { login } from '@/actions/auth';
 
 /**
- * LoginManager - Enrutador de Login
- * Llama directamente al API Gateway desde el navegador (client-side)
- * para que el navegador guarde automáticamente la cookie del Set-Cookie header
+ * LoginPage - Página de Login
+ * Usa Server Action para garantizar que la cookie se guarde correctamente
  */
 export default function LoginPage() {
   const { error, loading, setError, setLoading, handleAuthResponse } = useAuth();
@@ -26,35 +23,9 @@ export default function LoginPage() {
     setError('');
 
     try {
-      // Validar datos
-      const validado = LoginSchema.parse({ email, password });
-
-      // Llamar directamente al API Gateway (client-side)
-      const response = await fetch(`${API_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include', // CRÍTICO: permite que el navegador guarde la cookie
-        body: JSON.stringify({
-          email: validado.email,
-          password: validado.password,
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        await handleAuthResponse({
-          exito: false,
-          error: data.error?.message || 'Email o contraseña inválidos',
-        });
-        return;
-      }
-
-      // Login exitoso - el navegador ya guardó la cookie con Set-Cookie header
-      await handleAuthResponse({
-        exito: true,
-        usuario: data.data.user,
-      });
+      // Llamar al server action que maneja todo correctamente
+      const resultado = await login({ email, password });
+      await handleAuthResponse(resultado);
     } catch (error) {
       await handleAuthResponse({
         exito: false,

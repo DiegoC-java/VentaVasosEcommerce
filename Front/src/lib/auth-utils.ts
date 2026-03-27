@@ -60,7 +60,8 @@ export async function obtenerUsuarioActual(): Promise<UsuarioActual | null> {
       esAdmin: user.role === 'ADMIN',
       profilePicture: user.profilePicture || undefined,
     };
-  } catch {
+  } catch (error) {
+    console.error('Error in obtenerUsuarioActual:', error);
     return null;
   }
 }

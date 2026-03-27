@@ -10,10 +10,14 @@ async function main() {
   
   const admin = await prisma.user.upsert({
     where: { email: 'admin@vasos.cl' },
-    update: {},
+    update: {
+      passwordHash:
+        '$2b$12$cBlHGhnd26TDKrIu.8aiI.aUTDddtb3X7LLvUoJmfa0SOiIiVhwS6',
+    },
     create: {
       email: 'admin@vasos.cl',
-      passwordHash: '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyYzpLg4xu1G', // password: admin123
+      passwordHash:
+        '$2b$12$cBlHGhnd26TDKrIu.8aiI.aUTDddtb3X7LLvUoJmfa0SOiIiVhwS6',
       role: 'ADMIN',
       firstName: 'Admin',
       lastName: 'Sistema',
@@ -28,7 +32,7 @@ async function main() {
     update: {},
     create: {
       email: 'driver@vasos.cl',
-      passwordHash: '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyYzpLg4xu1G',
+      passwordHash: '$2b$12$5cyBriwz9ITUht3TNaq/R.Azy4TZApRdUmrwbGvfFSSFe6/s9xnKO',
       role: 'DRIVER',
       firstName: 'Juan',
       lastName: 'Pérez',
@@ -43,7 +47,7 @@ async function main() {
     update: {},
     create: {
       email: 'cliente@example.com',
-      passwordHash: '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyYzpLg4xu1G',
+      passwordHash: '$2b$12$5cyBriwz9ITUht3TNaq/R.Azy4TZApRdUmrwbGvfFSSFe6/s9xnKO',
       role: 'CUSTOMER',
       firstName: 'María',
       lastName: 'González',
@@ -59,7 +63,7 @@ async function main() {
     update: {},
     create: {
       email: 'driver2@vasos.cl',
-      passwordHash: '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyYzpLg4xu1G',
+      passwordHash: '$2b$12$5cyBriwz9ITUht3TNaq/R.Azy4TZApRdUmrwbGvfFSSFe6/s9xnKO',
       role: 'DRIVER',
       firstName: 'Pedro',
       lastName: 'Silva',
@@ -74,7 +78,7 @@ async function main() {
     update: {},
     create: {
       email: 'cliente2@example.com',
-      passwordHash: '$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyYzpLg4xu1G',
+      passwordHash: '$2b$12$5cyBriwz9ITUht3TNaq/R.Azy4TZApRdUmrwbGvfFSSFe6/s9xnKO',
       role: 'CUSTOMER',
       firstName: 'Carlos',
       lastName: 'Muñoz',
@@ -312,7 +316,7 @@ async function main() {
   console.log('✨ Seed completado exitosamente!');
   console.log('');
   console.log('📝 Datos de prueba:');
-  console.log('   Admin: admin@vasos.cl / admin123');
+  console.log('   Admin: admin@vasos.cl / admindiegokwk14@');
   console.log('   Driver: driver@vasos.cl / admin123');
   console.log('   Cliente: cliente@example.com / admin123');
 }

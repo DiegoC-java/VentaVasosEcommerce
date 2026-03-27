@@ -52,6 +52,8 @@ export function useAuth(options: UseAuthOptions = {}) {
         ? '/admin'
         : redirectTo;
 
+      // Usar window.location.href para forzar una recarga completa del servidor
+      // Esto es necesario para que el servidor de Next.js recargue y vea la cookie
       window.location.href = finalRedirect;
     } else {
       setError(resultado.error || 'Error en la operación');
