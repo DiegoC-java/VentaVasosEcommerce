@@ -18,7 +18,6 @@ Cliente → API Gateway (8080) → Microservicios
                  ↓
           [Catalog: 8081]
           [Order: 8082]
-          [Tracking: 8083]
           [Notification: 8084]
 ```
 
@@ -65,18 +64,6 @@ DELETE /api/v1/cart/items/{id}
 POST   /api/v1/orders
 GET    /api/v1/orders/{id}
 POST   /api/v1/orders/{id}/payment
-
-# Tracking → tracking-service
-GET    /api/v1/shipments/{id}
-GET    /api/v1/shipments/{id}/eta
-GET    /api/v1/shipments/{id}/updates
-```
-
-### Driver Only (role: DRIVER)
-
-```
-POST   /api/v1/shipments/{id}/location    # Update GPS
-GET    /api/v1/driver/{driver_id}/current # Current delivery
 ```
 
 ### Admin Only (role: ADMIN)
@@ -99,7 +86,6 @@ REDIS_PASSWORD=redis_dev_2026
 # Service URLs
 CATALOG_SERVICE_URL=http://catalog-service:8081
 ORDER_SERVICE_URL=http://order-service:8082
-TRACKING_SERVICE_URL=http://tracking-service:8083
 NOTIFICATION_SERVICE_URL=http://notification-service:8084
 
 # JWT

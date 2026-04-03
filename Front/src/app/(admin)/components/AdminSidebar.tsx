@@ -18,7 +18,6 @@ export default function AdminSidebar({ usuario }: AdminSidebarProps) {
     { href: '/admin/productos', label: 'Productos', icon: '📦' },
     { href: '/admin/ordenes', label: 'Órdenes', icon: '🛒' },
     { href: '/admin/usuarios', label: 'Usuarios', icon: '👥' },
-    { href: '/admin/envios', label: 'Envíos', icon: '🚚' },
     { href: '/admin/cupones', label: 'Cupones', icon: '🎟️' },
     { href: '/admin/reportes', label: 'Reportes', icon: '📈' },
   ];

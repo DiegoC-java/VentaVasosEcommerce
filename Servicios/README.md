@@ -1,6 +1,6 @@
 # 🏗️ Arquitectura de Microservicios - VentaVasos
 
-Backend basado en **microservicios en Go** para e-commerce con tracking GPS en tiempo real.
+Backend basado en **microservicios en Go** para e-commerce.
 
 ## 📊 Arquitectura
 
@@ -19,19 +19,19 @@ Backend basado en **microservicios en Go** para e-commerce con tracking GPS en t
 │  │ • CORS                          │   │
 │  │ • Routing & Proxy               │   │
 │  └─────────────────────────────────┘   │
-└────┬────────┬────────┬────────┬────────┘
-     │        │        │        │
-     ▼        ▼        ▼        ▼
-┌──────────────────────────────────────────┐
-│      Microservicios (Internos)          │
-├──────────┬──────────┬──────────┬────────┤
-│ Catalog  │  Order   │ Tracking │ Notify │
-│  (8081)  │  (8082)  │  (8083)  │ (8084) │
-├──────────┴──────────┴──────────┴────────┤
+└────┬────────┬────────┬────────┘
+  │        │        │
+  ▼        ▼        ▼
+┌────────────────────────────────────┐
+│    Microservicios (Internos)      │
+├──────────┬──────────┬─────────────┤
+│ Catalog  │  Order   │   Notify    │
+│  (8081)  │  (8082)  │   (8084)    │
+├──────────┴──────────┴─────────────┤
 │ • Stateless (horizontal scaling)        │
 │ • Shared libraries (DRY)                │
 │ • Health checks (/health, /ready)       │
-└──────────┬────────────┬──────────────────┘
+└──────────┬────────────┬────────────────┘
            │            │
            ▼            ▼
      ┌──────────┐  ┌─────────┐
@@ -125,45 +125,7 @@ POST   /api/v1/webhooks/webpay       # Webhook Webpay
 
 ---
 
-### 4. Tracking Service (Puerto 8083) 📍
-
-**Responsabilidad:** GPS tracking en tiempo real
-
-- **GPS updates cada 30 segundos** desde driver app
-- **WebSocket server** para streaming a clientes
-- **Redis Pub/Sub** para broadcasting
-- Cálculo de **ETA** (Haversine formula)
-- PostGIS para queries geoespaciales
-- Historial de ubicaciones
-
-**Endpoints clave:**
-```
-GET    /api/v1/shipments/{id}                 # Detalles de envío
-POST   /api/v1/shipments/{id}/location        # Update GPS (driver)
-GET    /api/v1/shipments/{id}/eta             # Calcular ETA
-GET    /api/v1/shipments/{id}/updates         # Historial
-WS     /ws/track/{shipment_id}                # WebSocket real-time
-```
-
-**Flujo de tracking:**
-1. Driver app envía POST con GPS cada 30s
-2. Service guarda en PostgreSQL + caché Redis (5min TTL)
-3. Service publica a Redis Pub/Sub (`tracking:1`)
-4. WebSocket Hub recibe del Pub/Sub
-5. Hub broadcastea a todos los clientes conectados
-6. Cliente web/mobile recibe update en tiempo real
-
-**Tecnologías:**
-- `gorilla/websocket` - conexiones bidireccionales
-- `go-redis` - pub/sub messaging
-- PostGIS - geometría geoespacial
-- `paulmach/orb` - cálculos de distancia
-
-📖 [Ver README completo](./tracking-service/README.md)
-
----
-
-### 5. Notification Service (Puerto 8084) 📧
+### 4. Notification Service (Puerto 8084) 📧
 
 **Responsabilidad:** Envío de notificaciones
 
@@ -220,7 +182,7 @@ Cada microservicio importa: `github.com/tu-org/VentaVasosEcommerce/Servicios/sha
 ### Requisitos
 
 - Docker 24+ y Docker Compose 2.20+
-- 8GB RAM disponible (total 5 microservicios)
+- 8GB RAM disponible (total 4 microservicios)
 - Go 1.21+ (para desarrollo local)
 
 ### Levantar todo
@@ -252,9 +214,6 @@ curl http://localhost:8081/health
 # Order Service
 curl http://localhost:8082/health
 
-# Tracking Service
-curl http://localhost:8083/health
-
 # Notification Service
 curl http://localhost:8084/health
 ```
@@ -284,9 +243,6 @@ curl -X POST http://localhost:8080/api/v1/orders \
     "longitude": -70.6693
   }'
 
-# 5. Tracking en tiempo real (WebSocket)
-# Usar cliente WebSocket o navegador:
-ws://localhost:8083/ws/track/1
 ```
 
 ---

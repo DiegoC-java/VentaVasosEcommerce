@@ -59,7 +59,7 @@
   - CRUD de productos (crear, editar, eliminar, gestionar stock)
   - Gestión de órdenes (ver detalles, cambiar estados, cancelar)
   - Gestión de usuarios (ver, bloquear, cambiar roles)
-  - Panel de envíos y tracking
+  - Panel de operaciones y soporte
   - Reportes y analytics
 
 ### 8. ✅ Presupuesto y Cobros
@@ -88,7 +88,7 @@
   - Cambiar de SendGrid a AWS SES SDK
   - Configurar credenciales de AWS SES
   - Solicitar salida de Sandbox en AWS
-  - Templates de correos (confirmación de orden, tracking, etc.)
+  - Templates de correos (confirmación de orden, estado de compra, etc.)
 
 ### 11. ❌ SEO y Open Graph
 **Estado:** ❌ No implementado
@@ -121,7 +121,7 @@
 
 ### ALTA (Para producción):
 5. **Integración Couriers** - Cotización de envíos real
-6. **AWS SES + Templates** - Correos de confirmación y tracking
+6. **AWS SES + Templates** - Correos de confirmación y estado de compra
 7. **SEO + Open Graph** - Viralidad y tráfico orgánico
 
 ### MEDIA (Mejoras incrementales):

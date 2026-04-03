@@ -12,16 +12,14 @@ import (
 )
 
 type ServiceProxy struct {
-	catalogURL  string
-	orderURL    string
-	trackingURL string
+	catalogURL string
+	orderURL   string
 }
 
 func NewServiceProxy() *ServiceProxy {
 	return &ServiceProxy{
-		catalogURL:  getEnvOrDefault("CATALOG_SERVICE_URL", "http://localhost:8081"),
-		orderURL:    getEnvOrDefault("ORDER_SERVICE_URL", "http://localhost:8082"),
-		trackingURL: getEnvOrDefault("TRACKING_SERVICE_URL", "http://localhost:8083"),
+		catalogURL: getEnvOrDefault("CATALOG_SERVICE_URL", "http://localhost:8081"),
+		orderURL:   getEnvOrDefault("ORDER_SERVICE_URL", "http://localhost:8082"),
 	}
 }
 
@@ -31,10 +29,6 @@ func (sp *ServiceProxy) ProxyToCatalog(w http.ResponseWriter, r *http.Request) {
 
 func (sp *ServiceProxy) ProxyToOrder(w http.ResponseWriter, r *http.Request) {
 	sp.proxyRequest(w, r, sp.orderURL)
-}
-
-func (sp *ServiceProxy) ProxyToTracking(w http.ResponseWriter, r *http.Request) {
-	sp.proxyRequest(w, r, sp.trackingURL)
 }
 
 func (sp *ServiceProxy) proxyRequest(w http.ResponseWriter, r *http.Request, targetURL string) {

@@ -61,7 +61,7 @@ Cuando inicies el sistema, se crean automáticamente:
 - ✅ 5 usuarios (admin, 2 conductores, 2 clientes)
 - ✅ 8 productos (diferentes tipos de vasos)
 - ✅ 2 órdenes de ejemplo
-- ✅ 2 envíos con tracking GPS
+- ✅ 2 órdenes de ejemplo
 
 ## 🔍 Verificación
 

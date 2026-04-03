@@ -89,9 +89,6 @@ func main() {
 	adminRoutes.HandleFunc("/users/{id:[0-9]+}", authHandler.GetUserDetails).Methods("GET", "OPTIONS")
 	adminRoutes.HandleFunc("/users/{id:[0-9]+}/role", authHandler.UpdateUserRole).Methods("PATCH", "OPTIONS")
 	adminRoutes.HandleFunc("/users/{id:[0-9]+}", authHandler.DeleteUser).Methods("DELETE", "OPTIONS")
-	adminRoutes.HandleFunc("/shipments", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
-	adminRoutes.HandleFunc("/shipments/{id:[0-9]+}/assign", serviceProxy.ProxyToTracking).Methods("POST", "OPTIONS")
-	adminRoutes.HandleFunc("/shipments/{id:[0-9]+}/status", serviceProxy.ProxyToTracking).Methods("PATCH", "OPTIONS")
 	adminRoutes.HandleFunc("/orders/{id:[0-9]+}/cancel", serviceProxy.ProxyToOrder).Methods("PATCH", "OPTIONS")
 	adminRoutes.HandleFunc("/reports/sales", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
 	adminRoutes.HandleFunc("/reports/orders/csv", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
@@ -106,12 +103,6 @@ func main() {
 	protected.HandleFunc("/orders/{id:[0-9]+}", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/orders/user/{user_id:[0-9]+}", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
 	protected.HandleFunc("/orders/{id:[0-9]+}/payment", serviceProxy.ProxyToOrder).Methods("POST", "OPTIONS")
-	protected.HandleFunc("/shipments/{id:[0-9]+}", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
-	protected.HandleFunc("/shipments/by-tracking/{tracking_id}", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
-	protected.HandleFunc("/shipments/{id:[0-9]+}/location", serviceProxy.ProxyToTracking).Methods("POST", "OPTIONS")
-	protected.HandleFunc("/shipments/{id:[0-9]+}/eta", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
-	protected.HandleFunc("/shipments/{id:[0-9]+}/updates", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
-	protected.HandleFunc("/driver/{driver_id:[0-9]+}/current", serviceProxy.ProxyToTracking).Methods("GET", "OPTIONS")
 
 	// Payment routes (MercadoPago)
 	protected.HandleFunc("/payments/create", serviceProxy.ProxyToOrder).Methods("POST", "OPTIONS")
@@ -123,7 +114,7 @@ func main() {
 	protected.HandleFunc("/products/{id:[0-9]+}", serviceProxy.ProxyToCatalog).Methods("PUT", "DELETE", "OPTIONS")
 	protected.HandleFunc("/products/{id:[0-9]+}/stock", serviceProxy.ProxyToCatalog).Methods("PATCH", "OPTIONS")
 	protected.HandleFunc("/products/{id:[0-9]+}/reviews", serviceProxy.ProxyToCatalog).Methods("POST", "OPTIONS")
-	
+
 	// Image uploads (MinIO via Catalog Service)
 	protected.HandleFunc("/uploads/image", serviceProxy.ProxyToCatalog).Methods("POST", "DELETE", "OPTIONS")
 

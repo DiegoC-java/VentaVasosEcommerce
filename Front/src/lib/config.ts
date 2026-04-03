@@ -12,7 +12,6 @@ type EnvVar = {
 
 const envVars: EnvVar[] = [
   { key: 'NEXT_PUBLIC_API_URL', required: true, default: 'http://localhost:8080/api/v1' },
-  { key: 'NEXT_PUBLIC_WS_URL', required: false, default: 'ws://localhost:8083' },
   { key: 'NODE_ENV', required: false, default: 'development' },
 ];
 
@@ -49,7 +48,6 @@ function validateConfig(): void {
 export const config = {
   api: {
     baseUrl: getEnvVar('NEXT_PUBLIC_API_URL', 'http://localhost:8080/api/v1'),
-    wsUrl: getEnvVar('NEXT_PUBLIC_WS_URL', 'ws://localhost:8083'),
     timeout: 30000,
   },
   env: {

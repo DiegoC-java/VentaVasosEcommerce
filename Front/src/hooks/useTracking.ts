@@ -18,7 +18,7 @@ interface TrackingData {
   error: string | null;
 }
 
-const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8083';
+const WS_URL = process.env.NEXT_PUBLIC_WS_URL || '';
 
 export function useTracking(shipmentId: number | null) {
   const [data, setData] = useState<TrackingData>({
@@ -31,7 +31,7 @@ export function useTracking(shipmentId: number | null) {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const connect = useCallback(() => {
-    if (!shipmentId) return;
+    if (!shipmentId || !WS_URL) return;
 
     try {
       const ws = new WebSocket(`${WS_URL}/ws/track/${shipmentId}`);

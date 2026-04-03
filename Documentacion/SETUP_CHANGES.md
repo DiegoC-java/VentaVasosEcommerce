@@ -105,7 +105,6 @@ curl http://localhost:3000          # Frontend
 curl http://localhost:8080/health   # API Gateway
 curl http://localhost:8081/health   # Catalog Service
 curl http://localhost:8082/health   # Order Service
-curl http://localhost:8083/health   # Tracking Service
 curl http://localhost:8084/health   # Notification Service
 
 # 4. Verificar base de datos
@@ -134,12 +133,8 @@ Al iniciar, se crean automáticamente:
 - VASO-008: Vaso Térmico Oficina 450ml - $7,490
 
 ### Órdenes (2):
-- Orden completada con tracking DELIVERED
-- Orden en proceso con tracking PACKING
-
-### Envíos (2):
-- Envío entregado con coordenadas GPS
-- Envío en preparación con ETA estimado
+- Orden completada
+- Orden en proceso
 
 ## 🚀 Próximos Pasos
 

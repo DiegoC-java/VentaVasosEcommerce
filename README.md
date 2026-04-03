@@ -6,7 +6,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-14-000000?logo=next.js)](https://nextjs.org/)
 [![Go](https://img.shields.io/badge/Go-1.21+-00ADD8?logo=go)](https://golang.org/)
 
-Plataforma de e-commerce especializada en venta de vasos con capacidad de escalar a **millones de usuarios activos simultáneos** en Chile. Incluye **tracking GPS en tiempo real**, precios dinámicos, y gestión completa de logística inversa.
+Plataforma de e-commerce especializada en venta de vasos con capacidad de escalar a **millones de usuarios activos simultáneos** en Chile. Incluye precios dinámicos y gestión completa de catálogo, pedidos y administración.
 
 ## 📋 Tabla de Contenidos
 
@@ -26,7 +26,6 @@ Plataforma de e-commerce especializada en venta de vasos con capacidad de escala
 - 🛍️ **Catálogo de Productos**: Búsqueda, filtros, precios dinámicos por región
 - 🛒 **Carrito de Compras**: Con validación de stock en tiempo real
 - 💳 **Pagos Integrados**: Webpay, webhooks, reconciliación automática
-- 📦 **Tracking GPS**: Monitoreo en vivo del camión de entrega (actualización cada 30s)
 - 🔄 **Devoluciones**: Logística inversa completa con inspección fotográfica
 - 👥 **Multi-rol**: CUSTOMER, DRIVER, ADMIN, SUPPORT
 - 📊 **Dynamic Pricing**: Ajuste automático por demanda/stock/región
@@ -44,7 +43,6 @@ Plataforma de e-commerce especializada en venta de vasos con capacidad de escala
 - **Next.js 14** - React con SSR/SSG
 - **TypeScript** - Type safety
 - **Tailwind CSS** - Estilos
-- **Leaflet** - Mapas para tracking GPS
 
 ### DevOps
 - **Docker & Docker Compose** - Contenedores
@@ -77,7 +75,7 @@ docker compose up -d
 - ✅ Redis corriendo y configurado
 - ✅ Base de datos inicializada con datos de prueba
 - ✅ Frontend Next.js en http://localhost:3000
-- ✅ 5 Microservicios Go corriendo
+- ✅ 4 Microservicios Go corriendo
 
 ### Usuarios de Prueba
 
@@ -92,7 +90,6 @@ Abre tu navegador:
 - 🔌 **API Gateway**: http://localhost:8080/health
 - 🗄️ **Catalog Service**: http://localhost:8081/health
 - 🛒 **Order Service**: http://localhost:8082/health
-- 📍 **Tracking Service**: http://localhost:8083/health
 - 📧 **Notification Service**: http://localhost:8084/health
 
 ### 📖 Guía Completa
@@ -150,7 +147,6 @@ VentaVasosEcommerce/
 │   ├── internal/
 │   │   ├── catalog/             # Catalog Service
 │   │   ├── orders/              # Order Service
-│   │   ├── tracking/            # Tracking Service
 │   │   └── notifications/       # Notification Service
 │   ├── pkg/                     # Shared packages
 │   ├── Dockerfile
@@ -177,7 +173,7 @@ La BD está organizada en **4 schemas** para mejor separación:
 users.*        -- Usuarios, roles, autenticación
 catalog.*      -- Productos, precios dinámicos
 orders.*       -- Órdenes, items, pagos
-logistics.*    -- Envíos, tracking GPS, devoluciones
+logistics.*    -- Logística y devoluciones
 ```
 
 ### Tablas Principales
@@ -189,8 +185,8 @@ logistics.*    -- Envíos, tracking GPS, devoluciones
 | `dynamic_prices` | catalog | Precios por región/demanda |
 | `orders` | orders | Órdenes de compra |
 | `order_items` | orders | Items de cada orden |
-| `shipments` | logistics | Envíos y tracking |
-| `shipment_updates` | logistics | Log histórico de GPS |
+| `shipments` | logistics | Envíos |
+| `shipment_updates` | logistics | Historial de estados/logística |
 | `returns` | logistics | Devoluciones y reembolsos |
 
 ### Datos de Ejemplo
@@ -198,7 +194,7 @@ logistics.*    -- Envíos, tracking GPS, devoluciones
 Al iniciar por primera vez, se cargan automáticamente:
 - ✅ 3 usuarios (admin, driver, cliente)
 - ✅ 16 productos diferentes
-- ✅ 3 órdenes de ejemplo con tracking
+- ✅ 3 órdenes de ejemplo
 - ✅ Precios dinámicos por región
 
 **Credentials de prueba** (password: `password123`):
@@ -415,7 +411,6 @@ Ver más detalles en [DOC.md](./DOC.md) sección 10.
   - Arquitectura de microservicios
   - Diseño de base de datos detallado
   - Estrategias de escalabilidad (17M usuarios)
-  - Tracking GPS en tiempo real
   - Dynamic pricing
   - Devoluciones y logística inversa
   - Load testing y performance

@@ -123,7 +123,7 @@ export default function AdminLayout() {
 3. ✅ GET /admin/users - Lista usuarios
 4. ✅ GET /admin/users/1 - Detalle usuario
 5. ✅ GET /admin/orders - Lista órdenes
-6. ✅ GET /admin/shipments - Lista envíos
+6. ✅ GET /admin/orders - Lista ordenes admin
 7. ✅ GET /admin/reports/sales - Reportes
 8. ✅ GET /health - Health check
 9. ✅ GET /products - Productos públicos

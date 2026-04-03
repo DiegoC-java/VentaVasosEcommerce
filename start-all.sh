@@ -60,13 +60,12 @@ echo ""
 
 # 3. Levantar microservicios backend
 echo "⚙️  Iniciando microservicios backend..."
-docker-compose up -d catalog-service order-service tracking-service notification-service
+docker-compose up -d catalog-service order-service notification-service
 
 # Esperar a que los servicios estén listos
 sleep 5
 check_health "Catalog Service" "http://localhost:8081/health" || exit 1
 check_health "Order Service" "http://localhost:8082/health" || exit 1
-check_health "Tracking Service" "http://localhost:8083/health" || exit 1
 check_health "Notification Service" "http://localhost:8084/health" || exit 1
 
 echo -e "${GREEN}✓ Microservicios listos${NC}"
@@ -102,7 +101,6 @@ echo "   • Frontend:              http://localhost:3000"
 echo "   • API Gateway:           http://localhost:8080"
 echo "   • Catalog Service:       http://localhost:8081"
 echo "   • Order Service:         http://localhost:8082"
-echo "   • Tracking Service:      http://localhost:8083 (+ WebSocket)"
 echo "   • Notification Service:  http://localhost:8084"
 echo "   • PostgreSQL:            localhost:5432"
 echo "   • Redis:                 localhost:6379"

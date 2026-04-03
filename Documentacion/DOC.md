@@ -1223,7 +1223,7 @@ spec:
         spec:
           containers:
           - name: monitor
-            image: venta-vasos/tracking-service:latest
+            image: venta-vasos/logistics-monitor:latest
             command:
             - "/app/monitor"
             - "--health-check"
@@ -1909,7 +1909,7 @@ VentaVasosEcommerce/
 │   └── hpa.yaml
 ├── Backend-Go/ (Monorepo de servicios)
 │   ├── order-service/
-│   ├── tracking-service/
+│   ├── logistics-service/
 │   ├── catalog-service/
 │   ├── notification-service/
 │   └── shared/ (librerías comunes)

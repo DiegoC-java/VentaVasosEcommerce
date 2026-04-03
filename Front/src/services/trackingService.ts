@@ -141,7 +141,11 @@ export class TrackingWebSocket {
   }
 
   connect() {
-    const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8083';
+    const wsUrl = process.env.NEXT_PUBLIC_WS_URL;
+    if (!wsUrl) {
+      console.warn('Tracking WebSocket URL is not configured');
+      return;
+    }
     const url = `${wsUrl}/ws/track/${this.shipmentId}`;
 
     this.ws = new WebSocket(url);

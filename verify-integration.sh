@@ -62,8 +62,6 @@ check_endpoint "Catalog Service (/health)" "http://localhost:8081/health"
 check_endpoint "Catalog Service (/ready)" "http://localhost:8081/ready"
 check_endpoint "Order Service (/health)" "http://localhost:8082/health"
 check_endpoint "Order Service (/ready)" "http://localhost:8082/ready"
-check_endpoint "Tracking Service (/health)" "http://localhost:8083/health"
-check_endpoint "Tracking Service (/ready)" "http://localhost:8083/ready"
 check_endpoint "Notification Service (/health)" "http://localhost:8084/health"
 check_endpoint "Notification Service (/ready)" "http://localhost:8084/ready"
 

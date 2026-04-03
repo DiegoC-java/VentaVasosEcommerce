@@ -21,7 +21,6 @@ Eso es todo! 🎉
    - API Gateway: http://localhost:8080
    - Catalog Service: http://localhost:8081
    - Order Service: http://localhost:8082
-   - Tracking Service: http://localhost:8083
    - Notification Service: http://localhost:8084
 
 ## Usuarios de Prueba
@@ -83,7 +82,6 @@ curl http://localhost:8080/health
 # Verificar los microservicios
 curl http://localhost:8081/health  # Catalog
 curl http://localhost:8082/health  # Order
-curl http://localhost:8083/health  # Tracking
 curl http://localhost:8084/health  # Notification
 ```
 
@@ -97,7 +95,6 @@ VentaVasosEcommerce/
 │   ├── api-gateway/    # Puerto 8080
 │   ├── catalog-service/    # Puerto 8081
 │   ├── order-service/      # Puerto 8082
-│   ├── tracking-service/   # Puerto 8083
 │   └── notification-service/ # Puerto 8084
 ├── BD/                 # Configuración de bases de datos
 │   ├── postgres/
@@ -161,6 +158,6 @@ go run cmd/server/main.go
 2. Inicia sesión con las credenciales de prueba
 3. Explora el catálogo de productos
 4. Realiza un pedido de prueba
-5. Revisa el tracking en tiempo real
+5. Revisa la gestión de órdenes y el panel admin
 
 ¡Listo para desarrollar! 🎊
