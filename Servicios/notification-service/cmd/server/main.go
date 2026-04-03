@@ -26,8 +26,7 @@ func main() {
 
 	// Initialize services
 	emailService := services.NewEmailService()
-	smsService := services.NewSMSService()
-	notificationService := services.NewNotificationService(emailService, smsService, redisClient.GetClient())
+	notificationService := services.NewNotificationService(emailService, redisClient.GetClient())
 
 	// Start queue consumer
 	go notificationService.StartQueueConsumer()
@@ -46,7 +45,6 @@ func main() {
 	// Notification endpoints
 	api := router.PathPrefix("/api/v1").Subrouter()
 	api.HandleFunc("/notifications/email", notificationHandler.SendEmail).Methods("POST")
-	api.HandleFunc("/notifications/sms", notificationHandler.SendSMS).Methods("POST")
 	api.HandleFunc("/notifications/push", notificationHandler.SendPush).Methods("POST")
 
 	// Start server

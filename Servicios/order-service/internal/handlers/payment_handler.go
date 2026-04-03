@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"os"
 	"time"
@@ -112,8 +113,24 @@ func (h *PaymentHandler) CreatePayment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PaymentHandler) WebhookMercadoPago(w http.ResponseWriter, r *http.Request) {
+	if !h.paymentService.ValidateWebhookSignature(map[string]string{
+		"x-signature":  r.Header.Get("x-signature"),
+		"x-request-id": r.Header.Get("x-request-id"),
+	}, r.URL.Query()) {
+		logger.Warn("Rejected MercadoPago webhook due to invalid signature")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
+	bodyBytes, err := io.ReadAll(r.Body)
+	if err != nil {
+		logger.Error("Failed to read webhook body:", err)
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	var notification map[string]interface{}
-	if err := json.NewDecoder(r.Body).Decode(&notification); err != nil {
+	if err := json.Unmarshal(bodyBytes, &notification); err != nil {
 		logger.Error("Failed to decode webhook:", err)
 		w.WriteHeader(http.StatusOK)
 		return
@@ -127,14 +144,9 @@ func (h *PaymentHandler) WebhookMercadoPago(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	dataMap, ok := notification["data"].(map[string]interface{})
-	if !ok {
-		w.WriteHeader(http.StatusOK)
-		return
-	}
-
-	paymentID, ok := dataMap["id"].(string)
-	if !ok {
+	paymentID, err := h.paymentService.ParseWebhookPaymentID(bodyBytes, r.URL.Query())
+	if err != nil {
+		logger.Error("Failed to parse payment ID from webhook:", err)
 		w.WriteHeader(http.StatusOK)
 		return
 	}
@@ -169,7 +181,7 @@ func (h *PaymentHandler) WebhookMercadoPago(w http.ResponseWriter, r *http.Reque
 func (h *PaymentHandler) GetPublicKey(w http.ResponseWriter, r *http.Request) {
 	publicKey := h.paymentService.GetPublicKey()
 	response.Success(w, map[string]string{
-		"public_key": publicKey,
+		"public_key":  publicKey,
 		"environment": os.Getenv("MERCADOPAGO_ENV"),
 	})
 }

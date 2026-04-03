@@ -13,12 +13,11 @@ import (
 
 type NotificationService struct {
 	email *EmailService
-	sms   *SMSService
 	redis *redis.Client
 }
 
 type NotificationRequest struct {
-	Type      string                 `json:"type"` // email, sms, push
+	Type      string                 `json:"type"` // email, push
 	To        string                 `json:"to"`
 	Subject   string                 `json:"subject,omitempty"`
 	Body      string                 `json:"body"`
@@ -27,20 +26,15 @@ type NotificationRequest struct {
 	Priority  string                 `json:"priority,omitempty"` // high, normal, low
 }
 
-func NewNotificationService(email *EmailService, sms *SMSService, redis *redis.Client) *NotificationService {
+func NewNotificationService(email *EmailService, redis *redis.Client) *NotificationService {
 	return &NotificationService{
 		email: email,
-		sms:   sms,
 		redis: redis,
 	}
 }
 
 func (s *NotificationService) SendEmail(ctx context.Context, to, subject, body string) error {
 	return s.email.Send(ctx, to, subject, body)
-}
-
-func (s *NotificationService) SendSMS(ctx context.Context, to, body string) error {
-	return s.sms.Send(ctx, to, body)
 }
 
 func (s *NotificationService) SendPush(ctx context.Context, to, title, body string) error {
@@ -102,8 +96,6 @@ func (s *NotificationService) processNotification(ctx context.Context, req *Noti
 	switch req.Type {
 	case "email":
 		err = s.email.Send(ctx, req.To, req.Subject, req.Body)
-	case "sms":
-		err = s.sms.Send(ctx, req.To, req.Body)
 	case "push":
 		err = s.SendPush(ctx, req.To, req.Subject, req.Body)
 	default:

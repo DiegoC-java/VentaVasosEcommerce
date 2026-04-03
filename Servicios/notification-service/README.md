@@ -1,11 +1,10 @@
 # Notification Service 📧
 
-Microservicio para envío de notificaciones (email, SMS, push).
+Microservicio para envío de notificaciones (email, push).
 
 ## 🎯 Responsabilidades
 
-- **Emails** via SendGrid / AWS SES
-- **SMS** via Twilio
+- **Emails** via Resend (SDK oficial)
 - **Push Notifications** via Firebase Cloud Messaging
 - **Queue-based** con Redis para alta disponibilidad
 - **Retry logic** para envíos fallidos
@@ -15,7 +14,6 @@ Microservicio para envío de notificaciones (email, SMS, push).
 
 ```
 POST   /api/v1/notifications/email    # Enviar email
-POST   /api/v1/notifications/sms      # Enviar SMS
 POST   /api/v1/notifications/push     # Enviar push notification
 GET    /health                        # Health check
 GET    /ready                         # Readiness check
@@ -40,17 +38,6 @@ curl -X POST http://localhost:8084/api/v1/notifications/email \
     "to": "cliente@example.com",
     "subject": "Orden Confirmada",
     "body": "Tu orden #ORD-12345 ha sido confirmada."
-  }'
-```
-
-## 📱 SMS Example
-
-```bash
-curl -X POST http://localhost:8084/api/v1/notifications/sms \
-  -H "Content-Type: application/json" \
-  -d '{
-    "to": "+56912345678",
-    "body": "Tu pedido está a 5 minutos de llegar!"
   }'
 ```
 
@@ -86,15 +73,10 @@ REDIS_HOST=localhost
 REDIS_PORT=6379
 REDIS_PASSWORD=redis_dev_2026
 
-# SendGrid
-SENDGRID_API_KEY=SG.xxx...
-FROM_EMAIL=noreply@ventavasos.cl
-FROM_NAME=VentaVasos
-
-# Twilio
-TWILIO_ACCOUNT_SID=ACxxx...
-TWILIO_AUTH_TOKEN=xxx...
-TWILIO_FROM_PHONE=+56912345678
+# Resend
+RESEND_API_KEY=re_xxx...
+RESEND_FROM_EMAIL=noreply@ventavasos.cl
+RESEND_FROM_NAME=VentaVasos Ecommerce
 
 # Firebase (optional)
 FCM_SERVER_KEY=xxx...
@@ -108,8 +90,7 @@ Si no hay credenciales configuradas, el servicio funciona en "mock mode" y solo 
 
 ## 📦 Dependencias
 
-- `sendgrid/sendgrid-go` - Email via SendGrid
-- `twilio/twilio-go` - SMS via Twilio
+- `resend/resend-go/v3` - Email via Resend
 - `go-redis/v9` - Queue management
 
 ---

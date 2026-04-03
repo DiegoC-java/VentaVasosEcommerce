@@ -235,7 +235,7 @@ services:
       timeout: 5s
       retries: 3
 
-  # Notification Service - Emails y SMS (puerto 8084)
+  # Notification Service - Emails (puerto 8084)
   notification-service:
     build:
       context: ./Servicios
@@ -252,13 +252,6 @@ services:
       RESEND_API_KEY: "${RESEND_API_KEY:-}"
       RESEND_FROM_EMAIL: "${RESEND_FROM_EMAIL:-noreply@vasos.cl}"
       RESEND_FROM_NAME: "${RESEND_FROM_NAME:-VentaVasos Ecommerce}"
-      SMS_PROVIDER: "${SMS_PROVIDER:-vonage}"
-      VONAGE_API_KEY: "${VONAGE_API_KEY:-}"
-      VONAGE_API_SECRET: "${VONAGE_API_SECRET:-}"
-      VONAGE_PHONE_NUMBER: "${VONAGE_PHONE_NUMBER:-VentaVasos}"
-      TWILIO_ACCOUNT_SID: "${TWILIO_ACCOUNT_SID:-}"
-      TWILIO_AUTH_TOKEN: "${TWILIO_AUTH_TOKEN:-}"
-      TWILIO_PHONE_NUMBER: "${TWILIO_PHONE_NUMBER:-}"
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       redis:
@@ -270,6 +263,61 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+
+  # ============================================
+  # REVERSE PROXY + SSL AUTOMATICO (Opcional)
+  # ============================================
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: vasos-nginx
+    restart: unless-stopped
+    ports:
+      - "${NGINX_HTTP_PORT:-80}:80"
+      - "${NGINX_HTTPS_PORT:-443}:443"
+    environment:
+      SSL_DOMAIN: ${SSL_DOMAIN:-example.com}
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/entrypoint.sh:/entrypoint.sh:ro
+      - certbot_www:/var/www/certbot
+      - certbot_certs:/etc/letsencrypt
+    command: ["sh", "/entrypoint.sh"]
+    depends_on:
+      frontend:
+        condition: service_started
+      api-gateway:
+        condition: service_started
+    networks:
+      - vasos-network
+    profiles:
+      - ssl
+
+  certbot:
+    image: certbot/certbot:latest
+    container_name: vasos-certbot
+    restart: unless-stopped
+    environment:
+      SSL_DOMAIN: ${SSL_DOMAIN:-example.com}
+      SSL_EMAIL: ${SSL_EMAIL:-admin@example.com}
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_certs:/etc/letsencrypt
+    command: >
+      sh -c "
+      certbot certonly --webroot -w /var/www/certbot
+      --email $$SSL_EMAIL --agree-tos --no-eff-email
+      -d $$SSL_DOMAIN || true;
+      while :; do
+        certbot renew --webroot -w /var/www/certbot;
+        sleep 12h;
+      done"
+    depends_on:
+      nginx:
+        condition: service_started
+    networks:
+      - vasos-network
+    profiles:
+      - ssl
 
   # ============================================
   # INICIALIZACIÓN DE BD CON PRISMA
@@ -338,3 +386,5 @@ volumes:
   redis_data:
   pgadmin_data:
   minio_data:
+  certbot_www:
+  certbot_certs:

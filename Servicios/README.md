@@ -129,8 +129,7 @@ POST   /api/v1/webhooks/webpay       # Webhook Webpay
 
 **Responsabilidad:** Envío de notificaciones
 
-- **Emails** via SendGrid / AWS SES
-- **SMS** via Twilio
+- **Emails** via Resend SDK oficial
 - **Push notifications** via Firebase Cloud Messaging (FCM)
 - Queue-based con Redis (alta disponibilidad)
 - Retry logic automático
@@ -139,7 +138,6 @@ POST   /api/v1/webhooks/webpay       # Webhook Webpay
 **Endpoints clave:**
 ```
 POST   /api/v1/notifications/email    # Enviar email
-POST   /api/v1/notifications/sms      # Enviar SMS
 POST   /api/v1/notifications/push     # Enviar push
 ```
 
@@ -151,8 +149,7 @@ POST   /api/v1/notifications/push     # Enviar push
 - Entrega completada
 
 **Tecnologías:**
-- `sendgrid/sendgrid-go` - emails
-- `twilio/twilio-go` - SMS
+- `resend/resend-go/v3` - emails
 - Redis queues con `BRPOP` (blocking pop)
 
 📖 [Ver README completo](./notification-service/README.md)
@@ -429,8 +426,7 @@ k6 run load-test.js
 | `pgx/v5` | 5.5.1 | PostgreSQL driver |
 | `go-redis/v9` | 9.4.0 | Redis client |
 | `gorilla/websocket` | 1.5.1 | WebSocket server |
-| `sendgrid-go` | 3.14.0 | Email sending |
-| `twilio-go` | 1.19.0 | SMS sending |
+| `resend-go/v3` | 3.3.0 | Email sending |
 | `rs/cors` | 1.10.1 | CORS middleware |
 | `logrus` | 1.9.3 | Structured logging |
 
@@ -477,7 +473,7 @@ docker-compose --profile tools up -d redis-commander
 - **Cache:** Redis 7 (AOF + RDB)
 - **Real-time:** WebSocket + Redis Pub/Sub
 - **Payments:** Webpay Plus (Transbank Chile)
-- **Notifications:** SendGrid (email) + Twilio (SMS)
+- **Notifications:** Resend (email)
 
 ---
 
