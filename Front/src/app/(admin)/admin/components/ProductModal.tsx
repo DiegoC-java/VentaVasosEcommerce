@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createProduct, updateProduct, ProductPayload } from '@/services/adminService';
+import { MultiImageUploader } from '@/components/MultiImageUploader';
 
 interface ProductModalProps {
   product: any | null;
@@ -12,6 +13,7 @@ interface ProductModalProps {
 export default function ProductModal({ product, onClose, onSuccess }: ProductModalProps) {
   const isEdit = !!product;
   const [loading, setLoading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [formData, setFormData] = useState({
     sku: '',
     name: '',
@@ -43,7 +45,7 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
         height: product.height?.toString() || '',
         width: product.width?.toString() || '',
         length: product.length?.toString() || '',
-        images: product.images || [],
+        images: Array.isArray(product.images) ? product.images : [],
       });
     }
   }, [product]);
@@ -56,6 +58,7 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setUploadError('');
 
     try {
       const payload: ProductPayload = {
@@ -314,6 +317,53 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
                 borderRadius: '6px',
               }}>
                 💡 <strong>Importante:</strong> Las dimensiones son necesarias para calcular el costo de envío automáticamente.
+              </div>
+            </div>
+
+            {/* Imagenes */}
+            <div style={{ marginBottom: '8px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', color: '#1e293b' }}>
+                🖼️ Imagenes del Producto
+              </h3>
+
+              <MultiImageUploader
+                images={formData.images}
+                onChange={(images) => {
+                  setUploadError('');
+                  setFormData((prev) => ({ ...prev, images }));
+                }}
+                onError={(error) => setUploadError(error)}
+                maxImages={6}
+                folder={isEdit ? `products/${product.id}` : 'products'}
+              />
+
+              {uploadError && (
+                <div
+                  style={{
+                    marginTop: '8px',
+                    color: '#b91c1c',
+                    backgroundColor: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    borderRadius: '6px',
+                    padding: '8px 10px',
+                    fontSize: '13px',
+                  }}
+                >
+                  {uploadError}
+                </div>
+              )}
+
+              <div
+                style={{
+                  fontSize: '13px',
+                  color: '#64748b',
+                  marginTop: '8px',
+                  padding: '12px',
+                  backgroundColor: '#f8fafc',
+                  borderRadius: '6px',
+                }}
+              >
+                La imagen principal sera la primera de la lista. Se almacenan en MinIO.
               </div>
             </div>
           </div>
