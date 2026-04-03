@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { createProduct, updateProduct, ProductPayload } from '@/services/adminService';
 import { MultiImageUploader } from '@/components/MultiImageUploader';
+import { deleteImage } from '@/lib/upload';
 
 interface ProductModalProps {
   product: any | null;
@@ -14,6 +15,7 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
   const isEdit = !!product;
   const [loading, setLoading] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const [removedImageUrls, setRemovedImageUrls] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     sku: '',
     name: '',
@@ -47,8 +49,23 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
         length: product.length?.toString() || '',
         images: Array.isArray(product.images) ? product.images : [],
       });
+      setRemovedImageUrls([]);
     }
   }, [product]);
+
+  const syncImages = (images: string[]) => {
+    setUploadError('');
+    setFormData((prev) => {
+      const removed = prev.images.filter((url) => !images.includes(url));
+      if (removed.length > 0) {
+        setRemovedImageUrls((prevRemoved) => {
+          const merged = new Set([...prevRemoved, ...removed]);
+          return Array.from(merged);
+        });
+      }
+      return { ...prev, images };
+    });
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -81,6 +98,10 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
         await updateProduct(product.id, payload);
       } else {
         await createProduct(payload);
+      }
+
+      if (removedImageUrls.length > 0) {
+        await Promise.allSettled(removedImageUrls.map((url) => deleteImage(url)));
       }
 
       alert(isEdit ? 'Producto actualizado exitosamente' : 'Producto creado exitosamente');
@@ -328,10 +349,7 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
 
               <MultiImageUploader
                 images={formData.images}
-                onChange={(images) => {
-                  setUploadError('');
-                  setFormData((prev) => ({ ...prev, images }));
-                }}
+                onChange={syncImages}
                 onError={(error) => setUploadError(error)}
                 maxImages={6}
                 folder={isEdit ? `products/${product.id}` : 'products'}
