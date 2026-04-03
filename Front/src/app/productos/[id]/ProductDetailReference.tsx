@@ -11,6 +11,26 @@ interface ProductDetailProps {
   params: Promise<{ id: string }>;
 }
 
+function formatMaterialLabel(material?: string) {
+  if (!material) return 'Sin especificar';
+
+  return material
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
+function getProductPrice(producto: any) {
+  return Number(producto?.base_price_clp ?? producto?.basePriceClp ?? 0);
+}
+
+function getProductCapacity(producto: any) {
+  return Number(producto?.capacity ?? producto?.capacity_ml ?? 0);
+}
+
 /**
  * ProductDetailReference - Detalle de Producto
  * Muestra información completa del producto con reseñas
@@ -37,6 +57,8 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
   }
 
   const producto = data.data;
+  const productPrice = getProductPrice(producto);
+  const productCapacity = getProductCapacity(producto);
 
   if (!producto || producto.stock === 0) {
     notFound();
@@ -66,11 +88,11 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
                 ⭐ {producto.rating.toString()} ({producto.reviews} reseñas)
               </p>
               <p className="product-category">
-                Material: <strong>{producto.material || 'Sin especificar'}</strong>
+                Material: <strong>{formatMaterialLabel(producto.material)}</strong>
               </p>
-              {producto.capacity && (
+              {productCapacity > 0 && (
                 <p className="product-capacity">
-                  Capacidad: <strong>{producto.capacity}ml</strong>
+                  Capacidad: <strong>{productCapacity}ml</strong>
                 </p>
               )}
               {producto.color && (
@@ -82,7 +104,7 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
 
             <div className="product-price-section">
               <span className="product-detail-price">
-                ${Number(producto.basePriceClp).toLocaleString('es-CL')}
+                ${productPrice.toLocaleString('es-CL')}
               </span>
               <span className={`product-stock ${producto.stock > 0 ? 'in-stock' : 'out-of-stock'}`}>
                 {producto.stock > 0 ? `${producto.stock} disponibles` : 'Agotado'}
@@ -92,6 +114,19 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
             <p className="product-detail-description">
               {producto.description || 'Sin descripción disponible'}
             </p>
+
+            {(producto.weight || producto.height || producto.width || producto.length) && (
+              <div style={{ marginBottom: '16px', color: '#334155', fontSize: '14px' }}>
+                <p style={{ marginBottom: '8px', fontWeight: 600 }}>Especificaciones:</p>
+                {producto.weight && <p style={{ margin: '0 0 4px 0' }}>Peso: <strong>{producto.weight} g</strong></p>}
+                {producto.height && <p style={{ margin: '0 0 4px 0' }}>Altura: <strong>{producto.height} cm</strong></p>}
+                {(producto.height || producto.width || producto.length) && (
+                  <p style={{ margin: 0 }}>
+                    Medidas: <strong>{producto.height || '-'} x {producto.width || '-'} x {producto.length || '-'} cm</strong>
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="product-actions">
               <AddToCartButton

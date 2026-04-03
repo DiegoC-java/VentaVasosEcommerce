@@ -25,6 +25,18 @@ interface ProductsListProps {
   refreshTrigger: number;
 }
 
+function formatMaterialLabel(material?: string) {
+  if (!material) return '-';
+
+  return material
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
 export default function ProductsList({ onEdit, refreshTrigger }: ProductsListProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -125,7 +137,7 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
             <option value="">Todos los materiales</option>
             {materials.map((material) => (
               <option key={material} value={material}>
-                {material}
+                {formatMaterialLabel(material)}
               </option>
             ))}
           </select>
@@ -175,7 +187,7 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
                         )}
                       </div>
                     </td>
-                    <td>{product.material || '-'}</td>
+                    <td>{formatMaterialLabel(product.material)}</td>
                     <td>{product.capacity ? `${product.capacity} ml` : '-'}</td>
                     <td>
                       <strong>{formatCurrency(product.base_price_clp)}</strong>

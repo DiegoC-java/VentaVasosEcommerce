@@ -16,6 +16,21 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
   const [loading, setLoading] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [removedImageUrls, setRemovedImageUrls] = useState<string[]>([]);
+  const [materialSelection, setMaterialSelection] = useState('');
+  const [customMaterial, setCustomMaterial] = useState('');
+
+  const materialOptions = [
+    { value: 'ACERO_INOXIDABLE', label: 'Acero Inoxidable' },
+    { value: 'PLASTICO', label: 'Plástico' },
+    { value: 'VIDRIO', label: 'Vidrio' },
+    { value: 'CERAMICA', label: 'Cerámica' },
+    { value: 'ALUMINIO', label: 'Aluminio' },
+  ];
+
+  const isPresetMaterial = (value?: string) => {
+    if (!value) return false;
+    return materialOptions.some((option) => option.value === value);
+  };
   const [formData, setFormData] = useState({
     sku: '',
     name: '',
@@ -50,6 +65,20 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
         images: Array.isArray(product.images) ? product.images : [],
       });
       setRemovedImageUrls([]);
+
+      if (isPresetMaterial(product.material)) {
+        setMaterialSelection(product.material);
+        setCustomMaterial('');
+      } else if (product.material) {
+        setMaterialSelection('OTRO');
+        setCustomMaterial(product.material);
+      } else {
+        setMaterialSelection('');
+        setCustomMaterial('');
+      }
+    } else {
+      setMaterialSelection('');
+      setCustomMaterial('');
     }
   }, [product]);
 
@@ -70,6 +99,28 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleMaterialSelectChange = (value: string) => {
+    setMaterialSelection(value);
+
+    if (value === 'OTRO') {
+      setFormData((prev) => ({ ...prev, material: customMaterial.trim() }));
+      return;
+    }
+
+    if (!value) {
+      setFormData((prev) => ({ ...prev, material: '' }));
+      return;
+    }
+
+    setCustomMaterial('');
+    setFormData((prev) => ({ ...prev, material: value }));
+  };
+
+  const handleCustomMaterialChange = (value: string) => {
+    setCustomMaterial(value);
+    setFormData((prev) => ({ ...prev, material: value.trim() }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -226,16 +277,27 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
                   <select
                     name="material"
                     className="admin-form-select"
-                    value={formData.material}
-                    onChange={handleChange}
+                    value={materialSelection}
+                    onChange={(e) => handleMaterialSelectChange(e.target.value)}
                   >
                     <option value="">Seleccionar...</option>
-                    <option value="ACERO_INOXIDABLE">Acero Inoxidable</option>
-                    <option value="PLASTICO">Plástico</option>
-                    <option value="VIDRIO">Vidrio</option>
-                    <option value="CERAMICA">Cerámica</option>
-                    <option value="ALUMINIO">Aluminio</option>
+                    {materialOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                    <option value="OTRO">Otro</option>
                   </select>
+                  {materialSelection === 'OTRO' && (
+                    <input
+                      type="text"
+                      className="admin-form-input"
+                      value={customMaterial}
+                      onChange={(e) => handleCustomMaterialChange(e.target.value)}
+                      placeholder="Escribe el material personalizado"
+                      style={{ marginTop: '8px' }}
+                    />
+                  )}
                 </div>
 
                 <div className="admin-form-group">
