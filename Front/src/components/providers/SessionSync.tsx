@@ -7,7 +7,7 @@
 
 import { useSession } from 'next-auth/react';
 import { useEffect } from 'react';
-import { AUTH_TOKEN_COOKIE_NAME, buildAuthCookie } from '@/lib/session-config';
+import { buildAuthCookie } from '@/lib/session-config';
 
 export function SessionSync() {
   const { data: session, status } = useSession();
@@ -21,9 +21,6 @@ export function SessionSync() {
         // Guardar el token en la cookie tradicional para compatibilidad con middleware
         document.cookie = buildAuthCookie(backendToken);
       }
-    } else if (status === 'unauthenticated') {
-      // Limpiar cookie si no hay sesión
-      document.cookie = `${AUTH_TOKEN_COOKIE_NAME}=; path=/; max-age=0`;
     }
   }, [session, status]);
 
