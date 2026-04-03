@@ -93,6 +93,20 @@ func (s *ProductService) UpdateStock(ctx context.Context, id, quantity int) erro
 	return nil
 }
 
+// DeleteProduct removes a product by ID.
+func (s *ProductService) DeleteProduct(ctx context.Context, id int) error {
+	if err := s.repo.Delete(ctx, id); err != nil {
+		logger.Error("Failed to delete product:", err)
+		return err
+	}
+
+	logger.WithFields(logrus.Fields{
+		"product_id": id,
+	}).Info("Product deleted successfully")
+
+	return nil
+}
+
 // GetProductPrice retrieves product price with dynamic pricing
 func (s *ProductService) GetProductPrice(ctx context.Context, productID int, region string) (float64, float64, error) {
 	product, err := s.repo.GetByID(ctx, productID)
@@ -150,7 +164,6 @@ func (s *ProductService) GetUserFavorites(ctx context.Context, userID int) ([]mo
 func (s *ProductService) IsFavorite(ctx context.Context, userID, productID int) (bool, error) {
 	return s.repo.IsFavorite(ctx, userID, productID)
 }
-
 
 func (s *ProductService) UpsertReview(ctx context.Context, productID, userID, rating int, comment string) error {
 	if rating < 1 || rating > 5 {

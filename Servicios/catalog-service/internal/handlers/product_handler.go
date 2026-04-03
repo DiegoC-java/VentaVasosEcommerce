@@ -99,37 +99,37 @@ func (h *ProductHandler) ListProducts(w http.ResponseWriter, r *http.Request) {
 
 	// Build filters
 	filters := make(map[string]interface{})
-	
+
 	if material := r.URL.Query().Get("material"); material != "" {
 		filters["material"] = material
 	}
-	
+
 	if minPrice := r.URL.Query().Get("min_price"); minPrice != "" {
 		if price, err := strconv.ParseFloat(minPrice, 64); err == nil {
 			filters["min_price"] = price
 		}
 	}
-	
+
 	if maxPrice := r.URL.Query().Get("max_price"); maxPrice != "" {
 		if price, err := strconv.ParseFloat(maxPrice, 64); err == nil {
 			filters["max_price"] = price
 		}
 	}
-	
+
 	if search := r.URL.Query().Get("search"); search != "" {
 		filters["search"] = search
 	}
-	
+
 	if inStock := r.URL.Query().Get("in_stock"); inStock == "true" {
 		filters["in_stock"] = true
 	}
-	
+
 	if minRating := r.URL.Query().Get("min_rating"); minRating != "" {
 		if rating, err := strconv.ParseFloat(minRating, 64); err == nil && rating >= 1 && rating <= 5 {
 			filters["min_rating"] = rating
 		}
 	}
-	
+
 	if sort := r.URL.Query().Get("sort"); sort != "" {
 		filters["sort"] = sort
 	}
@@ -212,6 +212,25 @@ func (h *ProductHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response.Success(w, product)
+}
+
+// DeleteProduct handles DELETE /api/v1/products/{id}
+func (h *ProductHandler) DeleteProduct(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid product ID")
+		return
+	}
+
+	if err := h.service.DeleteProduct(ctx, id); err != nil {
+		response.InternalError(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Product deleted successfully"})
 }
 
 // UpdateStock handles PATCH /api/v1/products/{id}/stock
@@ -447,4 +466,3 @@ func (h *ProductHandler) CheckIsFavorite(w http.ResponseWriter, r *http.Request)
 
 	response.Success(w, map[string]bool{"is_favorite": isFavorite})
 }
-

@@ -137,6 +137,7 @@ export async function getProducts(filters: ProductFilters = {}): Promise<Product
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     credentials: 'include',
+    cache: 'no-store',
   });
 
   if (!response.ok) {

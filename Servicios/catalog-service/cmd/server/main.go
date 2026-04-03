@@ -42,7 +42,7 @@ func main() {
 	// Initialize handlers
 	productHandler := handlers.NewProductHandler(productService)
 	healthHandler := handlers.NewHealthHandler(database.GetPool(), redisClient.GetClient())
-	
+
 	// Initialize upload handler (MinIO)
 	uploadHandler, err := handlers.NewUploadHandler()
 	if err != nil {
@@ -63,6 +63,7 @@ func main() {
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}/reviews", productHandler.UpsertProductReview).Methods("POST")
 	router.HandleFunc("/api/v1/products", productHandler.CreateProduct).Methods("POST")
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}", productHandler.UpdateProduct).Methods("PUT")
+	router.HandleFunc("/api/v1/products/{id:[0-9]+}", productHandler.DeleteProduct).Methods("DELETE")
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}/stock", productHandler.UpdateStock).Methods("PATCH")
 	router.HandleFunc("/api/v1/products/check-stock", productHandler.CheckStockAvailability).Methods("POST")
 	// Favorites endpoints
@@ -74,7 +75,7 @@ func main() {
 	router.HandleFunc("/api/v1/admin/reports/inventory", productHandler.GetInventoryReport).Methods("GET")
 	// Dynamic pricing endpoints
 	router.HandleFunc("/api/v1/products/{id:[0-9]+}/price", productHandler.GetProductPrice).Methods("GET")
-	
+
 	// Upload endpoints (MinIO)
 	if uploadHandler != nil {
 		router.HandleFunc("/api/v1/uploads/image", uploadHandler.UploadImage).Methods("POST")

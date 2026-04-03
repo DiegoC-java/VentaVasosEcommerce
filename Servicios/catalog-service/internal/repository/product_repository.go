@@ -321,6 +321,26 @@ func (r *ProductRepository) UpdateStock(ctx context.Context, id, quantity int) e
 	return nil
 }
 
+// Delete removes a product permanently.
+func (r *ProductRepository) Delete(ctx context.Context, id int) error {
+	query := `DELETE FROM products WHERE id = $1`
+
+	result, err := r.db.Exec(ctx, query, id)
+	if err != nil {
+		return err
+	}
+
+	if result.RowsAffected() == 0 {
+		return fmt.Errorf("product not found")
+	}
+
+	// Invalidate cache
+	cacheKey := fmt.Sprintf("product:%d", id)
+	r.redis.Del(ctx, cacheKey)
+
+	return nil
+}
+
 // GetDynamicPrice retrieves dynamic price for a product
 func (r *ProductRepository) GetDynamicPrice(ctx context.Context, productID int, region string) (*models.DynamicPrice, error) {
 	query := `
@@ -598,4 +618,3 @@ func (r *ProductRepository) IsFavorite(ctx context.Context, userID, productID in
 	err := r.db.QueryRow(ctx, query, userID, productID).Scan(&exists)
 	return exists, err
 }
-

@@ -6,12 +6,19 @@
 import { apiClient } from '@/lib/api-client';
 import { Order } from './orderService';
 import { getApiAuthToken } from '@/lib/auth-client';
+import { deleteImage } from '@/lib/upload';
+import {
+  createProduct,
+  updateProduct,
+  updateProductStock,
+  deleteProduct as deleteCatalogProduct,
+  getProductById,
+} from './catalogService';
 export { 
   createProduct, 
   updateProduct, 
-  deleteProduct, 
   updateProductStock 
-} from './catalogService';
+};
 
 function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
@@ -35,6 +42,39 @@ function toDateOrNull(value: unknown): Date | null {
   if (typeof value !== 'string' || value.trim() === '') return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Elimina un producto y, en paralelo, intenta limpiar sus imágenes de MinIO.
+ * Si la limpieza de imágenes falla, no revierte el borrado del producto.
+ */
+export async function deleteProduct(productId: number): Promise<{ message: string }> {
+  let imageUrls: string[] = [];
+
+  try {
+    const product = await getProductById(productId);
+    const maybeImages = (product as unknown as { images?: string[]; image_url?: string }).images;
+    const maybeSingleImage = (product as unknown as { image_url?: string }).image_url;
+    if (Array.isArray(maybeImages)) {
+      imageUrls = maybeImages.filter(Boolean);
+    } else if (typeof maybeSingleImage === 'string' && maybeSingleImage.trim() !== '') {
+      imageUrls = [maybeSingleImage];
+    }
+  } catch {
+    // Si no se puede leer el producto previo, seguimos con el borrado igual.
+  }
+
+  const result = await deleteCatalogProduct(productId);
+
+  if (imageUrls.length > 0) {
+    const cleanupResults = await Promise.allSettled(imageUrls.map((url) => deleteImage(url)));
+    const failedCleanup = cleanupResults.filter((entry) => entry.status === 'rejected').length;
+    if (failedCleanup > 0) {
+      console.warn(`Producto eliminado, pero ${failedCleanup} imagen(es) no pudieron borrarse de MinIO`);
+    }
+  }
+
+  return result;
 }
 
 // ==================== ESTADÍSTICAS ====================
