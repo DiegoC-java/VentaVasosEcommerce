@@ -36,10 +36,6 @@ func getAuthTokenDuration() time.Duration {
 	return hours
 }
 
-func getAuthTokenMaxAgeSeconds(duration time.Duration) int {
-	return int(duration.Seconds())
-}
-
 type AuthHandler struct {
 	db *pgxpool.Pool
 }
@@ -135,7 +131,6 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	authTokenDuration := getAuthTokenDuration()
-	maxAgeSeconds := getAuthTokenMaxAgeSeconds(authTokenDuration)
 
 	// Generate JWT token with configurable duration
 	token, err := jwtutil.GenerateToken(user.ID, user.Email, user.Role, authTokenDuration)
@@ -150,7 +145,6 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		Name:     "auth_token",
 		Value:    token,
 		Path:     "/",
-		MaxAge:   maxAgeSeconds,
 		HttpOnly: false, // Allow JavaScript to read it
 		Secure:   false, // false for HTTP localhost
 		SameSite: http.SameSiteLaxMode,
@@ -231,7 +225,6 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	}
 
 	authTokenDuration := getAuthTokenDuration()
-	maxAgeSeconds := getAuthTokenMaxAgeSeconds(authTokenDuration)
 
 	// Generate JWT token with configurable duration
 	token, err := jwtutil.GenerateToken(user.ID, user.Email, user.Role, authTokenDuration)
@@ -246,7 +239,6 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		Name:     "auth_token",
 		Value:    token,
 		Path:     "/",
-		MaxAge:   maxAgeSeconds,
 		HttpOnly: false, // Allow JavaScript to read it
 		Secure:   false, // false for HTTP localhost
 		SameSite: http.SameSiteLaxMode,
@@ -389,7 +381,6 @@ func (h *AuthHandler) GoogleAuth(w http.ResponseWriter, r *http.Request) {
 	}
 
 	authTokenDuration := getAuthTokenDuration()
-	maxAgeSeconds := getAuthTokenMaxAgeSeconds(authTokenDuration)
 
 	token, err := jwtutil.GenerateToken(user.ID, user.Email, user.Role, authTokenDuration)
 	if err != nil {
@@ -402,7 +393,6 @@ func (h *AuthHandler) GoogleAuth(w http.ResponseWriter, r *http.Request) {
 		Name:     "auth_token",
 		Value:    token,
 		Path:     "/",
-		MaxAge:   maxAgeSeconds,
 		HttpOnly: false,
 		Secure:   false,
 		SameSite: http.SameSiteLaxMode,

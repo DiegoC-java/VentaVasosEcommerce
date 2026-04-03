@@ -45,16 +45,6 @@ function isJwtExpired(token: string): boolean {
   return Date.now() >= exp * 1000;
 }
 
-function getAuthTokenFromStorage(): string | null {
-  if (typeof window === 'undefined') return null;
-
-  try {
-    return localStorage.getItem('auth_token');
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Obtiene token para llamadas API en cliente.
  * Prioriza cookie tradicional y hace fallback a sesion de NextAuth.
@@ -67,17 +57,6 @@ export async function getApiAuthToken(): Promise<string | null> {
       return null;
     }
     return cookieToken;
-  }
-
-  const storageToken = getAuthTokenFromStorage();
-  if (storageToken) {
-    if (isJwtExpired(storageToken)) {
-      clearAuthToken();
-      return null;
-    }
-
-    document.cookie = buildAuthCookie(storageToken);
-    return storageToken;
   }
 
   if (typeof window === 'undefined') return null;
@@ -121,10 +100,4 @@ export function isAuthenticated(): boolean {
 export function clearAuthToken(): void {
   if (typeof window === 'undefined') return;
   document.cookie = `${AUTH_TOKEN_COOKIE_NAME}=; Max-Age=0; path=/;`;
-
-  try {
-    localStorage.removeItem('auth_token');
-  } catch {
-    // Ignorar errores de storage en contextos restringidos
-  }
 }

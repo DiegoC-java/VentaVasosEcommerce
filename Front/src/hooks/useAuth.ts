@@ -48,7 +48,6 @@ export function useAuth(options: UseAuthOptions = {}) {
     if (resultado.exito && resultado.usuario) {
       if (resultado.token && typeof window !== 'undefined') {
         document.cookie = buildAuthCookie(resultado.token);
-        localStorage.setItem('auth_token', resultado.token);
       }
 
       if (tieneCarritoInvitado()) {

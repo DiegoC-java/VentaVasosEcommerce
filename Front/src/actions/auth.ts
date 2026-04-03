@@ -2,7 +2,7 @@
 
 // import { verificarRateLimit } from '@/lib/rateLimit'; // DESHABILITADO TEMPORALMENTE
 import { RegisterSchema, LoginSchema } from '@/lib/validations';
-import { AUTH_TOKEN_COOKIE_NAME, AUTH_TOKEN_MAX_AGE_SECONDS } from '@/lib/session-config';
+import { AUTH_TOKEN_COOKIE_NAME } from '@/lib/session-config';
 import { cookies, headers } from 'next/headers';
 
 const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
@@ -65,7 +65,6 @@ export async function register(datos: unknown) {
       secure: secureCookie,
       sameSite: 'lax',
       path: '/',
-      maxAge: AUTH_TOKEN_MAX_AGE_SECONDS,
     });
 
     return {
@@ -122,7 +121,6 @@ export async function login(datos: unknown) {
       secure: secureCookie,
       sameSite: 'lax',
       path: '/',
-      maxAge: AUTH_TOKEN_MAX_AGE_SECONDS,
     });
 
     return {
