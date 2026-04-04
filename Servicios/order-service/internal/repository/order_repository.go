@@ -25,10 +25,24 @@ type OrderRepository struct {
 }
 
 func NewOrderRepository(db *pgxpool.Pool, redis *redis.Client) *OrderRepository {
-	return &OrderRepository{
+	r := &OrderRepository{
 		db:    db,
 		redis: redis,
 	}
+
+	// Backward-compatible schema guard for coupon scope by material.
+	_ = r.ensureCouponSchema(context.Background())
+
+	return r
+}
+
+func (r *OrderRepository) ensureCouponSchema(ctx context.Context) error {
+	query := `
+		ALTER TABLE coupons
+		ADD COLUMN IF NOT EXISTS target_material VARCHAR(50)
+	`
+	_, err := r.db.Exec(ctx, query)
+	return err
 }
 
 // isDeadlockError checks if the error is a deadlock or serialization failure
@@ -415,9 +429,9 @@ func (r *OrderRepository) GetOrderNotificationData(ctx context.Context, orderID 
 }
 
 // Coupon operations
-func (r *OrderRepository) ValidateCoupon(ctx context.Context, code string, userID int, subtotal float64) (*models.Coupon, error) {
+func (r *OrderRepository) ValidateCoupon(ctx context.Context, code string, userID int, subtotal float64, productIDs []int) (*models.Coupon, error) {
 	query := `
-		SELECT id, code, discount_type, discount_value, min_purchase_amount, 
+		SELECT id, code, discount_type, discount_value, target_material, min_purchase_amount,
 		       max_discount_amount, usage_limit, used_count, is_active, 
 		       valid_from, valid_until, created_at, updated_at
 		FROM coupons
@@ -430,6 +444,7 @@ func (r *OrderRepository) ValidateCoupon(ctx context.Context, code string, userI
 		&coupon.Code,
 		&coupon.DiscountType,
 		&coupon.DiscountValue,
+		&coupon.TargetMaterial,
 		&coupon.MinPurchaseAmount,
 		&coupon.MaxDiscountAmount,
 		&coupon.UsageLimit,
@@ -460,7 +475,62 @@ func (r *OrderRepository) ValidateCoupon(ctx context.Context, code string, userI
 		return nil, fmt.Errorf("monto mínimo de compra no alcanzado (mínimo: $%.0f)", coupon.MinPurchaseAmount)
 	}
 
+	if coupon.TargetMaterial != nil && strings.TrimSpace(*coupon.TargetMaterial) != "" {
+		ok, err := r.couponAppliesToProducts(ctx, *coupon.TargetMaterial, productIDs)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return nil, fmt.Errorf("cupón válido solo para vasos de %s", strings.ToLower(strings.ReplaceAll(*coupon.TargetMaterial, "_", " ")))
+		}
+	}
+
 	return &coupon, nil
+}
+
+func (r *OrderRepository) couponAppliesToProducts(ctx context.Context, targetMaterial string, productIDs []int) (bool, error) {
+	if len(productIDs) == 0 {
+		return false, nil
+	}
+
+	ids := make([]int32, 0, len(productIDs))
+	for _, id := range productIDs {
+		if id > 0 {
+			ids = append(ids, int32(id))
+		}
+	}
+	if len(ids) == 0 {
+		return false, nil
+	}
+
+	query := `
+		SELECT UPPER(COALESCE(material, ''))
+		FROM products
+		WHERE id = ANY($1::int[])
+	`
+
+	rows, err := r.db.Query(ctx, query, ids)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+
+	target := strings.ToUpper(strings.TrimSpace(targetMaterial))
+	for rows.Next() {
+		var material string
+		if err := rows.Scan(&material); err != nil {
+			return false, err
+		}
+		if strings.ToUpper(strings.TrimSpace(material)) == target {
+			return true, nil
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return false, err
+	}
+
+	return false, nil
 }
 
 func (r *OrderRepository) CalculateDiscount(coupon *models.Coupon, subtotal float64) float64 {
@@ -514,7 +584,7 @@ func (r *OrderRepository) ApplyCoupon(ctx context.Context, couponID, userID, ord
 
 func (r *OrderRepository) GetActiveCoupons(ctx context.Context) ([]models.Coupon, error) {
 	query := `
-		SELECT id, code, discount_type, discount_value, min_purchase_amount, 
+		SELECT id, code, discount_type, discount_value, target_material, min_purchase_amount,
 		       max_discount_amount, usage_limit, used_count, is_active, 
 		       valid_from, valid_until, created_at, updated_at
 		FROM coupons
@@ -537,6 +607,7 @@ func (r *OrderRepository) GetActiveCoupons(ctx context.Context) ([]models.Coupon
 			&coupon.Code,
 			&coupon.DiscountType,
 			&coupon.DiscountValue,
+			&coupon.TargetMaterial,
 			&coupon.MinPurchaseAmount,
 			&coupon.MaxDiscountAmount,
 			&coupon.UsageLimit,
@@ -554,6 +625,107 @@ func (r *OrderRepository) GetActiveCoupons(ctx context.Context) ([]models.Coupon
 	}
 
 	return coupons, rows.Err()
+}
+
+func (r *OrderRepository) GetAllCoupons(ctx context.Context) ([]models.Coupon, error) {
+	query := `
+		SELECT id, code, discount_type, discount_value, target_material, min_purchase_amount,
+		       max_discount_amount, usage_limit, used_count, is_active,
+		       valid_from, valid_until, created_at, updated_at
+		FROM coupons
+		ORDER BY created_at DESC
+	`
+
+	rows, err := r.db.Query(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var coupons []models.Coupon
+	for rows.Next() {
+		var coupon models.Coupon
+		err := rows.Scan(
+			&coupon.ID,
+			&coupon.Code,
+			&coupon.DiscountType,
+			&coupon.DiscountValue,
+			&coupon.TargetMaterial,
+			&coupon.MinPurchaseAmount,
+			&coupon.MaxDiscountAmount,
+			&coupon.UsageLimit,
+			&coupon.UsedCount,
+			&coupon.IsActive,
+			&coupon.ValidFrom,
+			&coupon.ValidUntil,
+			&coupon.CreatedAt,
+			&coupon.UpdatedAt,
+		)
+		if err != nil {
+			return nil, err
+		}
+		coupons = append(coupons, coupon)
+	}
+
+	return coupons, rows.Err()
+}
+
+func (r *OrderRepository) CreateCoupon(ctx context.Context, coupon *models.Coupon) error {
+	query := `
+		INSERT INTO coupons (
+			code, discount_type, discount_value, target_material,
+			min_purchase_amount, max_discount_amount, usage_limit,
+			is_active, valid_from, valid_until
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		RETURNING id, used_count, created_at, updated_at
+	`
+
+	return r.db.QueryRow(
+		ctx,
+		query,
+		strings.ToUpper(strings.TrimSpace(coupon.Code)),
+		coupon.DiscountType,
+		coupon.DiscountValue,
+		normalizeNullableUpper(coupon.TargetMaterial),
+		coupon.MinPurchaseAmount,
+		coupon.MaxDiscountAmount,
+		coupon.UsageLimit,
+		coupon.IsActive,
+		coupon.ValidFrom,
+		coupon.ValidUntil,
+	).Scan(&coupon.ID, &coupon.UsedCount, &coupon.CreatedAt, &coupon.UpdatedAt)
+}
+
+func (r *OrderRepository) DeleteCouponByID(ctx context.Context, id int) error {
+	cmdTag, err := r.db.Exec(ctx, `DELETE FROM coupons WHERE id = $1`, id)
+	if err != nil {
+		return err
+	}
+	if cmdTag.RowsAffected() == 0 {
+		return fmt.Errorf("cupón no encontrado")
+	}
+	return nil
+}
+
+func (r *OrderRepository) DeleteAllCoupons(ctx context.Context) (int64, error) {
+	cmdTag, err := r.db.Exec(ctx, `DELETE FROM coupons`)
+	if err != nil {
+		return 0, err
+	}
+	return cmdTag.RowsAffected(), nil
+}
+
+func normalizeNullableUpper(value *string) *string {
+	if value == nil {
+		return nil
+	}
+	trimmed := strings.TrimSpace(*value)
+	if trimmed == "" {
+		return nil
+	}
+	normalized := strings.ToUpper(trimmed)
+	return &normalized
 }
 
 func (r *OrderRepository) GetAllOrdersPaginated(ctx context.Context, page, limit int, status string) ([]*models.Order, int, error) {
@@ -579,7 +751,7 @@ func (r *OrderRepository) GetAllOrdersPaginated(ctx context.Context, page, limit
 		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
 		       status, payment_status, region, created_at, updated_at
 	` + baseQuery + ` ORDER BY created_at DESC LIMIT $` + fmt.Sprintf("%d", argPos) + ` OFFSET $` + fmt.Sprintf("%d", argPos+1)
-	
+
 	args = append(args, limit, offset)
 
 	rows, err := r.db.Query(ctx, selectQuery, args...)
@@ -644,7 +816,7 @@ func (r *OrderRepository) GetOrderItems(ctx context.Context, orderID int) ([]str
 		JOIN products p ON p.id = oi.product_id
 		WHERE oi.order_id = $1
 	`
-	
+
 	rows, err := r.db.Query(ctx, query, orderID)
 	if err != nil {
 		return nil, err

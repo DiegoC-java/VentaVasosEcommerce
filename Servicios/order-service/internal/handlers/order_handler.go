@@ -10,6 +10,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/order-service/internal/services"
+	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/models"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/response"
 )
 
@@ -483,8 +484,9 @@ func (h *OrderHandler) ValidateCoupon(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Code     string  `json:"code"`
-		Subtotal float64 `json:"subtotal"`
+		Code       string  `json:"code"`
+		Subtotal   float64 `json:"subtotal"`
+		ProductIDs []int   `json:"product_ids,omitempty"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -497,17 +499,17 @@ func (h *OrderHandler) ValidateCoupon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	coupon, discount, err := h.service.ValidateCoupon(ctx, req.Code, userID, req.Subtotal)
+	coupon, discount, err := h.service.ValidateCoupon(ctx, req.Code, userID, req.Subtotal, req.ProductIDs)
 	if err != nil {
 		response.BadRequest(w, err.Error())
 		return
 	}
 
 	result := map[string]interface{}{
-		"valid":            true,
-		"coupon":           coupon,
-		"discount_amount":  discount,
-		"final_amount":     req.Subtotal - discount,
+		"valid":           true,
+		"coupon":          coupon,
+		"discount_amount": discount,
+		"final_amount":    req.Subtotal - discount,
 	}
 
 	response.Success(w, result)
@@ -525,3 +527,132 @@ func (h *OrderHandler) GetActiveCoupons(w http.ResponseWriter, r *http.Request) 
 	response.Success(w, coupons)
 }
 
+func (h *OrderHandler) GetAllCoupons(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	coupons, err := h.service.GetAllCoupons(ctx)
+	if err != nil {
+		response.InternalError(w, "Failed to get coupons")
+		return
+	}
+
+	response.Success(w, coupons)
+}
+
+func (h *OrderHandler) CreateCoupon(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	var req struct {
+		Code              string   `json:"code"`
+		DiscountType      string   `json:"discount_type"`
+		DiscountValue     float64  `json:"discount_value"`
+		TargetMaterial    *string  `json:"target_material,omitempty"`
+		MinPurchaseAmount float64  `json:"min_purchase_amount"`
+		MaxDiscountAmount *float64 `json:"max_discount_amount,omitempty"`
+		UsageLimit        *int     `json:"usage_limit,omitempty"`
+		IsActive          *bool    `json:"is_active,omitempty"`
+		ValidFrom         *string  `json:"valid_from,omitempty"`
+		ValidUntil        *string  `json:"valid_until,omitempty"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if req.Code == "" {
+		response.BadRequest(w, "Coupon code is required")
+		return
+	}
+	if req.DiscountType != "PERCENTAGE" && req.DiscountType != "FIXED" {
+		response.BadRequest(w, "discount_type must be PERCENTAGE or FIXED")
+		return
+	}
+	if req.DiscountValue <= 0 {
+		response.BadRequest(w, "discount_value must be greater than 0")
+		return
+	}
+	if req.DiscountType == "PERCENTAGE" && req.DiscountValue > 100 {
+		response.BadRequest(w, "percentage discount cannot be greater than 100")
+		return
+	}
+
+	now := time.Now()
+	validFrom := now
+	if req.ValidFrom != nil && *req.ValidFrom != "" {
+		parsed, err := time.Parse(time.RFC3339, *req.ValidFrom)
+		if err != nil {
+			response.BadRequest(w, "valid_from must be RFC3339")
+			return
+		}
+		validFrom = parsed
+	}
+
+	var validUntil *time.Time
+	if req.ValidUntil != nil && *req.ValidUntil != "" {
+		parsed, err := time.Parse(time.RFC3339, *req.ValidUntil)
+		if err != nil {
+			response.BadRequest(w, "valid_until must be RFC3339")
+			return
+		}
+		validUntil = &parsed
+	}
+
+	isActive := true
+	if req.IsActive != nil {
+		isActive = *req.IsActive
+	}
+
+	modelCoupon := &models.Coupon{
+		Code:              req.Code,
+		DiscountType:      req.DiscountType,
+		DiscountValue:     req.DiscountValue,
+		TargetMaterial:    req.TargetMaterial,
+		MinPurchaseAmount: req.MinPurchaseAmount,
+		MaxDiscountAmount: req.MaxDiscountAmount,
+		UsageLimit:        req.UsageLimit,
+		IsActive:          isActive,
+		ValidFrom:         validFrom,
+		ValidUntil:        validUntil,
+	}
+
+	if err := h.service.CreateCoupon(ctx, modelCoupon); err != nil {
+		response.BadRequest(w, err.Error())
+		return
+	}
+
+	response.Success(w, modelCoupon)
+}
+
+func (h *OrderHandler) DeleteCoupon(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil || id <= 0 {
+		response.BadRequest(w, "Invalid coupon ID")
+		return
+	}
+
+	if err := h.service.DeleteCouponByID(ctx, id); err != nil {
+		response.BadRequest(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Coupon deleted successfully"})
+}
+
+func (h *OrderHandler) DeleteAllCoupons(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	deleted, err := h.service.DeleteAllCoupons(ctx)
+	if err != nil {
+		response.InternalError(w, "Failed to clear coupons")
+		return
+	}
+
+	response.Success(w, map[string]interface{}{
+		"message":       "Coupons cleared successfully",
+		"deleted_count": deleted,
+	})
+}

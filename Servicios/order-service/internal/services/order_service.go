@@ -73,11 +73,16 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddr
 		return nil, fmt.Errorf("no valid items in cart")
 	}
 
+	productIDs := make([]int, 0, len(orderItems))
+	for _, item := range orderItems {
+		productIDs = append(productIDs, item.ProductID)
+	}
+
 	// Apply coupon if provided
 	var discount float64
 	var couponPtr *string
 	if couponCode != "" {
-		coupon, discountAmount, err := s.ValidateCoupon(ctx, couponCode, userID, subtotal)
+		coupon, discountAmount, err := s.ValidateCoupon(ctx, couponCode, userID, subtotal, productIDs)
 		if err != nil {
 			logger.Error("Failed to validate coupon:", err)
 		} else {
@@ -107,7 +112,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddr
 
 	// If coupon was used, record the usage
 	if couponPtr != nil && discount > 0 {
-		if coupon, discountAmount, err := s.ValidateCoupon(ctx, *couponPtr, userID, subtotal); err == nil {
+		if coupon, discountAmount, err := s.ValidateCoupon(ctx, *couponPtr, userID, subtotal, productIDs); err == nil {
 			_ = s.repo.ApplyCoupon(ctx, coupon.ID, userID, order.ID, discountAmount)
 		}
 	}
@@ -487,12 +492,12 @@ func (s *OrderService) GenerateOrdersPDF(orders []*models.Order) ([]byte, error)
 
 	pdf.Ln(10)
 	pdf.SetFont("Arial", "B", 10)
-	
+
 	var totalAmount float64
 	for _, order := range orders {
 		totalAmount += order.TotalAmount
 	}
-	
+
 	pdf.Cell(0, 8, fmt.Sprintf("Total de ordenes: %d", len(orders)))
 	pdf.Ln(6)
 	pdf.Cell(0, 8, fmt.Sprintf("Monto total: $%.2f CLP", totalAmount))
@@ -506,8 +511,8 @@ func (s *OrderService) GenerateOrdersPDF(orders []*models.Order) ([]byte, error)
 }
 
 // Coupon operations
-func (s *OrderService) ValidateCoupon(ctx context.Context, code string, userID int, subtotal float64) (*models.Coupon, float64, error) {
-	coupon, err := s.repo.ValidateCoupon(ctx, code, userID, subtotal)
+func (s *OrderService) ValidateCoupon(ctx context.Context, code string, userID int, subtotal float64, productIDs []int) (*models.Coupon, float64, error) {
+	coupon, err := s.repo.ValidateCoupon(ctx, code, userID, subtotal, productIDs)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -515,11 +520,11 @@ func (s *OrderService) ValidateCoupon(ctx context.Context, code string, userID i
 	discount := s.repo.CalculateDiscount(coupon, subtotal)
 
 	logger.WithFields(logrus.Fields{
-		"coupon_code":     coupon.Code,
-		"user_id":         userID,
-		"subtotal":        subtotal,
-		"discount":        discount,
-		"discount_type":   coupon.DiscountType,
+		"coupon_code":   coupon.Code,
+		"user_id":       userID,
+		"subtotal":      subtotal,
+		"discount":      discount,
+		"discount_type": coupon.DiscountType,
 	}).Info("Coupon validated successfully")
 
 	return coupon, discount, nil
@@ -533,3 +538,18 @@ func (s *OrderService) GetActiveCoupons(ctx context.Context) ([]models.Coupon, e
 	return s.repo.GetActiveCoupons(ctx)
 }
 
+func (s *OrderService) GetAllCoupons(ctx context.Context) ([]models.Coupon, error) {
+	return s.repo.GetAllCoupons(ctx)
+}
+
+func (s *OrderService) CreateCoupon(ctx context.Context, coupon *models.Coupon) error {
+	return s.repo.CreateCoupon(ctx, coupon)
+}
+
+func (s *OrderService) DeleteCouponByID(ctx context.Context, id int) error {
+	return s.repo.DeleteCouponByID(ctx, id)
+}
+
+func (s *OrderService) DeleteAllCoupons(ctx context.Context) (int64, error) {
+	return s.repo.DeleteAllCoupons(ctx)
+}

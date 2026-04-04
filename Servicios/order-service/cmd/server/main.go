@@ -68,6 +68,10 @@ func main() {
 	api.HandleFunc("/admin/reports/sales", orderHandler.GetSalesReport).Methods("GET")
 	api.HandleFunc("/admin/reports/orders/csv", orderHandler.ExportOrdersCSV).Methods("GET")
 	api.HandleFunc("/admin/reports/orders/pdf", orderHandler.ExportOrdersPDF).Methods("GET")
+	api.HandleFunc("/admin/coupons", orderHandler.GetAllCoupons).Methods("GET")
+	api.HandleFunc("/admin/coupons", orderHandler.CreateCoupon).Methods("POST")
+	api.HandleFunc("/admin/coupons", orderHandler.DeleteAllCoupons).Methods("DELETE")
+	api.HandleFunc("/admin/coupons/{id}", orderHandler.DeleteCoupon).Methods("DELETE")
 
 	// Coupon endpoints
 	api.HandleFunc("/coupons/validate", orderHandler.ValidateCoupon).Methods("POST")

@@ -9,6 +9,7 @@ export interface Coupon {
   code: string;
   discount_type: 'PERCENTAGE' | 'FIXED';
   discount_value: number;
+  target_material?: string;
   min_purchase_amount: number;
   max_discount_amount?: number;
   usage_limit?: number;
@@ -25,6 +26,19 @@ export interface CouponValidationResult {
   coupon: Coupon;
   discount_amount: number;
   final_amount: number;
+}
+
+export interface CreateCouponRequest {
+  code: string;
+  discount_type: 'PERCENTAGE' | 'FIXED';
+  discount_value: number;
+  target_material?: string;
+  min_purchase_amount: number;
+  max_discount_amount?: number;
+  usage_limit?: number;
+  is_active?: boolean;
+  valid_from?: string;
+  valid_until?: string;
 }
 
 function normalizeCouponsPayload(payload: unknown): Coupon[] {
@@ -51,10 +65,15 @@ function normalizeCouponsPayload(payload: unknown): Coupon[] {
 /**
  * Valida un cupón y calcula el descuento
  */
-export async function validateCoupon(code: string, subtotal: number): Promise<CouponValidationResult> {
+export async function validateCoupon(
+  code: string,
+  subtotal: number,
+  productIds?: number[]
+): Promise<CouponValidationResult> {
   return apiClient.post<CouponValidationResult>('/coupons/validate', {
     code: code.toUpperCase(),
     subtotal,
+    product_ids: productIds,
   });
 }
 
@@ -64,6 +83,27 @@ export async function validateCoupon(code: string, subtotal: number): Promise<Co
 export async function getActiveCoupons(): Promise<Coupon[]> {
   const payload = await apiClient.get<unknown>('/coupons');
   return normalizeCouponsPayload(payload);
+}
+
+export async function getAdminCoupons(): Promise<Coupon[]> {
+  const payload = await apiClient.get<unknown>('/admin/coupons');
+  return normalizeCouponsPayload(payload);
+}
+
+export async function createCoupon(data: CreateCouponRequest): Promise<Coupon> {
+  return apiClient.post<Coupon>('/admin/coupons', {
+    ...data,
+    code: data.code.toUpperCase().trim(),
+    target_material: data.target_material?.trim() || undefined,
+  });
+}
+
+export async function deleteCoupon(id: number): Promise<{ message: string }> {
+  return apiClient.delete<{ message: string }>(`/admin/coupons/${id}`);
+}
+
+export async function clearCoupons(): Promise<{ message: string; deleted_count: number }> {
+  return apiClient.delete<{ message: string; deleted_count: number }>('/admin/coupons');
 }
 
 /**

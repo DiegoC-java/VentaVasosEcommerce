@@ -94,6 +94,8 @@ func main() {
 	adminRoutes.HandleFunc("/reports/orders/csv", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
 	adminRoutes.HandleFunc("/reports/orders/pdf", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
 	adminRoutes.HandleFunc("/reports/inventory", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")
+	adminRoutes.HandleFunc("/coupons", serviceProxy.ProxyToOrder).Methods("GET", "POST", "DELETE", "OPTIONS")
+	adminRoutes.HandleFunc("/coupons/{id:[0-9]+}", serviceProxy.ProxyToOrder).Methods("DELETE", "OPTIONS")
 
 	// General protected routes (Cart & Orders)
 	protected.HandleFunc("/cart", serviceProxy.ProxyToOrder).Methods("GET", "DELETE", "OPTIONS")
