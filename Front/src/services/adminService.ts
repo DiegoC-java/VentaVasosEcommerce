@@ -305,6 +305,10 @@ export async function updateOrder(
   return apiClient.patch<{ message: string }>(`/admin/orders/${orderId}`, data);
 }
 
+export async function deleteOrder(orderId: number): Promise<{ message: string }> {
+  return apiClient.delete<{ message: string }>(`/admin/orders/${orderId}`);
+}
+
 export async function createManualOrder(
   data: CreateManualOrderInput
 ): Promise<Order> {

@@ -414,6 +414,17 @@ func (s *OrderService) UpdateOrderAdmin(ctx context.Context, orderID int, delive
 	return s.repo.UpdateOrderAdmin(ctx, orderID, deliveryAddress, region)
 }
 
+func (s *OrderService) DeleteOrderAdmin(ctx context.Context, orderID int) error {
+	if err := s.repo.DeleteOrderAdmin(ctx, orderID); err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "foreign key") {
+			return fmt.Errorf("cannot delete order with shipment/related records")
+		}
+		return err
+	}
+
+	return nil
+}
+
 func (s *OrderService) CreateManualOrder(ctx context.Context, userID int, deliveryAddress, region string, items []ManualOrderItemInput) (*models.Order, error) {
 	if userID <= 0 {
 		return nil, fmt.Errorf("user_id is required")

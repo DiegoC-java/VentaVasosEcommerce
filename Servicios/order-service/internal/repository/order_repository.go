@@ -218,6 +218,56 @@ func (r *OrderRepository) UpdateOrderAdmin(ctx context.Context, orderID int, del
 	return nil
 }
 
+func (r *OrderRepository) DeleteOrderAdmin(ctx context.Context, orderID int) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	// Remove logistics dependencies first (returns/updates/shipment) to satisfy FK constraints.
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM logistics.returns
+		WHERE shipment_id IN (
+			SELECT id FROM logistics.shipments WHERE order_id = $1
+		)
+	`, orderID); err != nil {
+		return err
+	}
+
+	if _, err := tx.Exec(ctx, `
+		DELETE FROM logistics.shipment_updates
+		WHERE shipment_id IN (
+			SELECT id FROM logistics.shipments WHERE order_id = $1
+		)
+	`, orderID); err != nil {
+		return err
+	}
+
+	if _, err := tx.Exec(ctx, `DELETE FROM logistics.shipments WHERE order_id = $1`, orderID); err != nil {
+		return err
+	}
+
+	// Remove items first to avoid legacy FK differences across environments.
+	if _, err := tx.Exec(ctx, `DELETE FROM order_items WHERE order_id = $1`, orderID); err != nil {
+		return err
+	}
+
+	cmdTag, err := tx.Exec(ctx, `DELETE FROM orders WHERE id = $1`, orderID)
+	if err != nil {
+		return err
+	}
+	if cmdTag.RowsAffected() == 0 {
+		return fmt.Errorf("order not found")
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 // GetByID retrieves an order and its items
 func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, []models.OrderItem, error) {
 	// Get order including discount fields

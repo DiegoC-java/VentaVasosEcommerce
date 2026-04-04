@@ -376,6 +376,23 @@ func (h *OrderHandler) UpdateOrderAdmin(w http.ResponseWriter, r *http.Request) 
 	response.Success(w, map[string]string{"message": "Order updated successfully"})
 }
 
+func (h *OrderHandler) DeleteOrderAdmin(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid order ID")
+		return
+	}
+
+	if err := h.service.DeleteOrderAdmin(ctx, id); err != nil {
+		response.BadRequest(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Order deleted successfully"})
+}
+
 func (h *OrderHandler) CreateManualOrder(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 

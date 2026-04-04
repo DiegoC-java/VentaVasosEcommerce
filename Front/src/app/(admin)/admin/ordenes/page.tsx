@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { createManualOrder, getOrdersPaginated, updateOrder, updateOrderStatus, updatePaymentStatus } from '@/services/adminService';
+import { createManualOrder, deleteOrder, getOrdersPaginated, updateOrder, updateOrderStatus, updatePaymentStatus } from '@/services/adminService';
 import { Pagination } from '@/components/Pagination';
 import { Order } from '@/services/orderService';
 import { getProducts, Product } from '@/services/catalogService';
@@ -94,6 +94,21 @@ export default function OrdenesAdminPage() {
     } catch (error: any) {
       console.error('Error updating payment status:', error);
       alert(error.message || 'Error al actualizar el estado de pago');
+    }
+  };
+
+  const handleDeleteOrder = async (order: Order) => {
+    if (!confirm(`¿Borrar la orden ${order.order_number}? Esta acción no se puede deshacer.`)) {
+      return;
+    }
+
+    try {
+      await deleteOrder(order.id);
+      alert('Orden borrada exitosamente');
+      fetchOrders();
+    } catch (error: any) {
+      console.error('Error deleting order:', error);
+      alert(error.message || 'No se pudo borrar la orden');
     }
   };
 
@@ -637,6 +652,12 @@ export default function OrdenesAdminPage() {
                           onClick={() => handleEditOrder(order)}
                         >
                           ✏️ Editar
+                        </button>
+                        <button
+                          className="admin-btn admin-btn-danger admin-btn-sm"
+                          onClick={() => handleDeleteOrder(order)}
+                        >
+                          🗑️ Borrar
                         </button>
                       </div>
                     </td>
