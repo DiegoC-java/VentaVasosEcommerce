@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getOrdersPaginated, updateOrderStatus, updatePaymentStatus } from '@/services/adminService';
+import { createManualOrder, getOrdersPaginated, updateOrder, updateOrderStatus, updatePaymentStatus } from '@/services/adminService';
 import { Pagination } from '@/components/Pagination';
 import { Order } from '@/services/orderService';
+import { getProducts, Product } from '@/services/catalogService';
+import { CHILE_REGIONS } from '@/constants/checkout';
 
 export default function OrdenesAdminPage() {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -14,11 +16,39 @@ export default function OrdenesAdminPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [creatingOrder, setCreatingOrder] = useState(false);
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editAddress, setEditAddress] = useState('');
+  const [editRegion, setEditRegion] = useState('Metropolitana');
+  const [editStatus, setEditStatus] = useState<Order['status']>('PENDING');
+  const [editPaymentStatus, setEditPaymentStatus] = useState<Order['payment_status']>('PENDING');
+  const [manualUserId, setManualUserId] = useState('');
+  const [manualAddress, setManualAddress] = useState('');
+  const [manualRegion, setManualRegion] = useState('Metropolitana');
+  const [products, setProducts] = useState<Product[]>([]);
+  const [manualItems, setManualItems] = useState<Array<{ sku: string; quantity: string; unit_price: string }>>([
+    { sku: '', quantity: '1', unit_price: '' },
+  ]);
   const limit = 20;
 
   useEffect(() => {
     fetchOrders();
   }, [currentPage, filterStatus]);
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const fetchProducts = async () => {
+    try {
+      const result = await getProducts({ limit: 1000, in_stock: true, sort: 'name_asc' });
+      setProducts(result.products || []);
+    } catch (error) {
+      console.error('Error fetching products for manual order:', error);
+    }
+  };
 
   const fetchOrders = async () => {
     try {
@@ -64,6 +94,124 @@ export default function OrdenesAdminPage() {
     } catch (error: any) {
       console.error('Error updating payment status:', error);
       alert(error.message || 'Error al actualizar el estado de pago');
+    }
+  };
+
+  const handleEditOrder = (order: Order) => {
+    setEditingOrder(order);
+    setEditAddress(order.delivery_address || '');
+    setEditRegion(order.region || 'Metropolitana');
+    setEditStatus(order.status);
+    setEditPaymentStatus(order.payment_status);
+  };
+
+  const handleSaveOrderEdit = async () => {
+    if (!editingOrder) return;
+    if (!editAddress.trim()) {
+      alert('La dirección es obligatoria');
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      await updateOrder(editingOrder.id, {
+        delivery_address: editAddress.trim(),
+        region: editRegion.trim() || 'Metropolitana',
+      });
+
+      if (editStatus !== editingOrder.status) {
+        await updateOrderStatus(editingOrder.id, editStatus);
+      }
+
+      if (editPaymentStatus !== editingOrder.payment_status) {
+        await updatePaymentStatus(editingOrder.id, editPaymentStatus);
+      }
+
+      alert('Orden actualizada exitosamente');
+      setEditingOrder(null);
+      fetchOrders();
+    } catch (error: any) {
+      console.error('Error updating order:', error);
+      alert(error.message || 'Error al editar la orden');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const updateManualItem = (index: number, field: 'sku' | 'quantity' | 'unit_price', value: string) => {
+    setManualItems((prev) =>
+      prev.map((item, i) => {
+        if (i !== index) return item;
+
+        const next = { ...item, [field]: value };
+        if (field === 'sku') {
+          const selected = products.find((product) => product.sku === value);
+          if (selected && !next.unit_price) {
+            next.unit_price = String(Math.round(selected.base_price_clp));
+          }
+        }
+
+        return next;
+      })
+    );
+  };
+
+  const addManualItem = () => {
+    setManualItems((prev) => [...prev, { sku: '', quantity: '1', unit_price: '' }]);
+  };
+
+  const removeManualItem = (index: number) => {
+    setManualItems((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const resetManualForm = () => {
+    setManualUserId('');
+    setManualAddress('');
+    setManualRegion('Metropolitana');
+    setManualItems([{ sku: '', quantity: '1', unit_price: '' }]);
+  };
+
+  const handleCreateManualOrder = async () => {
+    const userId = Number(manualUserId);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      alert('Ingresa un user_id válido');
+      return;
+    }
+    if (!manualAddress.trim()) {
+      alert('La dirección es obligatoria');
+      return;
+    }
+
+    const parsedItems = manualItems
+      .map((item) => ({
+        sku: item.sku.trim(),
+        quantity: Number(item.quantity),
+        unit_price: item.unit_price.trim() ? Number(item.unit_price) : undefined,
+      }))
+      .filter((item) => item.sku && item.quantity > 0 && (!item.unit_price || item.unit_price > 0));
+
+    if (parsedItems.length === 0) {
+      alert('Debes agregar al menos un item válido (SKU y cantidad)');
+      return;
+    }
+
+    setCreatingOrder(true);
+    try {
+      const order = await createManualOrder({
+        user_id: userId,
+        delivery_address: manualAddress.trim(),
+        region: manualRegion.trim() || 'Metropolitana',
+        items: parsedItems,
+      });
+      alert(`Orden manual creada: ${order.order_number}`);
+      setShowCreateForm(false);
+      resetManualForm();
+      fetchOrders();
+    } catch (error: any) {
+      console.error('Error creating manual order:', error);
+      alert(error.message || 'Error al crear orden manual');
+    } finally {
+      setCreatingOrder(false);
     }
   };
 
@@ -141,11 +289,202 @@ export default function OrdenesAdminPage() {
       <div className="admin-header">
         <h1 className="admin-header-title">Gestión de Órdenes</h1>
         <div className="admin-header-actions">
+          <button
+            className="admin-btn admin-btn-primary"
+            onClick={() => setShowCreateForm((prev) => !prev)}
+          >
+            ➕ Crear Orden Manual
+          </button>
           <button className="admin-btn admin-btn-secondary" onClick={fetchOrders}>
             🔄 Refrescar
           </button>
         </div>
       </div>
+
+      {showCreateForm && (
+        <div
+          className="admin-modal-overlay"
+          onClick={() => {
+            setShowCreateForm(false);
+            resetManualForm();
+          }}
+        >
+          <div className="admin-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '920px' }}>
+            <div className="admin-modal-header">
+              <h3 className="admin-modal-title">Crear orden manual (respaldo)</h3>
+              <button
+                className="admin-modal-close"
+                onClick={() => {
+                  setShowCreateForm(false);
+                  resetManualForm();
+                }}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="admin-modal-body">
+              <div className="admin-form-grid" style={{ marginBottom: '16px' }}>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">User ID</label>
+                  <input className="admin-form-input" value={manualUserId} onChange={(e) => setManualUserId(e.target.value)} placeholder="Ej: 1" />
+                </div>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Región</label>
+                  <select className="admin-form-select" value={manualRegion} onChange={(e) => setManualRegion(e.target.value)}>
+                    {CHILE_REGIONS.map((region) => (
+                      <option key={region} value={region}>
+                        {region}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="admin-form-group" style={{ marginBottom: '16px' }}>
+                <label className="admin-form-label">Dirección de entrega</label>
+                <input className="admin-form-input" value={manualAddress} onChange={(e) => setManualAddress(e.target.value)} placeholder="Av. Siempre Viva 123" />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <label className="admin-form-label" style={{ marginBottom: 0 }}>Items de la orden</label>
+                <button className="admin-btn admin-btn-secondary admin-btn-sm" onClick={addManualItem}>+ Agregar item</button>
+              </div>
+
+              {manualItems.map((item, index) => (
+                <div key={index} className="admin-form-grid" style={{ marginBottom: '10px', alignItems: 'end' }}>
+                  <div className="admin-form-group">
+                    <label className="admin-form-label">Producto (SKU)</label>
+                    <select
+                      className="admin-form-select"
+                      value={item.sku}
+                      onChange={(e) => updateManualItem(index, 'sku', e.target.value)}
+                    >
+                      <option value="">Selecciona un SKU</option>
+                      {products.map((product) => (
+                        <option key={`${product.id}-${product.sku}`} value={product.sku}>
+                          {product.sku} - {product.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="admin-form-group">
+                    <label className="admin-form-label">Cantidad</label>
+                    <input className="admin-form-input" value={item.quantity} onChange={(e) => updateManualItem(index, 'quantity', e.target.value)} placeholder="1" />
+                  </div>
+                  <div className="admin-form-group">
+                    <label className="admin-form-label">Precio Unitario (opcional)</label>
+                    <input className="admin-form-input" value={item.unit_price} onChange={(e) => updateManualItem(index, 'unit_price', e.target.value)} placeholder="Se completa desde SKU" />
+                  </div>
+                  <div>
+                    <button
+                      className="admin-btn admin-btn-danger admin-btn-sm"
+                      onClick={() => removeManualItem(index)}
+                      disabled={manualItems.length === 1}
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="admin-modal-footer">
+              <button className="admin-btn admin-btn-secondary" onClick={() => { setShowCreateForm(false); resetManualForm(); }}>
+                Cancelar
+              </button>
+              <button className="admin-btn admin-btn-primary" onClick={handleCreateManualOrder} disabled={creatingOrder}>
+                {creatingOrder ? 'Creando...' : 'Crear Orden'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingOrder && (
+        <div className="admin-modal-overlay" onClick={() => setEditingOrder(null)}>
+          <div className="admin-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '760px' }}>
+            <div className="admin-modal-header">
+              <h3 className="admin-modal-title">Editar orden {editingOrder.order_number}</h3>
+              <button className="admin-modal-close" onClick={() => setEditingOrder(null)}>×</button>
+            </div>
+
+            <div className="admin-modal-body">
+              <div className="admin-form-grid" style={{ marginBottom: '16px' }}>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">User ID</label>
+                  <input className="admin-form-input" value={String(editingOrder.user_id)} disabled />
+                </div>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Total</label>
+                  <input className="admin-form-input" value={formatCurrency(editingOrder.total_clp)} disabled />
+                </div>
+              </div>
+
+              <div className="admin-form-group" style={{ marginBottom: '16px' }}>
+                <label className="admin-form-label">Dirección de entrega</label>
+                <input
+                  className="admin-form-input"
+                  value={editAddress}
+                  onChange={(e) => setEditAddress(e.target.value)}
+                  placeholder="Dirección"
+                />
+              </div>
+
+              <div className="admin-form-grid" style={{ marginBottom: '16px' }}>
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Región</label>
+                  <select className="admin-form-select" value={editRegion} onChange={(e) => setEditRegion(e.target.value)}>
+                    {CHILE_REGIONS.map((region) => (
+                      <option key={region} value={region}>
+                        {region}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Estado orden</label>
+                  <select
+                    className="admin-form-select"
+                    value={editStatus}
+                    onChange={(e) => setEditStatus(e.target.value as Order['status'])}
+                  >
+                    <option value="PENDING">PENDING</option>
+                    <option value="CONFIRMED">CONFIRMED</option>
+                    <option value="DISPATCHED">DISPATCHED</option>
+                    <option value="IN_TRANSIT">IN_TRANSIT</option>
+                    <option value="DELIVERED">DELIVERED</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                  </select>
+                </div>
+
+                <div className="admin-form-group">
+                  <label className="admin-form-label">Estado pago</label>
+                  <select
+                    className="admin-form-select"
+                    value={editPaymentStatus}
+                    onChange={(e) => setEditPaymentStatus(e.target.value as Order['payment_status'])}
+                  >
+                    <option value="PENDING">PENDING</option>
+                    <option value="APPROVED">APPROVED</option>
+                    <option value="REJECTED">REJECTED</option>
+                    <option value="REFUNDED">REFUNDED</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="admin-modal-footer">
+              <button className="admin-btn admin-btn-secondary" onClick={() => setEditingOrder(null)}>
+                Cancelar
+              </button>
+              <button className="admin-btn admin-btn-primary" onClick={handleSaveOrderEdit} disabled={savingEdit}>
+                {savingEdit ? 'Guardando...' : 'Guardar cambios'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Stats Rápidas */}
       <div className="admin-stats-grid" style={{ marginBottom: '30px' }}>
@@ -293,6 +632,12 @@ export default function OrdenesAdminPage() {
                             💰 Aprobar Pago
                           </button>
                         )}
+                        <button
+                          className="admin-btn admin-btn-secondary admin-btn-sm"
+                          onClick={() => handleEditOrder(order)}
+                        >
+                          ✏️ Editar
+                        </button>
                       </div>
                     </td>
                   </tr>

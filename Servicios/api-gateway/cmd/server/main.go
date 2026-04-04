@@ -83,6 +83,8 @@ func main() {
 	adminRoutes.Use(middleware.RequireRole("ADMIN"))
 
 	adminRoutes.HandleFunc("/orders", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
+	adminRoutes.HandleFunc("/orders/manual", serviceProxy.ProxyToOrder).Methods("POST", "OPTIONS")
+	adminRoutes.HandleFunc("/orders/{id:[0-9]+}", serviceProxy.ProxyToOrder).Methods("PATCH", "OPTIONS")
 	adminRoutes.HandleFunc("/orders/{id:[0-9]+}/status", serviceProxy.ProxyToOrder).Methods("PATCH", "OPTIONS")
 	adminRoutes.HandleFunc("/orders/{id:[0-9]+}/payment-status", serviceProxy.ProxyToOrder).Methods("PATCH", "OPTIONS")
 	adminRoutes.HandleFunc("/users", authHandler.GetAllUsers).Methods("GET", "OPTIONS")

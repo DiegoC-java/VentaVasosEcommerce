@@ -130,6 +130,7 @@ model Order {
   paymentMethod      String?     @map("payment_method") @db.VarChar(50)
   mercadoPagoId      String?     @map("mercado_pago_id") @db.VarChar(255)
   region             String      @db.VarChar(50)
+  deliveryAddress    String?     @map("delivery_address") @db.Text
   createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt          DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
   estimatedDelivery  DateTime?   @map("estimated_delivery") @db.Timestamp(6)

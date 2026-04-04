@@ -349,6 +349,70 @@ func (h *OrderHandler) UpdatePaymentStatus(w http.ResponseWriter, r *http.Reques
 	response.Success(w, map[string]string{"message": "Payment status updated"})
 }
 
+func (h *OrderHandler) UpdateOrderAdmin(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil {
+		response.BadRequest(w, "Invalid order ID")
+		return
+	}
+
+	var req struct {
+		DeliveryAddress string `json:"delivery_address"`
+		Region          string `json:"region"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if err := h.service.UpdateOrderAdmin(ctx, id, req.DeliveryAddress, req.Region); err != nil {
+		response.BadRequest(w, err.Error())
+		return
+	}
+
+	response.Success(w, map[string]string{"message": "Order updated successfully"})
+}
+
+func (h *OrderHandler) CreateManualOrder(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	var req struct {
+		UserID          int    `json:"user_id"`
+		DeliveryAddress string `json:"delivery_address"`
+		Region          string `json:"region"`
+		Items           []struct {
+			SKU       string   `json:"sku"`
+			Quantity  int      `json:"quantity"`
+			UnitPrice *float64 `json:"unit_price"`
+		} `json:"items"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	items := make([]services.ManualOrderItemInput, 0, len(req.Items))
+	for _, it := range req.Items {
+		items = append(items, services.ManualOrderItemInput{
+			SKU:       it.SKU,
+			Quantity:  it.Quantity,
+			UnitPrice: it.UnitPrice,
+		})
+	}
+
+	order, err := h.service.CreateManualOrder(ctx, req.UserID, req.DeliveryAddress, req.Region, items)
+	if err != nil {
+		response.BadRequest(w, err.Error())
+		return
+	}
+
+	response.Created(w, order)
+}
+
 func (h *OrderHandler) GetSalesReport(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 

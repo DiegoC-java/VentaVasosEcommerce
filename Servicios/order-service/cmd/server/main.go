@@ -62,6 +62,8 @@ func main() {
 
 	// Admin endpoints
 	api.HandleFunc("/admin/orders", orderHandler.GetAllOrders).Methods("GET")
+	api.HandleFunc("/admin/orders/manual", orderHandler.CreateManualOrder).Methods("POST")
+	api.HandleFunc("/admin/orders/{id}", orderHandler.UpdateOrderAdmin).Methods("PATCH")
 	api.HandleFunc("/admin/orders/{id}/status", orderHandler.UpdateOrderStatus).Methods("PATCH")
 	api.HandleFunc("/admin/orders/{id}/payment-status", orderHandler.UpdatePaymentStatus).Methods("PATCH")
 	api.HandleFunc("/admin/orders/{id}/cancel", orderHandler.CancelOrder).Methods("PATCH")

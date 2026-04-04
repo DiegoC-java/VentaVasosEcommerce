@@ -153,6 +153,24 @@ export interface OrderItem {
   price_clp_per_unit: number;
 }
 
+export interface ManualOrderItemInput {
+  sku: string;
+  quantity: number;
+  unit_price?: number;
+}
+
+export interface CreateManualOrderInput {
+  user_id: number;
+  delivery_address: string;
+  region?: string;
+  items: ManualOrderItemInput[];
+}
+
+export interface UpdateOrderInput {
+  delivery_address: string;
+  region?: string;
+}
+
 interface AdminOrderApiResponse {
   id: number;
   user_id: number;
@@ -161,6 +179,7 @@ interface AdminOrderApiResponse {
   total_amount?: number;
   status: string;
   payment_status: string;
+  region?: string;
   delivery_address?: string;
   created_at: string;
   updated_at: string;
@@ -184,6 +203,7 @@ function normalizeAdminOrder(order: AdminOrderApiResponse): Order {
     total_clp: asNumber(order?.total_clp ?? order?.total_amount),
     status: asString(order?.status, 'PENDING') as Order['status'],
     payment_status: asString(order?.payment_status, 'PENDING') as Order['payment_status'],
+    region: asString(order?.region),
     delivery_address: asString(order?.delivery_address),
     created_at: asString(order?.created_at),
     updated_at: asString(order?.updated_at),
@@ -276,6 +296,20 @@ export async function updateOrderStatus(
   return apiClient.patch<{ message: string }>(`/admin/orders/${orderId}/status`, {
     status
   });
+}
+
+export async function updateOrder(
+  orderId: number,
+  data: UpdateOrderInput
+): Promise<{ message: string }> {
+  return apiClient.patch<{ message: string }>(`/admin/orders/${orderId}`, data);
+}
+
+export async function createManualOrder(
+  data: CreateManualOrderInput
+): Promise<Order> {
+  const response = await apiClient.post<AdminOrderApiResponse>('/admin/orders/manual', data);
+  return normalizeAdminOrder(response);
 }
 
 /**

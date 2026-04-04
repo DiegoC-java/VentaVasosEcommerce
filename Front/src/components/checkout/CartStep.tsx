@@ -14,6 +14,10 @@ interface CartStepProps {
 }
 
 export function CartStep({ cartItems, totals, onCouponApplied, onCouponRemoved }: CartStepProps) {
+  const productIds = cartItems
+    .map((item) => Number(item.id))
+    .filter((id) => Number.isInteger(id) && id > 0);
+
   if (cartItems.length === 0) {
     return (
       <div className="step-cart">
@@ -44,6 +48,7 @@ export function CartStep({ cartItems, totals, onCouponApplied, onCouponRemoved }
           <h3 className="text-lg font-semibold mb-3">¿Tienes un cupón?</h3>
           <CouponInput
             subtotal={totals.subtotal}
+            productIds={productIds}
             onCouponApplied={onCouponApplied}
             onCouponRemoved={onCouponRemoved}
           />

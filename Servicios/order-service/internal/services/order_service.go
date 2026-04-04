@@ -21,6 +21,12 @@ type OrderService struct {
 	redis *redis.Client
 }
 
+type ManualOrderItemInput struct {
+	SKU       string
+	Quantity  int
+	UnitPrice *float64
+}
+
 func NewOrderService(repo *repository.OrderRepository, redis *redis.Client) *OrderService {
 	return &OrderService{
 		repo:  repo,
@@ -395,6 +401,79 @@ func (s *OrderService) UpdatePaymentStatus(ctx context.Context, orderID int, pay
 	}
 
 	return s.repo.UpdatePaymentStatus(ctx, orderID, canonicalStatus)
+}
+
+func (s *OrderService) UpdateOrderAdmin(ctx context.Context, orderID int, deliveryAddress, region string) error {
+	if strings.TrimSpace(deliveryAddress) == "" {
+		return fmt.Errorf("delivery_address is required")
+	}
+	if strings.TrimSpace(region) == "" {
+		region = "Metropolitana"
+	}
+
+	return s.repo.UpdateOrderAdmin(ctx, orderID, deliveryAddress, region)
+}
+
+func (s *OrderService) CreateManualOrder(ctx context.Context, userID int, deliveryAddress, region string, items []ManualOrderItemInput) (*models.Order, error) {
+	if userID <= 0 {
+		return nil, fmt.Errorf("user_id is required")
+	}
+	if strings.TrimSpace(deliveryAddress) == "" {
+		return nil, fmt.Errorf("delivery_address is required")
+	}
+	if len(items) == 0 {
+		return nil, fmt.Errorf("at least one item is required")
+	}
+
+	if strings.TrimSpace(region) == "" {
+		region = "Metropolitana"
+	}
+
+	resolvedItems := make([]models.OrderItem, 0, len(items))
+	totalAmount := 0.0
+	for i := range items {
+		sku := strings.TrimSpace(items[i].SKU)
+		if sku == "" {
+			return nil, fmt.Errorf("sku is required in item %d", i+1)
+		}
+		if items[i].Quantity <= 0 {
+			return nil, fmt.Errorf("invalid quantity in item %d", i+1)
+		}
+
+		productID, basePrice, err := s.repo.GetProductBySKU(ctx, sku)
+		if err != nil {
+			return nil, fmt.Errorf("sku no encontrado en item %d: %s", i+1, sku)
+		}
+
+		unitPrice := basePrice
+		if items[i].UnitPrice != nil && *items[i].UnitPrice > 0 {
+			unitPrice = *items[i].UnitPrice
+		}
+
+		resolvedItems = append(resolvedItems, models.OrderItem{
+			ProductID: productID,
+			Quantity:  items[i].Quantity,
+			UnitPrice: unitPrice,
+		})
+
+		totalAmount += float64(items[i].Quantity) * unitPrice
+	}
+
+	order := &models.Order{
+		UserID:          userID,
+		TotalAmount:     totalAmount,
+		DiscountAmount:  0,
+		Status:          "PENDING",
+		PaymentStatus:   "PENDING",
+		Region:          region,
+		DeliveryAddress: deliveryAddress,
+	}
+
+	if err := s.repo.CreateManualOrder(ctx, order, resolvedItems); err != nil {
+		return nil, err
+	}
+
+	return order, nil
 }
 
 func (s *OrderService) GetSalesReport(ctx context.Context, startDate, endDate time.Time) (map[string]interface{}, error) {

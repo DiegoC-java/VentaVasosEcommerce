@@ -21,6 +21,13 @@ interface StockError {
 
 type NotificationType = 'success' | 'error' | 'warning' | 'info';
 
+const notificationClassByType: Record<NotificationType, string> = {
+  success: 'notification-success',
+  error: 'notification-error',
+  warning: 'notification-warning',
+  info: 'notification-info',
+};
+
 export default function CartPage() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -97,6 +104,7 @@ export default function CartPage() {
 
   // Cálculos
   const subtotal = cartItems.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
+  const totalUnits = cartItems.reduce((sum, item) => sum + item.cantidad, 0);
   const envio = subtotal > 50000 ? 0 : 5000; // Envío gratis si tienes más de $50k
   const impuestos = Math.round(subtotal * 0.19); // 19% IVA
   const total = subtotal + envio + impuestos;
@@ -107,26 +115,15 @@ export default function CartPage() {
 
   return (
     <div className="cart-container">
-      <h1 className="cart-title">🛒 Mi Carrito</h1>
+      <div className="cart-hero">
+        <h1 className="cart-title">Mi Carrito</h1>
+        <p className="cart-subtitle">
+          Revisa tus productos, ajusta cantidades y continúa al checkout cuando estés listo.
+        </p>
+      </div>
 
       {notification && (
-        <div className={`notification notification-${notificationType}`} style={{
-          padding: '12px 20px',
-          borderRadius: '8px',
-          marginBottom: '16px',
-          fontWeight: 500,
-          backgroundColor: notificationType === 'error' ? '#fef2f2' : 
-                          notificationType === 'warning' ? '#fffbeb' : 
-                          notificationType === 'success' ? '#f0fdf4' : '#eff6ff',
-          color: notificationType === 'error' ? '#dc2626' : 
-                 notificationType === 'warning' ? '#d97706' : 
-                 notificationType === 'success' ? '#16a34a' : '#2563eb',
-          border: `1px solid ${
-            notificationType === 'error' ? '#fecaca' : 
-            notificationType === 'warning' ? '#fde68a' : 
-            notificationType === 'success' ? '#bbf7d0' : '#bfdbfe'
-          }`,
-        }}>
+        <div className={`notification ${notificationClassByType[notificationType]}`}>
           {notificationType === 'error' && '❌ '}
           {notificationType === 'warning' && '⚠️ '}
           {notificationType === 'success' && '✅ '}
@@ -136,41 +133,21 @@ export default function CartPage() {
       )}
 
       {stockErrors.length > 0 && (
-        <div style={{
-          backgroundColor: '#fef2f2',
-          border: '1px solid #fecaca',
-          borderRadius: '8px',
-          padding: '16px',
-          marginBottom: '16px',
-        }}>
-          <h3 style={{ color: '#dc2626', margin: '0 0 12px 0', fontSize: '1rem' }}>
+        <div className="stock-errors-box">
+          <h3 className="stock-errors-title">
             ⚠️ Problemas de stock detectados
           </h3>
           {stockErrors.map((error) => (
-            <div key={error.productId} style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              padding: '8px 0',
-              borderBottom: '1px solid #fecaca',
-            }}>
+            <div key={error.productId} className="stock-error-item">
               <div>
                 <strong>{error.productName}</strong>
-                <p style={{ margin: '4px 0 0', fontSize: '0.875rem', color: '#6b7280' }}>
+                <p className="stock-error-meta">
                   Solicitado: {error.requested} | Disponible: {error.available}
                 </p>
               </div>
               <button
                 onClick={() => adjustQuantityToStock(error.productId, error.available)}
-                style={{
-                  backgroundColor: error.available > 0 ? '#2563eb' : '#dc2626',
-                  color: 'white',
-                  border: 'none',
-                  padding: '6px 12px',
-                  borderRadius: '6px',
-                  cursor: 'pointer',
-                  fontSize: '0.875rem',
-                }}
+                className={error.available > 0 ? 'stock-error-action adjust' : 'stock-error-action remove'}
               >
                 {error.available > 0 ? `Ajustar a ${error.available}` : 'Eliminar'}
               </button>
@@ -194,7 +171,9 @@ export default function CartPage() {
         <div className="cart-wrapper">
           <div className="cart-items-section">
             <div className="cart-header">
-              <span>{cartItems.length} producto{cartItems.length !== 1 ? 's' : ''}</span>
+              <span>
+                {cartItems.length} producto{cartItems.length !== 1 ? 's' : ''} diferentes • {totalUnits} unidad{totalUnits !== 1 ? 'es' : ''}
+              </span>
               <button onClick={clearCart} className="clear-cart-btn">
                 ✕ Vaciar carrito
               </button>
@@ -212,6 +191,9 @@ export default function CartPage() {
                   <div className="cart-item-details">
                     <h3>{item.nombre}</h3>
                     <p className="item-price">${item.precio.toLocaleString('es-CL')}</p>
+                    <p className="item-qty-label">
+                      Cantidad seleccionada: <strong>{item.cantidad}</strong> unidad{item.cantidad !== 1 ? 'es' : ''}
+                    </p>
                   </div>
 
                   <div className="quantity-control">
@@ -239,6 +221,9 @@ export default function CartPage() {
                   </div>
 
                   <div className="cart-item-total">
+                    <div className="item-total-formula">
+                      ${item.precio.toLocaleString('es-CL')} × {item.cantidad}
+                    </div>
                     ${(item.precio * item.cantidad).toLocaleString('es-CL')}
                   </div>
 
@@ -287,14 +272,7 @@ export default function CartPage() {
 
             <Link 
               href="/checkout"
-              className="checkout-btn"
-              style={{
-                display: 'block',
-                textAlign: 'center',
-                textDecoration: 'none',
-                opacity: stockErrors.length > 0 ? 0.7 : 1,
-                pointerEvents: stockErrors.length > 0 ? 'none' : 'auto',
-              }}
+              className={`checkout-btn ${stockErrors.length > 0 ? 'checkout-btn-disabled' : ''}`}
             >
               {stockErrors.length > 0
                 ? '⚠️ Resuelve los errores de stock'

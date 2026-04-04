@@ -30,10 +30,22 @@ func NewOrderRepository(db *pgxpool.Pool, redis *redis.Client) *OrderRepository 
 		redis: redis,
 	}
 
+	// Backward-compatible schema guard for order address.
+	_ = r.ensureOrderSchema(context.Background())
+
 	// Backward-compatible schema guard for coupon scope by material.
 	_ = r.ensureCouponSchema(context.Background())
 
 	return r
+}
+
+func (r *OrderRepository) ensureOrderSchema(ctx context.Context) error {
+	query := `
+		ALTER TABLE orders
+		ADD COLUMN IF NOT EXISTS delivery_address TEXT
+	`
+	_, err := r.db.Exec(ctx, query)
+	return err
 }
 
 func (r *OrderRepository) ensureCouponSchema(ctx context.Context) error {
@@ -66,7 +78,7 @@ func (r *OrderRepository) CreateOrder(ctx context.Context, order *models.Order, 
 			time.Sleep(retryDelay * time.Duration(attempt))
 		}
 
-		err := r.createOrderTransaction(ctx, order, items)
+		err := r.createOrderTransaction(ctx, order, items, true)
 		if err == nil {
 			return nil
 		}
@@ -82,18 +94,47 @@ func (r *OrderRepository) CreateOrder(ctx context.Context, order *models.Order, 
 	return fmt.Errorf("failed after %d retries due to deadlock: %w", maxRetries, lastErr)
 }
 
+func (r *OrderRepository) CreateManualOrder(ctx context.Context, order *models.Order, items []models.OrderItem) error {
+	return r.createOrderTransaction(ctx, order, items, false)
+}
+
+func (r *OrderRepository) GetProductBySKU(ctx context.Context, sku string) (int, float64, error) {
+	query := `
+		SELECT id, base_price_clp
+		FROM products
+		WHERE UPPER(sku) = UPPER($1)
+		LIMIT 1
+	`
+
+	var productID int
+	var basePrice float64
+	err := r.db.QueryRow(ctx, query, strings.TrimSpace(sku)).Scan(&productID, &basePrice)
+	if err != nil {
+		return 0, 0, err
+	}
+
+	return productID, basePrice, nil
+}
+
 // createOrderTransaction performs the actual transaction
-func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *models.Order, items []models.OrderItem) error {
+func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *models.Order, items []models.OrderItem, clearCart bool) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
 
-	// Insert order with discount fields
+	// Insert order with deterministic order_number generation.
 	query := `
-		INSERT INTO orders (user_id, total_amount, discount_amount, coupon_code, status, payment_status, region, delivery_address)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		WITH next_order AS (
+			SELECT nextval('orders_id_seq') AS id
+		)
+		INSERT INTO orders (id, order_number, user_id, total_amount, discount_amount, coupon_code, status, payment_status, region, delivery_address)
+		SELECT
+			next_order.id,
+			'ORD-' || TO_CHAR(NOW(), 'YYYYMMDD') || '-' || LPAD(next_order.id::text, 6, '0'),
+			$1, $2, $3, $4, $5, $6, $7, $8
+		FROM next_order
 		RETURNING id, order_number, created_at
 	`
 	err = tx.QueryRow(ctx, query,
@@ -112,8 +153,8 @@ func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *mod
 
 	// Insert order items
 	itemQuery := `
-		INSERT INTO order_items (order_id, product_id, quantity, unit_price)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO order_items (order_id, product_id, quantity, unit_price, subtotal)
+		VALUES ($1, $2, $3, $4, $5)
 	`
 	for _, item := range items {
 		// Lock product row and check stock (SELECT FOR UPDATE) early to avoid deadlocks
@@ -131,7 +172,8 @@ func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *mod
 		}
 
 		// Insert item
-		_, err = tx.Exec(ctx, itemQuery, order.ID, item.ProductID, item.Quantity, item.UnitPrice)
+		subtotal := float64(item.Quantity) * item.UnitPrice
+		_, err = tx.Exec(ctx, itemQuery, order.ID, item.ProductID, item.Quantity, item.UnitPrice, subtotal)
 		if err != nil {
 			return err
 		}
@@ -148,8 +190,30 @@ func (r *OrderRepository) createOrderTransaction(ctx context.Context, order *mod
 		return err
 	}
 
-	// Clear cart from Redis (Best effort after commit)
-	_ = r.ClearCart(ctx, order.UserID)
+	// Clear cart only when order was created from checkout cart flow.
+	if clearCart {
+		_ = r.ClearCart(ctx, order.UserID)
+	}
+
+	return nil
+}
+
+func (r *OrderRepository) UpdateOrderAdmin(ctx context.Context, orderID int, deliveryAddress, region string) error {
+	query := `
+		UPDATE orders
+		SET delivery_address = $1,
+		    region = $2,
+		    updated_at = NOW()
+		WHERE id = $3
+	`
+
+	cmdTag, err := r.db.Exec(ctx, query, strings.TrimSpace(deliveryAddress), strings.TrimSpace(region), orderID)
+	if err != nil {
+		return err
+	}
+	if cmdTag.RowsAffected() == 0 {
+		return fmt.Errorf("order not found")
+	}
 
 	return nil
 }
@@ -306,7 +370,7 @@ func (r *OrderRepository) ClearCart(ctx context.Context, userID int) error {
 func (r *OrderRepository) GetAllOrders(ctx context.Context) ([]*models.Order, error) {
 	query := `
 		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
-		       status, payment_status, region, created_at, updated_at
+		       status, payment_status, region, delivery_address, created_at, updated_at
 		FROM orders
 		ORDER BY created_at DESC
 	`
@@ -329,6 +393,7 @@ func (r *OrderRepository) GetAllOrders(ctx context.Context) ([]*models.Order, er
 			&order.Status,
 			&order.PaymentStatus,
 			&order.Region,
+			&order.DeliveryAddress,
 			&order.CreatedAt,
 			&order.UpdatedAt,
 		)
@@ -367,10 +432,12 @@ func (r *OrderRepository) GetSalesReport(ctx context.Context, startDate, endDate
 			COUNT(*) as total_orders,
 			COALESCE(SUM(total_amount), 0) as total_sales,
 			COALESCE(AVG(total_amount), 0) as average_order,
-			COUNT(CASE WHEN payment_status = 'APPROVED' THEN 1 END) as paid_orders,
-			COUNT(CASE WHEN payment_status = 'PENDING' THEN 1 END) as pending_orders
+			COUNT(*) as paid_orders,
+			0 as pending_orders
 		FROM orders
 		WHERE created_at BETWEEN $1 AND $2
+		  AND status = 'DELIVERED'
+		  AND payment_status = 'APPROVED'
 	`
 
 	var totalOrders, paidOrders, pendingOrders int
@@ -749,7 +816,7 @@ func (r *OrderRepository) GetAllOrdersPaginated(ctx context.Context, page, limit
 
 	selectQuery := `
 		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
-		       status, payment_status, region, created_at, updated_at
+		       status, payment_status, region, delivery_address, created_at, updated_at
 	` + baseQuery + ` ORDER BY created_at DESC LIMIT $` + fmt.Sprintf("%d", argPos) + ` OFFSET $` + fmt.Sprintf("%d", argPos+1)
 
 	args = append(args, limit, offset)
@@ -773,6 +840,7 @@ func (r *OrderRepository) GetAllOrdersPaginated(ctx context.Context, page, limit
 			&order.Status,
 			&order.PaymentStatus,
 			&order.Region,
+			&order.DeliveryAddress,
 			&order.CreatedAt,
 			&order.UpdatedAt,
 		)

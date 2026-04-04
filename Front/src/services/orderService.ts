@@ -23,6 +23,7 @@ export interface Order {
   total_clp: number;
   status: 'PENDING' | 'CONFIRMED' | 'DISPATCHED' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED';
   payment_status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'REFUNDED';
+  region?: string;
   delivery_address: string;
   delivery_latitude?: number;
   delivery_longitude?: number;
@@ -38,6 +39,7 @@ interface OrderApiResponse {
   total_amount?: number;
   status: string;
   payment_status: string;
+  region?: string;
   delivery_address?: string;
   created_at: string;
   updated_at: string;
@@ -80,6 +82,7 @@ function normalizeOrder(order: OrderApiResponse): Order {
     total_clp: order.total_clp ?? order.total_amount ?? 0,
     status: order.status as Order['status'],
     payment_status: order.payment_status as Order['payment_status'],
+    region: order.region,
     delivery_address: order.delivery_address || '',
     created_at: order.created_at,
     updated_at: order.updated_at,

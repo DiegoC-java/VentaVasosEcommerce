@@ -5,6 +5,7 @@ import { validateCoupon, formatDiscount, type CouponValidationResult } from '@/s
 
 interface CouponInputProps {
   subtotal: number;
+  productIds?: number[];
   onCouponApplied: (result: CouponValidationResult) => void;
   onCouponRemoved: () => void;
 }
@@ -13,7 +14,7 @@ interface CouponInputProps {
  * CouponInput - Componente para ingresar y validar cupones de descuento
  * Usado en el checkout para aplicar descuentos
  */
-export function CouponInput({ subtotal, onCouponApplied, onCouponRemoved }: CouponInputProps) {
+export function CouponInput({ subtotal, productIds, onCouponApplied, onCouponRemoved }: CouponInputProps) {
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -29,7 +30,7 @@ export function CouponInput({ subtotal, onCouponApplied, onCouponRemoved }: Coup
     setError('');
 
     try {
-      const result = await validateCoupon(code, subtotal);
+      const result = await validateCoupon(code, subtotal, productIds);
       setAppliedCoupon(result);
       onCouponApplied(result);
       setCode('');
