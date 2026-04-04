@@ -1,6 +1,6 @@
 module github.com/tu-org/VentaVasosEcommerce/Servicios/notification-service
 
-go 1.21
+go 1.23
 
 replace github.com/tu-org/VentaVasosEcommerce/Servicios/shared => ../shared
 
