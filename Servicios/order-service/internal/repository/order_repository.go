@@ -223,7 +223,7 @@ func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, [
 	// Get order including discount fields
 	query := `
 		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
-		       status, payment_status, region, delivery_address, created_at, updated_at
+		       status, payment_status, region, COALESCE(delivery_address, ''), created_at, updated_at
 		FROM orders
 		WHERE id = $1
 	`
@@ -274,7 +274,7 @@ func (r *OrderRepository) GetByID(ctx context.Context, id int) (*models.Order, [
 func (r *OrderRepository) GetByUserID(ctx context.Context, userID int) ([]models.Order, error) {
 	query := `
 		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
-		       status, payment_status, region, delivery_address, created_at, updated_at
+		       status, payment_status, region, COALESCE(delivery_address, ''), created_at, updated_at
 		FROM orders
 		WHERE user_id = $1
 		ORDER BY created_at DESC
@@ -370,7 +370,7 @@ func (r *OrderRepository) ClearCart(ctx context.Context, userID int) error {
 func (r *OrderRepository) GetAllOrders(ctx context.Context) ([]*models.Order, error) {
 	query := `
 		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
-		       status, payment_status, region, delivery_address, created_at, updated_at
+		       status, payment_status, region, COALESCE(delivery_address, ''), created_at, updated_at
 		FROM orders
 		ORDER BY created_at DESC
 	`
@@ -816,7 +816,7 @@ func (r *OrderRepository) GetAllOrdersPaginated(ctx context.Context, page, limit
 
 	selectQuery := `
 		SELECT id, user_id, order_number, total_amount, discount_amount, coupon_code,
-		       status, payment_status, region, delivery_address, created_at, updated_at
+		       status, payment_status, region, COALESCE(delivery_address, ''), created_at, updated_at
 	` + baseQuery + ` ORDER BY created_at DESC LIMIT $` + fmt.Sprintf("%d", argPos) + ` OFFSET $` + fmt.Sprintf("%d", argPos+1)
 
 	args = append(args, limit, offset)
