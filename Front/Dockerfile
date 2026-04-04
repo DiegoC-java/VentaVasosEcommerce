@@ -24,9 +24,9 @@ RUN chmod +x /app/entrypoint.sh
 # Exponer puerto
 EXPOSE 3000
 
-# Health check - dar más tiempo para la inicialización de DB
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"
+# Health check - el proceso debe finalizar para que Docker lo considere exitoso
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=5 \
+  CMD node -e "const req=require('http').get('http://localhost:3000',(r)=>{r.resume(); if(r.statusCode===200){process.exit(0)} process.exit(1)}); req.on('error',()=>process.exit(1)); req.setTimeout(8000,()=>{req.destroy(); process.exit(1)});"
 
 # Usar dumb-init para manejar signals correctamente
 ENTRYPOINT ["dumb-init", "--"]
