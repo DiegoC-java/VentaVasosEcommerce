@@ -1,40 +1,41 @@
 @tailwind components;
 
-/* Header / Navbar con Tailwind */
 @layer components {
   .header {
-    @apply sticky top-0 z-50 bg-gradient-to-r from-blue-500 via-blue-600 to-purple-600 shadow-lg;
+    @apply sticky top-0 z-50 bg-[#000000] border-b border-[#1C1C1C];
   }
 
   .header-container {
-    @apply px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center gap-4;
+    @apply px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center gap-4 max-w-screen-2xl mx-auto;
   }
 
   .logo {
-    @apply text-xl sm:text-2xl font-bold text-white no-underline transition duration-300 hover:scale-105 flex-shrink-0;
+    @apply text-xl sm:text-2xl font-bold text-[#FACC15] no-underline flex-shrink-0 tracking-tight
+           transition-opacity duration-200 hover:opacity-80;
   }
 
   .header-search {
-    @apply flex-1 max-w-md mx-4 hidden sm:block;
+    @apply flex-1 max-w-lg mx-4 hidden sm:block;
   }
 
   .nav {
-    @apply flex gap-2 sm:gap-4 items-center flex-wrap justify-center sm:justify-end;
+    @apply flex gap-1 items-center flex-wrap justify-end;
   }
 
   .nav-link {
-    @apply text-white text-opacity-90 no-underline font-medium transition duration-300 px-3 py-2 rounded-md hover:bg-white hover:bg-opacity-10 hover:text-white whitespace-nowrap text-sm;
+    @apply text-[#9CA3AF] no-underline font-medium transition-all duration-150 px-3 py-2 rounded text-sm
+           hover:text-white hover:bg-white/10 whitespace-nowrap;
   }
 
   .nav-link.logout {
-    @apply bg-white bg-opacity-20 text-white border-0 hover:bg-opacity-30;
+    @apply text-[#6B7280] hover:text-[#EF4444] hover:bg-transparent;
   }
 
   .nav-link.register-btn {
-    @apply bg-white text-blue-600 hover:bg-opacity-90 hover:text-blue-700;
+    @apply bg-[#FACC15] text-[#000000] font-bold hover:bg-[#EAB308] hover:text-[#000000] ml-1;
   }
 
-  /* Search Bar Styles */
+  /* Search Bar */
   .search-container {
     @apply relative w-full;
   }
@@ -48,35 +49,36 @@
   }
 
   .search-icon {
-    @apply absolute left-3 w-5 h-5 text-gray-400 pointer-events-none;
+    @apply hidden;
   }
 
   .search-input {
-    @apply w-full pl-10 pr-10 py-2 rounded-full bg-white bg-opacity-20 text-white placeholder-white placeholder-opacity-70 border border-white border-opacity-30 focus:bg-white focus:text-gray-900 focus:placeholder-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50 transition-all duration-200;
-  }
-
-  .search-input:focus {
-    @apply bg-white text-gray-900;
+    @apply w-full px-3 py-2 rounded bg-white text-[#111827] placeholder-[#9CA3AF]
+           border border-[#D1D5DB] focus:bg-white focus:border-[#FACC15]
+           focus:outline-none focus:ring-1 focus:ring-[#FACC15]/50 transition-all duration-150 text-sm;
   }
 
   .search-spinner {
-    @apply absolute right-3 w-5 h-5 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin;
+    @apply absolute right-3 w-4 h-4 border-2 border-[#E5E7EB] border-t-[#FACC15] rounded-full animate-spin;
   }
 
   .search-results {
-    @apply absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-xl border border-gray-200 overflow-hidden z-50 max-h-80 overflow-y-auto;
+    @apply absolute top-full left-0 right-0 mt-1 bg-white rounded border border-[#E5E7EB]
+           overflow-hidden z-50 max-h-80 overflow-y-auto shadow-[0_8px_24px_rgba(0,0,0,0.12)];
   }
 
   .search-result-item {
-    @apply w-full flex items-center gap-3 p-3 hover:bg-gray-50 transition-colors cursor-pointer text-left border-b border-gray-100 last:border-b-0;
+    @apply w-full flex items-center gap-3 p-3 hover:bg-[#F9FAFB] transition-colors cursor-pointer
+           text-left border-b border-[#E5E7EB] last:border-b-0;
   }
 
   .search-result-image {
-    @apply w-12 h-12 object-cover rounded-md flex-shrink-0;
+    @apply w-10 h-10 object-cover rounded flex-shrink-0;
   }
 
   .search-result-placeholder {
-    @apply w-12 h-12 bg-gray-100 rounded-md flex items-center justify-center text-xl flex-shrink-0;
+    @apply w-10 h-10 bg-[#F3F4F6] rounded flex items-center justify-center text-sm
+           text-[#6B7280] font-semibold flex-shrink-0;
   }
 
   .search-result-info {
@@ -84,33 +86,34 @@
   }
 
   .search-result-name {
-    @apply block text-sm font-medium text-gray-900 truncate;
+    @apply block text-sm font-medium text-[#111827] truncate;
   }
 
   .search-result-price {
-    @apply block text-sm text-blue-600 font-semibold;
+    @apply block text-sm text-[#111827] font-bold;
   }
 
   .search-result-stock {
-    @apply text-xs px-2 py-1 rounded-full flex-shrink-0;
+    @apply text-xs px-2 py-0.5 rounded-full flex-shrink-0 font-medium;
   }
 
   .search-result-stock.in-stock {
-    @apply bg-green-100 text-green-700;
+    @apply bg-green-50 text-green-700 border border-green-200;
   }
 
   .search-result-stock.out-stock {
-    @apply bg-red-100 text-red-700;
+    @apply bg-red-50 text-red-600 border border-red-200;
   }
 
   .search-view-all {
-    @apply w-full p-3 text-center text-sm text-blue-600 hover:bg-blue-50 transition-colors font-medium;
+    @apply w-full p-3 text-center text-sm text-[#374151] hover:bg-[#F9FAFB]
+           transition-colors font-medium border-t border-[#E5E7EB];
   }
 }
 
 @media (max-width: 768px) {
   .header-container {
-    @apply flex-col gap-3 py-3;
+    @apply flex-col gap-2 py-3;
   }
 
   .header-search {
@@ -118,7 +121,7 @@
   }
 
   .nav {
-    @apply flex-wrap justify-center gap-2 w-full;
+    @apply flex-wrap justify-center gap-1 w-full;
   }
 
   .nav-link {
@@ -127,9 +130,5 @@
 
   .logo {
     @apply text-lg;
-  }
-
-  .search-input {
-    @apply py-2 text-sm;
   }
 }

@@ -2,124 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@layer base {
+  html { scroll-behavior: smooth; }
+
+  body {
+    background-color: #F9FAFB;
+    color: #111827;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * { box-sizing: border-box; }
 }
 
-html,
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #f9fafb;
-  color: #1f2937;
-}
-
-body {
-  background-color: #f9fafb;
-  color: #1f2937;
-}
-
-.line-clamp-1 {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  line-clamp: 1;
-  overflow: hidden;
-}
-
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  line-clamp: 2;
-  overflow: hidden;
-}
-
-/* Pagination Component Styles */
-.pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  margin: 2rem 0;
-}
-
-.pagination-btn {
-  padding: 0.5rem 1rem;
-  border: 1px solid #d1d5db;
-  background-color: white;
-  border-radius: 0.5rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.pagination-btn:hover:not(:disabled) {
-  background-color: #f3f4f6;
-  border-color: #3b82f6;
-}
-
-.pagination-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.pagination-numbers {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.pagination-number {
-  min-width: 2.5rem;
-  height: 2.5rem;
-  padding: 0.5rem;
-  border: 1px solid #d1d5db;
-  background-color: white;
-  border-radius: 0.5rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.pagination-number:hover {
-  background-color: #f3f4f6;
-  border-color: #3b82f6;
-}
-
-.pagination-number.active {
-  background-color: #3b82f6;
-  color: white;
-  border-color: #3b82f6;
-}
-
-.pagination-ellipsis {
-  padding: 0.5rem;
-  color: #6b7280;
-}
-
-@media (max-width: 640px) {
+@layer components {
   .pagination {
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    @apply flex justify-center items-center gap-2 mt-8;
   }
 
   .pagination-btn {
-    font-size: 0.875rem;
-    padding: 0.5rem 0.75rem;
+    @apply px-4 py-2 rounded border border-[#E5E7EB] bg-white text-[#374151] text-sm font-medium
+           transition-colors hover:border-[#FACC15] hover:text-[#111827]
+           disabled:opacity-40 disabled:cursor-not-allowed;
   }
 
-  .pagination-numbers {
-    gap: 0.25rem;
+  .pagination-btn.active {
+    @apply bg-[#FACC15] text-[#111827] border-[#FACC15] font-bold;
   }
 
-  .pagination-number {
-    min-width: 2rem;
-    height: 2rem;
-    font-size: 0.875rem;
+  .pagination-info {
+    @apply text-sm text-[#6B7280];
+  }
+
+  .spinner {
+    @apply inline-block w-5 h-5 rounded-full border-2 border-[#E5E7EB] border-t-[#111827] animate-spin;
   }
 }

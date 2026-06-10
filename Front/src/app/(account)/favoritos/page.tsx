@@ -40,11 +40,11 @@ export default function FavoritosPage() {
 
   return (
     <div className="mi-cuenta-container">
-      <h1 className="title">❤️ Mis Favoritos</h1>
+      <h1 className="title">Mis Favoritos</h1>
 
       {products.length === 0 ? (
         <div className="card text-center py-12">
-          <div className="text-6xl mb-4">🤍</div>
+          <div className="mb-4"></div>
           <h2 className="text-xl font-semibold text-gray-700 mb-2">
             No tienes productos favoritos
           </h2>
@@ -55,7 +55,7 @@ export default function FavoritosPage() {
             href="/productos"
             className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
           >
-            🛍️ Explorar Productos
+            Explorar Productos
           </Link>
         </div>
       ) : (
@@ -70,8 +70,8 @@ export default function FavoritosPage() {
                     className="w-full h-48 object-cover"
                   />
                 ) : (
-                  <div className="w-full h-48 bg-gray-200 flex items-center justify-center text-4xl">
-                    📦
+                  <div className="w-full h-48 bg-[#F3F4F6] flex items-center justify-center text-sm text-[#9CA3AF] font-medium">
+                    Sin imagen
                   </div>
                 )}
               </Link>
@@ -102,7 +102,7 @@ export default function FavoritosPage() {
 
                 {product.rating && product.rating > 0 && (
                   <div className="flex items-center gap-2 mb-3 text-sm text-gray-600">
-                    <span>⭐ {product.rating.toFixed(1)}</span>
+                    <span>{product.rating.toFixed(1)} estrellas</span>
                     <span>({product.reviews || 0} reseñas)</span>
                   </div>
                 )}
@@ -115,10 +115,9 @@ export default function FavoritosPage() {
                     imagenUrl={product.images?.[0]}
                     stock={product.stock}
                   />
-                  <FavoriteButton 
-                    productId={product.id} 
+                  <FavoriteButton
+                    productId={product.id}
                     className="flex-shrink-0"
-                    showLabel={false}
                   />
                 </div>
               </div>

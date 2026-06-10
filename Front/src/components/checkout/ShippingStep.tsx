@@ -100,7 +100,7 @@ function ShippingSummary({ totals, itemCount }: { totals: OrderTotals; itemCount
       </p>
       {totals.shipping === 0 && (
         <p className="checkout-free-badge">
-          🎉 ¡Envío gratis por compra mayor a $50.000!
+          ¡Envío gratis por compra mayor a $50.000!
         </p>
       )}
     </div>

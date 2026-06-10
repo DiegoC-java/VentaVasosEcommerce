@@ -52,14 +52,14 @@ export function TrackingView({ trackingId }: TrackingPageProps) {
 
   const getStatusLabel = (status: string) => {
     const statusMap: Record<string, { label: string; color: string; icon: string }> = {
-      PENDING: { label: 'Pendiente', color: 'bg-yellow-100 text-yellow-800', icon: '⏳' },
-      PACKING: { label: 'Empaquetando', color: 'bg-blue-100 text-blue-800', icon: '📦' },
-      DISPATCHED: { label: 'Despachado', color: 'bg-purple-100 text-purple-800', icon: '🚀' },
-      IN_TRANSIT: { label: 'En Tránsito', color: 'bg-indigo-100 text-indigo-800', icon: '🚚' },
-      DELIVERED: { label: 'Entregado', color: 'bg-green-100 text-green-800', icon: '✅' },
-      FAILED: { label: 'Fallido', color: 'bg-red-100 text-red-800', icon: '❌' },
+      PENDING: { label: 'Pendiente', color: 'bg-yellow-100 text-yellow-800', icon: '' },
+      PACKING: { label: 'Empaquetando', color: 'bg-blue-100 text-blue-800', icon: '' },
+      DISPATCHED: { label: 'Despachado', color: 'bg-purple-100 text-purple-800', icon: '' },
+      IN_TRANSIT: { label: 'En Tránsito', color: 'bg-indigo-100 text-indigo-800', icon: '' },
+      DELIVERED: { label: 'Entregado', color: 'bg-green-100 text-green-800', icon: '' },
+      FAILED: { label: 'Fallido', color: 'bg-red-100 text-red-800', icon: '' },
     };
-    return statusMap[status] || { label: status, color: 'bg-gray-100 text-gray-800', icon: '📍' };
+    return statusMap[status] || { label: status, color: 'bg-gray-100 text-gray-800', icon: '' };
   };
 
   if (loading) {
@@ -74,7 +74,7 @@ export function TrackingView({ trackingId }: TrackingPageProps) {
   if (error || !shipment) {
     return (
       <div className="text-center py-12">
-        <div className="text-6xl mb-4">📦</div>
+        <div className="mb-4"></div>
         <h2 className="text-xl font-semibold text-gray-700 mb-2">
           {error || 'Envío no encontrado'}
         </h2>
@@ -116,7 +116,7 @@ export function TrackingView({ trackingId }: TrackingPageProps) {
 
       {/* Map Container */}
       <div className="bg-white rounded-lg shadow-md p-6">
-        <h3 className="text-lg font-semibold mb-4">📍 Ubicación Actual</h3>
+        <h3 className="text-lg font-semibold mb-4">Ubicación Actual</h3>
         
         {currentLat && currentLng ? (
           <div className="space-y-4">
@@ -124,7 +124,7 @@ export function TrackingView({ trackingId }: TrackingPageProps) {
             <div className="bg-gray-100 rounded-lg h-96 flex items-center justify-center relative overflow-hidden">
               <div className="absolute inset-0 flex items-center justify-center">
                 <div className="text-center">
-                  <div className="text-6xl mb-4">🗺️</div>
+                  <div className="mb-4"></div>
                   <p className="text-gray-600 font-medium">Ubicación en tiempo real</p>
                   <p className="text-sm text-gray-500 mt-2">
                     Lat: {currentLat.toFixed(6)}, Lng: {currentLng.toFixed(6)}
@@ -164,7 +164,7 @@ export function TrackingView({ trackingId }: TrackingPageProps) {
           </div>
         ) : (
           <div className="bg-gray-50 rounded-lg p-12 text-center">
-            <div className="text-4xl mb-3">📍</div>
+            <div className="mb-3"></div>
             <p className="text-gray-600">Esperando actualización de ubicación...</p>
             <p className="text-sm text-gray-500 mt-2">
               El conductor aún no ha iniciado el seguimiento
@@ -177,7 +177,7 @@ export function TrackingView({ trackingId }: TrackingPageProps) {
       {shipment.estimated_eta && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
           <div className="flex items-center gap-3">
-            <div className="text-3xl">🕐</div>
+            <div className="text-sm font-semibold text-blue-700 uppercase tracking-wide">ETA</div>
             <div>
               <p className="font-semibold text-blue-900">Entrega Estimada</p>
               <p className="text-blue-700">

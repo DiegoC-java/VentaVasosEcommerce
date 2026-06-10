@@ -27,7 +27,7 @@ export function PaymentStep({ cartItems, shippingInfo, totals }: PaymentStepProp
 function ShippingReview({ shippingInfo }: { shippingInfo: ShippingInfo }) {
   return (
     <div className="checkout-review-section">
-      <h3 className="checkout-review-title">📦 Dirección de envío</h3>
+      <h3 className="checkout-review-title">Dirección de envío</h3>
       <p className="checkout-review-text">{shippingInfo.address}</p>
       <p className="checkout-review-text">
         {shippingInfo.city}, {shippingInfo.region}
@@ -44,7 +44,7 @@ function ShippingReview({ shippingInfo }: { shippingInfo: ShippingInfo }) {
 function ProductsReview({ cartItems }: { cartItems: CartItem[] }) {
   return (
     <div className="checkout-review-section">
-      <h3 className="checkout-review-title">🛒 Productos ({cartItems.length})</h3>
+      <h3 className="checkout-review-title">Productos ({cartItems.length})</h3>
       {cartItems.map((item) => (
         <div key={item.id} className="checkout-review-item">
           <span>
@@ -85,7 +85,7 @@ function TotalsReview({ totals }: { totals: OrderTotals }) {
 function PaymentMethod() {
   return (
     <div className="checkout-payment-section">
-      <h3 className="checkout-review-title">💳 Método de pago</h3>
+      <h3 className="checkout-review-title">Método de pago</h3>
       <div className="checkout-payment-option">
         <input type="radio" checked readOnly id="mercadopago" />
         <label htmlFor="mercadopago" className="checkout-payment-label">

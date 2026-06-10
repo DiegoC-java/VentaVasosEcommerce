@@ -152,24 +152,7 @@ export function MultiImageUploader({
         {isUploading && uploadingIndex !== null && (
           <div className="image-item uploading">
             <div className="upload-progress">
-              <div className="progress-circle">
-                <svg viewBox="0 0 36 36">
-                  <path
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    fill="none"
-                    stroke="#e5e7eb"
-                    strokeWidth="3"
-                  />
-                  <path
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    fill="none"
-                    stroke="#3b82f6"
-                    strokeWidth="3"
-                    strokeDasharray={`${progress}, 100`}
-                  />
-                </svg>
-                <span className="progress-value">{progress}%</span>
-              </div>
+              <span className="progress-value">{progress}%</span>
             </div>
           </div>
         )}

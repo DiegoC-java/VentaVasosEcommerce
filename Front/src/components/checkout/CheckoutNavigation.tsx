@@ -84,7 +84,7 @@ function NextButton({
 }) {
   const getButtonText = () => {
     if (isProcessing) return 'Procesando...';
-    if (currentStep === 'payment') return '💳 Pagar ahora';
+    if (currentStep === 'payment') return 'Pagar ahora';
     return 'Continuar →';
   };
 

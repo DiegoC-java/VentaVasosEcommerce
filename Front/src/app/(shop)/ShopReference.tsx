@@ -41,7 +41,7 @@ export async function ShopReference({ searchParams }: PageProps) {
     <div className="page">
       {/* Hero Section */}
       <section className="hero">
-        <h1>🥤 Vasos Copiapó</h1>
+        <h1>Vasos Copiapó</h1>
         <p>
           Los mejores vasos de calidad para todas tus ocasiones
         </p>
@@ -80,7 +80,7 @@ export async function ShopReference({ searchParams }: PageProps) {
           {/* Grid de Productos */}
           {productos.length === 0 ? (
             <div className="no-productos">
-              <p>😔 No se encontraron productos con esos filtros.</p>
+              <p>No se encontraron productos con esos filtros.</p>
               <p className="text-sm text-gray-500">Intenta ajustar tus filtros</p>
             </div>
           ) : (
@@ -110,8 +110,7 @@ export async function ShopReference({ searchParams }: PageProps) {
                       </div>
                       {producto.reviews && producto.reviews > 0 && (
                         <p className="reviews">
-                          ⭐{' '}
-                          {producto.rating.toFixed(1)}{' '}
+                          {producto.rating.toFixed(1)} / 5{' '}
                           ({producto.reviews})
                         </p>
                       )}

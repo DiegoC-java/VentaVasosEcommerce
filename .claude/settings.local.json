@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker compose *)",
+      "Bash(python3 -c ' *)",
+      "Bash(npm run *)",
+      "Bash(chmod 755 /home/diegomessi/Documentos/GitHub/VentaVasosEcommerce/nginx/entrypoint.sh)"
+    ]
+  }
+}

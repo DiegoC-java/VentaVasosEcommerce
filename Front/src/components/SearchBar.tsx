@@ -27,26 +27,19 @@ export function SearchBar() {
         setIsOpen(false);
       }
     };
-
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   useEffect(() => {
     const searchProducts = async () => {
-      if (query.length < 2) {
-        setResults([]);
-        setIsOpen(false);
-        return;
-      }
-
+      if (query.length < 2) { setResults([]); setIsOpen(false); return; }
       setIsLoading(true);
       try {
         const response = await fetch(`${API_URL}/products?search=${encodeURIComponent(query)}&limit=5`);
         const data = await response.json();
-        
         if (data.success && data.data) {
-          const filtered = data.data.filter((p: SearchResult) => 
+          const filtered = data.data.filter((p: SearchResult) =>
             p.name.toLowerCase().includes(query.toLowerCase())
           );
           setResults(filtered.slice(0, 5));
@@ -58,7 +51,6 @@ export function SearchBar() {
         setIsLoading(false);
       }
     };
-
     const debounce = setTimeout(searchProducts, 300);
     return () => clearTimeout(debounce);
   }, [query]);
@@ -81,33 +73,16 @@ export function SearchBar() {
     <div ref={searchRef} className="search-container">
       <form onSubmit={handleSubmit} className="search-form">
         <div className="search-input-wrapper">
-          <svg 
-            className="search-icon" 
-            fill="none" 
-            stroke="currentColor" 
-            viewBox="0 0 24 24"
-          >
-            <path 
-              strokeLinecap="round" 
-              strokeLinejoin="round" 
-              strokeWidth={2} 
-              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" 
-            />
-          </svg>
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => {
-              if (results.length > 0) setIsOpen(true);
-            }}
+            onFocus={() => { if (results.length > 0) setIsOpen(true); }}
             placeholder="Buscar vasos..."
             className="search-input"
             aria-label="Buscar productos"
           />
-          {isLoading && (
-            <div className="search-spinner" />
-          )}
+          {isLoading && <div className="search-spinner" />}
         </div>
       </form>
 
@@ -121,13 +96,9 @@ export function SearchBar() {
               className="search-result-item"
             >
               {product.images?.[0] ? (
-                <img 
-                  src={product.images[0]} 
-                  alt={product.name}
-                  className="search-result-image"
-                />
+                <img src={product.images[0]} alt={product.name} className="search-result-image" />
               ) : (
-                <div className="search-result-placeholder">📦</div>
+                <div className="search-result-placeholder">IMG</div>
               )}
               <div className="search-result-info">
                 <span className="search-result-name">{product.name}</span>
@@ -142,12 +113,8 @@ export function SearchBar() {
               )}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={handleSubmit}
-            className="search-view-all"
-          >
-            Ver todos los resultados para "{query}"
+          <button type="button" onClick={handleSubmit} className="search-view-all">
+            Ver todos los resultados para &ldquo;{query}&rdquo;
           </button>
         </div>
       )}

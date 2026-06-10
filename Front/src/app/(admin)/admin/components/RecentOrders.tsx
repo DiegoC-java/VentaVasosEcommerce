@@ -75,7 +75,6 @@ export default function RecentOrders() {
         <div className="admin-loading">Cargando órdenes...</div>
       ) : orders.length === 0 ? (
         <div className="admin-empty">
-          <div className="admin-empty-icon">📦</div>
           <div className="admin-empty-text">No hay órdenes recientes</div>
         </div>
       ) : (

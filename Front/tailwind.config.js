@@ -8,12 +8,23 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: '#3b82f6',
-        secondary: '#ef4444',
-        accent: '#f59e0b',
-        dark: '#1f2937',
-        light: '#f9fafb',
-        border: '#e5e7eb',
+        primary: '#FACC15',
+        'primary-hover': '#EAB308',
+        secondary: '#EF4444',
+        'secondary-hover': '#DC2626',
+        // Light theme surfaces
+        surface: '#FFFFFF',
+        'surface-2': '#F9FAFB',
+        'surface-3': '#F3F4F6',
+        border: '#E5E7EB',
+        'border-strong': '#D1D5DB',
+        // Text
+        'text-primary': '#111827',
+        'text-secondary': '#374151',
+        muted: '#6B7280',
+        faint: '#9CA3AF',
+        // Nav (kept dark)
+        nav: '#000000',
       },
       fontFamily: {
         sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
@@ -27,9 +38,9 @@ module.exports = {
         '2xl': '1rem',
       },
       boxShadow: {
-        'sm-light': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-        'md-light': '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-        'lg-light': '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+        'card': '0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)',
+        'card-hover': '0 4px 12px rgba(0,0,0,0.08)',
+        'yellow': '0 4px 14px rgba(250,204,21,0.3)',
       },
     },
   },
@@ -38,11 +49,8 @@ module.exports = {
     require('@tailwindcss/typography'),
   ],
   safelist: [
-    'bg-red-100',
-    'bg-green-100',
-    'text-red-700',
-    'text-green-700',
-    'border-red-300',
-    'border-green-300',
+    'bg-red-50', 'bg-green-50', 'bg-yellow-50', 'bg-blue-50',
+    'text-red-700', 'text-green-700', 'text-yellow-700', 'text-blue-700',
+    'border-red-200', 'border-green-200', 'border-yellow-200', 'border-blue-200',
   ],
 }

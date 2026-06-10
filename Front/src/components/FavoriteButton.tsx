@@ -7,10 +7,9 @@ import { isAuthenticated } from '@/lib/auth-client';
 interface FavoriteButtonProps {
   productId: number;
   className?: string;
-  showLabel?: boolean;
 }
 
-export function FavoriteButton({ productId, className = '', showLabel = true }: FavoriteButtonProps) {
+export function FavoriteButton({ productId, className = '' }: FavoriteButtonProps) {
   const [isFavorite, setIsFavorite] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isAuth, setIsAuth] = useState(false);
@@ -58,26 +57,21 @@ export function FavoriteButton({ productId, className = '', showLabel = true }: 
     }
   };
 
-  if (!isAuth) {
-    return null;
-  }
+  if (!isAuth) return null;
 
   return (
     <button
       onClick={handleToggle}
       disabled={loading}
-      className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed ${
-        isFavorite 
-          ? 'bg-red-100 text-red-700 hover:bg-red-200' 
-          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+      className={`inline-flex items-center gap-2 px-4 py-2 rounded transition disabled:opacity-50 disabled:cursor-not-allowed ${
+        isFavorite
+          ? 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
+          : 'bg-white text-[#374151] border border-[#E5E7EB] hover:bg-[#F9FAFB]'
       } ${className}`}
     >
-      <span className="text-xl">{isFavorite ? '❤️' : '🤍'}</span>
-      {showLabel && (
-        <span className="text-sm font-medium">
-          {loading ? 'Cargando...' : isFavorite ? 'En favoritos' : 'Agregar a favoritos'}
-        </span>
-      )}
+      <span className="text-sm font-medium">
+        {loading ? 'Cargando...' : isFavorite ? 'En favoritos' : 'Agregar a favoritos'}
+      </span>
     </button>
   );
 }

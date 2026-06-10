@@ -133,7 +133,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* Rating */}
         {rating > 0 && (
           <div className="text-sm text-amber-500 font-medium mb-3">
-            {'⭐'.repeat(Math.floor(rating))} ({rating.toFixed(1)})
+            {rating.toFixed(1)} / 5
           </div>
         )}
 

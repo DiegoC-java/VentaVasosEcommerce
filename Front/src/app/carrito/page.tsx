@@ -36,7 +36,6 @@ export default function CartPage() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [stockErrors, setStockErrors] = useState<StockError[]>([]);
 
-  // Cargar carrito desde localStorage al montar
   useEffect(() => {
     setCartItems(obtenerCarrito());
     setIsLoading(false);
@@ -46,7 +45,6 @@ export default function CartPage() {
     setIsLoggedIn(Boolean(getAuthToken()));
   }, []);
 
-  // Guardar carrito en localStorage cuando cambie
   useEffect(() => {
     if (!isLoading) {
       guardarCarrito(cartItems);
@@ -55,11 +53,7 @@ export default function CartPage() {
 
   const updateQuantity = (id: string, cantidad: number) => {
     if (cantidad < 1) return;
-    setCartItems(prev =>
-      prev.map(item =>
-        item.id === id ? { ...item, cantidad } : item
-      )
-    );
+    setCartItems(prev => prev.map(item => item.id === id ? { ...item, cantidad } : item));
   };
 
   const removeItem = (id: string) => {
@@ -86,9 +80,7 @@ export default function CartPage() {
       showNotification('Producto sin stock eliminado del carrito', 'warning');
     } else {
       setCartItems(prev =>
-        prev.map(item =>
-          item.id === productId ? { ...item, cantidad: availableStock } : item
-        )
+        prev.map(item => item.id === productId ? { ...item, cantidad: availableStock } : item)
       );
       setStockErrors(prev => prev.filter(e => e.productId !== productId));
       showNotification(`Cantidad ajustada al stock disponible (${availableStock})`, 'info');
@@ -102,11 +94,10 @@ export default function CartPage() {
     return cookie ? cookie.split('=')[1] : null;
   };
 
-  // Cálculos
   const subtotal = cartItems.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
   const totalUnits = cartItems.reduce((sum, item) => sum + item.cantidad, 0);
-  const envio = subtotal > 50000 ? 0 : 5000; // Envío gratis si tienes más de $50k
-  const impuestos = Math.round(subtotal * 0.19); // 19% IVA
+  const envio = subtotal > 50000 ? 0 : 5000;
+  const impuestos = Math.round(subtotal * 0.19);
   const total = subtotal + envio + impuestos;
 
   if (isLoading) {
@@ -124,19 +115,13 @@ export default function CartPage() {
 
       {notification && (
         <div className={`notification ${notificationClassByType[notificationType]}`}>
-          {notificationType === 'error' && '❌ '}
-          {notificationType === 'warning' && '⚠️ '}
-          {notificationType === 'success' && '✅ '}
-          {notificationType === 'info' && 'ℹ️ '}
           {notification}
         </div>
       )}
 
       {stockErrors.length > 0 && (
         <div className="stock-errors-box">
-          <h3 className="stock-errors-title">
-            ⚠️ Problemas de stock detectados
-          </h3>
+          <h3 className="stock-errors-title">Problemas de stock detectados</h3>
           {stockErrors.map((error) => (
             <div key={error.productId} className="stock-error-item">
               <div>
@@ -158,13 +143,12 @@ export default function CartPage() {
 
       {cartItems.length === 0 ? (
         <div className="empty-cart">
-          <div className="empty-cart-icon">🛒</div>
           <p className="empty-cart-text">Tu carrito está vacío</p>
           <p className="empty-cart-subtitle">
             Agrega productos desde el catálogo para comenzar
           </p>
           <Link href="/productos" className="continue-shopping-btn">
-            🛍️ Ir al catálogo
+            Ir al catálogo
           </Link>
         </div>
       ) : (
@@ -172,10 +156,10 @@ export default function CartPage() {
           <div className="cart-items-section">
             <div className="cart-header">
               <span>
-                {cartItems.length} producto{cartItems.length !== 1 ? 's' : ''} diferentes • {totalUnits} unidad{totalUnits !== 1 ? 'es' : ''}
+                {cartItems.length} producto{cartItems.length !== 1 ? 's' : ''} diferentes — {totalUnits} unidad{totalUnits !== 1 ? 'es' : ''}
               </span>
               <button onClick={clearCart} className="clear-cart-btn">
-                ✕ Vaciar carrito
+                Vaciar carrito
               </button>
             </div>
 
@@ -185,7 +169,7 @@ export default function CartPage() {
                   {item.imagenUrl ? (
                     <img src={item.imagenUrl} alt={item.nombre} className="cart-item-image" />
                   ) : (
-                    <div className="cart-item-image-placeholder">📦</div>
+                    <div className="cart-item-image-placeholder">IMG</div>
                   )}
 
                   <div className="cart-item-details">
@@ -197,22 +181,22 @@ export default function CartPage() {
                   </div>
 
                   <div className="quantity-control">
-                    <button 
+                    <button
                       onClick={() => updateQuantity(item.id, item.cantidad - 1)}
                       className="qty-btn"
                     >
                       −
                     </button>
-                    <input 
-                      type="number" 
-                      min="1" 
+                    <input
+                      type="number"
+                      min="1"
                       value={item.cantidad}
                       onChange={(e) => updateQuantity(item.id, parseInt(e.target.value) || 1)}
                       className="qty-input"
                       placeholder="Cantidad"
                       title="Cantidad del producto"
                     />
-                    <button 
+                    <button
                       onClick={() => updateQuantity(item.id, item.cantidad + 1)}
                       className="qty-btn"
                     >
@@ -227,12 +211,12 @@ export default function CartPage() {
                     ${(item.precio * item.cantidad).toLocaleString('es-CL')}
                   </div>
 
-                  <button 
+                  <button
                     onClick={() => removeItem(item.id)}
                     className="remove-btn"
                     title="Eliminar del carrito"
                   >
-                    🗑️
+                    Quitar
                   </button>
                 </div>
               ))}
@@ -241,7 +225,7 @@ export default function CartPage() {
 
           <div className="cart-summary">
             <h2>Resumen de compra</h2>
-            
+
             <div className="summary-section">
               <div className="summary-row">
                 <span>Subtotal:</span>
@@ -254,14 +238,14 @@ export default function CartPage() {
               <div className="summary-row">
                 <span>Envío:</span>
                 <span className={envio === 0 ? 'free-shipping' : ''}>
-                  {envio === 0 ? '¡GRATIS!' : `$${envio.toLocaleString('es-CL')}`}
+                  {envio === 0 ? 'GRATIS' : `$${envio.toLocaleString('es-CL')}`}
                 </span>
               </div>
             </div>
 
             {envio > 0 && (
               <div className="shipping-hint">
-                ℹ️ Envío gratis para compras mayores a $50.000
+                Envío gratis para compras mayores a $50.000
               </div>
             )}
 
@@ -270,13 +254,13 @@ export default function CartPage() {
               <span>${total.toLocaleString('es-CL')}</span>
             </div>
 
-            <Link 
+            <Link
               href="/checkout"
               className={`checkout-btn ${stockErrors.length > 0 ? 'checkout-btn-disabled' : ''}`}
             >
               {stockErrors.length > 0
-                ? '⚠️ Resuelve los errores de stock'
-                : '💳 Proceder al checkout'}
+                ? 'Resuelve los errores de stock'
+                : 'Proceder al checkout'}
             </Link>
 
             {!isLoggedIn && (
@@ -286,7 +270,7 @@ export default function CartPage() {
             )}
 
             <Link href="/productos" className="continue-shopping-inline">
-              ← Seguir comprando
+              Seguir comprando
             </Link>
           </div>
         </div>

@@ -7,30 +7,22 @@ export default function QuickActions() {
     {
       title: 'Crear Producto',
       description: 'Agregar un nuevo producto al catálogo',
-      icon: '➕',
       href: '/admin/productos',
-      color: 'blue',
     },
     {
       title: 'Ver Órdenes',
       description: 'Gestionar órdenes pendientes',
-      icon: '📋',
       href: '/admin/ordenes',
-      color: 'green',
     },
     {
       title: 'Gestionar Stock',
       description: 'Actualizar inventario de productos',
-      icon: '📊',
       href: '/admin/productos?filter=low-stock',
-      color: 'orange',
     },
     {
       title: 'Ver Reportes',
       description: 'Analizar ventas y estadísticas',
-      icon: '📈',
       href: '/admin/reportes',
-      color: 'purple',
     },
   ];
 
@@ -49,19 +41,19 @@ export default function QuickActions() {
                 display: 'flex',
                 flexDirection: 'column',
                 padding: '20px',
-                border: '2px solid #e2e8f0',
-                borderRadius: '12px',
+                border: '1px solid #E5E7EB',
+                borderRadius: '8px',
                 textDecoration: 'none',
                 transition: 'all 0.2s ease',
                 cursor: 'pointer',
+                backgroundColor: '#FFFFFF',
               }}
               className="quick-action-card"
             >
-              <div style={{ fontSize: '32px', marginBottom: '12px' }}>{action.icon}</div>
-              <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#1e293b', margin: '0 0 8px 0' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: '600', color: '#111827', margin: '0 0 8px 0' }}>
                 {action.title}
               </h3>
-              <p style={{ fontSize: '14px', color: '#64748b', margin: 0 }}>
+              <p style={{ fontSize: '14px', color: '#6B7280', margin: 0 }}>
                 {action.description}
               </p>
             </Link>
@@ -70,9 +62,8 @@ export default function QuickActions() {
       </div>
       <style jsx>{`
         .quick-action-card:hover {
-          border-color: #3b82f6;
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+          border-color: #FACC15;
+          box-shadow: 0 4px 12px rgba(250, 204, 21, 0.15);
         }
       `}</style>
     </div>

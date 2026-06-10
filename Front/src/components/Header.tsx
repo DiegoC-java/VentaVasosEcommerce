@@ -9,7 +9,7 @@ export default async function Header() {
     <header className="header">
       <div className="header-container">
         <Link href="/" className="logo">
-          🥤 VASOS COPIAPÓ
+          VASOS COPIAPÓ
         </Link>
 
         <div className="header-search">
@@ -21,13 +21,13 @@ export default async function Header() {
             Productos
           </Link>
           <Link href="/carrito" className="nav-link">
-            🛒 Carrito
+            Carrito
           </Link>
 
           {usuario ? (
             <>
               <Link href={usuario.esAdmin ? '/admin' : '/mi-cuenta'} className="nav-link">
-                👤 {usuario.nombre || usuario.email}
+                {usuario.nombre || usuario.email}
               </Link>
               <a
                 href="/api/logout"

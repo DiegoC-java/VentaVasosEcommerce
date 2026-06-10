@@ -10,6 +10,7 @@ out/
 .env.production
 .env.staging
 *.env.secret
+.env
 
 # Keys and certificates
 *.pem
@@ -56,4 +57,8 @@ coverage/
 tmp/
 temp/
 *.tmp
+
+# TypeScript build cache
+tsconfig.tsbuildinfo
+*.tsbuildinfo
 

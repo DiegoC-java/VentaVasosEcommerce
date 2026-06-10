@@ -1,28 +1,27 @@
 @tailwind components;
 
-/* Mi Cuenta con Tailwind */
 @layer components {
   .mi-cuenta-container {
     @apply py-8 px-4 max-w-3xl mx-auto;
   }
 
   .mi-cuenta-container .title {
-    @apply mb-8 text-4xl font-bold text-gray-900;
+    @apply mb-8 text-4xl font-bold text-[#111827];
   }
 
   .mi-cuenta-container .card {
-    @apply bg-white p-6 sm:p-8 rounded-lg shadow-md border border-gray-200 mb-6 last:mb-0;
+    @apply bg-white p-6 sm:p-8 rounded border border-[#E5E7EB] shadow-sm mb-6 last:mb-0;
   }
 
   .mi-cuenta-container .card p {
-    @apply my-2 text-base text-gray-700;
+    @apply my-2 text-base text-[#374151];
   }
 
   .mi-cuenta-container .card strong {
-    @apply text-gray-900 font-semibold;
+    @apply text-[#111827] font-semibold;
   }
 
   .mi-cuenta-container .card h2 {
-    @apply text-xl font-bold text-gray-900 mb-4 mt-6 first:mt-0;
+    @apply text-xl font-bold text-[#111827] mb-4 mt-6 first:mt-0;
   }
 }

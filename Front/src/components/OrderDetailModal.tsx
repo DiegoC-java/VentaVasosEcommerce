@@ -180,14 +180,14 @@ export function OrderDetailModal({ orderId, orderNumber, onClose }: OrderDetailM
 
           {order.delivery_address && (
             <div className="bg-gray-50 p-4 rounded-lg">
-              <h3 className="font-semibold text-gray-800 mb-2">📍 Dirección de Entrega</h3>
+              <h3 className="font-semibold text-gray-800 mb-2">Dirección de Entrega</h3>
               <p className="text-gray-700">{order.delivery_address}</p>
               {order.region && <p className="text-gray-600 text-sm mt-1">{order.region}</p>}
             </div>
           )}
 
           <div>
-            <h3 className="font-semibold text-gray-800 mb-4">🛍️ Productos</h3>
+            <h3 className="font-semibold text-gray-800 mb-4">Productos</h3>
             <div className="space-y-3">
               {items.map((item) => (
                 <div key={item.id} className="flex items-center gap-4 p-4 border border-gray-200 rounded-lg">
@@ -198,8 +198,8 @@ export function OrderDetailModal({ orderId, orderNumber, onClose }: OrderDetailM
                       className="w-16 h-16 object-cover rounded"
                     />
                   ) : (
-                    <div className="w-16 h-16 bg-gray-200 rounded flex items-center justify-center text-2xl">
-                      📦
+                    <div className="w-16 h-16 bg-[#F3F4F6] rounded flex items-center justify-center text-xs text-[#9CA3AF] font-medium">
+                      IMG
                     </div>
                   )}
                   <div className="flex-1">

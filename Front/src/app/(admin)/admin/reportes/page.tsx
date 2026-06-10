@@ -96,7 +96,6 @@ export default function ReportesAdminPage() {
   if (error) {
     return (
       <div className="admin-empty" style={{ minHeight: '300px' }}>
-        <div className="admin-empty-icon">⚠️</div>
         <div className="admin-empty-text">{error}</div>
       </div>
     );
@@ -108,13 +107,13 @@ export default function ReportesAdminPage() {
         <h1 className="admin-header-title">Reportes y Analytics</h1>
         <div className="admin-header-actions">
           <button className="admin-btn admin-btn-secondary" onClick={fetchReports}>
-            🔄 Refrescar
+            Refrescar
           </button>
           <button className="admin-btn admin-btn-success" onClick={handleExportCSV}>
-            📥 Exportar CSV
+            Exportar CSV
           </button>
           <button className="admin-btn admin-btn-danger" onClick={handleExportPDF}>
-            📄 Exportar PDF
+            Exportar PDF
           </button>
         </div>
       </div>
@@ -157,7 +156,7 @@ export default function ReportesAdminPage() {
             />
           </div>
           <button className="admin-btn admin-btn-primary" onClick={fetchReports}>
-            🔍 Aplicar Filtros
+            Aplicar Filtros
           </button>
         </div>
       </div>
@@ -171,7 +170,7 @@ export default function ReportesAdminPage() {
                 <div className="admin-stat-title">Total Órdenes</div>
                 <div className="admin-stat-value">{salesReport.total_orders}</div>
               </div>
-              <div className="admin-stat-icon blue">📦</div>
+              <div className="admin-stat-icon blue">OR</div>
             </div>
             <div className="admin-stat-change">Período: {salesReport.period}</div>
           </div>
@@ -183,7 +182,7 @@ export default function ReportesAdminPage() {
                   {formatCurrency(salesReport.total_revenue)}
                 </div>
               </div>
-              <div className="admin-stat-icon green">💰</div>
+              <div className="admin-stat-icon green">$</div>
             </div>
           </div>
           <div className="admin-stat-card">
@@ -194,7 +193,7 @@ export default function ReportesAdminPage() {
                   {formatCurrency(salesReport.average_order_value)}
                 </div>
               </div>
-              <div className="admin-stat-icon orange">📊</div>
+              <div className="admin-stat-icon orange">AV</div>
             </div>
           </div>
           <div className="admin-stat-card">
@@ -203,7 +202,7 @@ export default function ReportesAdminPage() {
                 <div className="admin-stat-title">Productos Top</div>
                 <div className="admin-stat-value">{salesReport.top_products?.length || 0}</div>
               </div>
-              <div className="admin-stat-icon purple">🌟</div>
+              <div className="admin-stat-icon purple">TP</div>
             </div>
           </div>
         </div>
@@ -214,7 +213,7 @@ export default function ReportesAdminPage() {
         <>
           <div className="admin-table-container" style={{ marginBottom: '30px' }}>
             <div className="admin-table-header">
-              <h2 className="admin-table-title">📦 Reporte de Inventario</h2>
+              <h2 className="admin-table-title">Reporte de Inventario</h2>
             </div>
             <div style={{ padding: '20px' }}>
               <div className="admin-stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
@@ -252,7 +251,7 @@ export default function ReportesAdminPage() {
       {salesReport && salesReport.top_products && salesReport.top_products.length > 0 && (
         <div className="admin-table-container">
           <div className="admin-table-header">
-            <h2 className="admin-table-title">🌟 Productos Más Vendidos</h2>
+            <h2 className="admin-table-title">Productos Más Vendidos</h2>
           </div>
           <div style={{ overflowX: 'auto' }}>
             <table className="admin-table">

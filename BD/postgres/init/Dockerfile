@@ -3,8 +3,7 @@ FROM node:20-alpine
 
 # Instalar herramientas de PostgreSQL client, openssl y pnpm
 RUN apk add --no-cache postgresql-client openssl && \
-    corepack enable && \
-    corepack prepare pnpm@latest --activate
+    npm install -g pnpm@9 --quiet
 
 # Crear directorio de trabajo
 WORKDIR /app

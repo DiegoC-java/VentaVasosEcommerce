@@ -183,7 +183,7 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
             {/* Información Básica */}
             <div style={{ marginBottom: '24px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', color: '#1e293b' }}>
-                📋 Información Básica
+                Información Básica
               </h3>
 
               <div className="admin-form-row">
@@ -230,7 +230,7 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
             {/* Precio y Stock */}
             <div style={{ marginBottom: '24px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', color: '#1e293b' }}>
-                💰 Precio y Stock
+                Precio y Stock
               </h3>
 
               <div className="admin-form-row">
@@ -268,7 +268,7 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
             {/* Características */}
             <div style={{ marginBottom: '24px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', color: '#1e293b' }}>
-                🎨 Características
+                Características
               </h3>
 
               <div className="admin-form-row">
@@ -330,7 +330,7 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
             {/* Dimensiones y Peso */}
             <div style={{ marginBottom: '24px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', color: '#1e293b' }}>
-                📦 Dimensiones y Peso (para envíos)
+                Dimensiones y Peso (para envíos)
               </h3>
 
               <div className="admin-form-row">
@@ -399,14 +399,14 @@ export default function ProductModal({ product, onClose, onSuccess }: ProductMod
                 backgroundColor: '#f8fafc',
                 borderRadius: '6px',
               }}>
-                💡 <strong>Importante:</strong> Las dimensiones son necesarias para calcular el costo de envío automáticamente.
+                Las dimensiones son necesarias para calcular el costo de envío automáticamente.
               </div>
             </div>
 
             {/* Imagenes */}
             <div style={{ marginBottom: '8px' }}>
               <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: '16px', color: '#1e293b' }}>
-                🖼️ Imagenes del Producto
+                Imagenes del Producto
               </h3>
 
               <MultiImageUploader

@@ -26,7 +26,7 @@ export default function TrackingPage() {
           >
             ← Volver al inicio
           </button>
-          <h1 className="text-3xl font-bold text-gray-800">🚚 Rastrear mi Pedido</h1>
+          <h1 className="text-3xl font-bold text-gray-800">Rastrear mi Pedido</h1>
         </div>
 
         {/* Search Form */}
@@ -49,7 +49,7 @@ export default function TrackingPage() {
                   type="submit"
                   className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium"
                 >
-                  🔍 Rastrear
+                  Rastrear
                 </button>
               </div>
               <p className="text-sm text-gray-500 mt-2">
@@ -76,21 +76,19 @@ export default function TrackingPage() {
         {!activeTrackingId && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
             <div className="bg-white rounded-lg shadow-md p-6 text-center">
-              <div className="text-4xl mb-3">📦</div>
+              <div className="mb-3 text-[#6B7280] font-medium text-sm uppercase tracking-wide">Sin datos</div>
               <h3 className="font-semibold text-gray-800 mb-2">Seguimiento en Tiempo Real</h3>
               <p className="text-sm text-gray-600">
                 Observa la ubicación exacta de tu pedido en el mapa
               </p>
             </div>
             <div className="bg-white rounded-lg shadow-md p-6 text-center">
-              <div className="text-4xl mb-3">🕐</div>
               <h3 className="font-semibold text-gray-800 mb-2">ETA Estimado</h3>
               <p className="text-sm text-gray-600">
                 Conoce el tiempo estimado de llegada de tu pedido
               </p>
             </div>
             <div className="bg-white rounded-lg shadow-md p-6 text-center">
-              <div className="text-4xl mb-3">🔔</div>
               <h3 className="font-semibold text-gray-800 mb-2">Notificaciones</h3>
               <p className="text-sm text-gray-600">
                 Recibe actualizaciones por email y SMS

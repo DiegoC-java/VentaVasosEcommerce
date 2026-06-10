@@ -1,54 +1,60 @@
 @tailwind components;
 
-/* Footer con Tailwind */
 @layer components {
   .footer {
-    @apply bg-gradient-to-r from-gray-900 to-gray-800 text-white py-12 px-4 sm:px-6 lg:px-8 mt-12 border-t border-blue-500 border-opacity-30;
+    @apply bg-[#111827] text-[#9CA3AF] py-12 px-4 sm:px-6 lg:px-8 mt-12 border-t border-[#E5E7EB];
   }
 
-  .footer-content {
+  .footer-container {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
     gap: 2rem;
-    margin-bottom: 2rem;
+    max-width: 1200px;
+    margin: 0 auto 2rem;
   }
 
   @media (min-width: 640px) {
-    .footer-content {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .footer-container { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   @media (min-width: 1024px) {
-    .footer-content {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+    .footer-container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
-  .footer-section h3 {
-    @apply text-blue-400 mb-4 text-lg font-semibold;
+  .footer-title {
+    @apply text-white mb-4 text-sm font-bold uppercase tracking-widest;
   }
 
-  .footer-section p,
-  .footer-section a {
-    @apply text-gray-300 no-underline text-sm mb-2 transition duration-300 hover:text-blue-400;
+  .footer-list {
+    @apply space-y-2 list-none p-0 m-0;
   }
 
-  .footer-bottom {
-    @apply border-t border-gray-700 pt-6 text-center text-gray-500 text-sm;
+  .footer-link {
+    @apply text-[#9CA3AF] no-underline text-sm transition-colors duration-150 hover:text-white;
+  }
+
+  .footer p {
+    @apply text-sm leading-relaxed;
+  }
+
+  .footer-divider {
+    @apply border-t border-[#374151] my-6 max-w-6xl mx-auto;
+  }
+
+  .footer-copyright {
+    @apply text-center text-[#6B7280] text-xs max-w-6xl mx-auto;
   }
 
   .footer-social {
-    @apply flex gap-4 mt-4;
+    @apply flex gap-3 mt-4;
   }
 
   .footer-social a {
-    @apply inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-500 bg-opacity-10 text-blue-400 transition duration-300 hover:bg-blue-500 hover:text-white hover:translate-y-[-2px];
+    @apply inline-flex items-center justify-center w-8 h-8 rounded bg-[#374151] text-[#9CA3AF]
+           text-sm transition-all duration-150 hover:bg-[#FACC15] hover:text-[#000000];
   }
 
   @media (max-width: 768px) {
-    .footer {
-      @apply py-8 px-4;
-    }
+    .footer { @apply py-8; }
   }
 }

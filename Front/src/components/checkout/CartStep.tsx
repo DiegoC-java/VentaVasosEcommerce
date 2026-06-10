@@ -67,7 +67,7 @@ function CartItemRow({ item }: { item: CartItem }) {
         {item.imagenUrl ? (
           <img src={item.imagenUrl} alt={item.nombre} />
         ) : (
-          <div className="checkout-item-placeholder">📦</div>
+          <div className="checkout-item-placeholder">IMG</div>
         )}
       </div>
       <div className="checkout-item-details">

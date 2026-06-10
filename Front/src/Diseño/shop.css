@@ -1,52 +1,57 @@
 @tailwind components;
 
-/* Estilos de la Tienda con Tailwind */
 @layer components {
   .page {
     @apply w-full;
   }
 
+  /* Hero */
   .hero {
-    @apply text-center py-12 px-4 bg-gradient-to-r from-blue-500 via-blue-600 to-purple-600 mb-12 text-white;
+    @apply text-center py-14 px-4 bg-white border-b border-[#E5E7EB] mb-8;
   }
 
   .hero h1 {
-    @apply text-4xl md:text-5xl font-bold m-0 mb-4;
+    @apply text-4xl md:text-5xl font-bold m-0 mb-3 text-[#111827] tracking-tight;
+  }
+
+  .hero h1 span {
+    @apply text-[#000000];
   }
 
   .hero p {
-    @apply text-lg md:text-xl m-0 opacity-90;
+    @apply text-base md:text-lg m-0 text-[#6B7280];
   }
 
   /* Search Banner */
   .search-banner {
-    @apply flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 mx-4 mb-6;
+    @apply flex items-center justify-between bg-white border border-[#E5E7EB] rounded px-4 py-3 mx-4 mb-6 shadow-sm;
   }
 
   .search-banner p {
-    @apply text-blue-800 m-0;
+    @apply text-[#6B7280] m-0 text-sm;
   }
 
   .search-banner strong {
-    @apply text-blue-900;
+    @apply text-[#111827];
   }
 
   .clear-search {
-    @apply text-blue-600 hover:text-blue-800 no-underline font-medium text-sm;
+    @apply text-[#EF4444] hover:text-red-700 no-underline font-medium text-sm transition-colors;
   }
 
-  /* Layout Principal: Sidebar + Contenido */
+  /* Layout */
   .shop-main-container {
-    @apply flex flex-col md:flex-row gap-6 mb-12 px-2 sm:px-4 lg:px-6 xl:px-8;
+    @apply flex flex-col md:flex-row gap-5 mb-12 px-2 sm:px-4 lg:px-6 xl:px-8;
   }
 
   .shop-content {
     @apply flex-1 min-w-0;
   }
 
-  /* Sección de Ordenamiento */
+  /* Sort Section */
   .sort-section {
-    @apply flex flex-col sm:flex-row justify-between items-center gap-4 mb-8 bg-white p-6 rounded-lg shadow-sm border border-gray-100;
+    @apply flex flex-col sm:flex-row justify-between items-center gap-4 mb-5
+           bg-white px-4 py-3 rounded border border-[#E5E7EB] shadow-sm;
   }
 
   .sort-form {
@@ -54,23 +59,25 @@
   }
 
   .sort-label {
-    @apply font-semibold text-gray-700 text-sm whitespace-nowrap;
+    @apply font-medium text-[#6B7280] text-xs uppercase tracking-wide whitespace-nowrap;
   }
 
   .sort-select {
-    @apply px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-colors;
+    @apply px-3 py-1.5 border border-[#D1D5DB] bg-white text-[#111827] rounded text-sm
+           focus:outline-none focus:border-[#FACC15] focus:ring-1 focus:ring-[#FACC15]/50 transition-colors;
   }
 
   .sort-btn {
-    @apply px-4 py-2 bg-blue-500 text-white rounded-lg font-semibold cursor-pointer hover:bg-blue-600 transition-colors;
+    @apply px-4 py-1.5 bg-[#FACC15] text-[#000000] rounded text-sm font-bold cursor-pointer
+           hover:bg-[#EAB308] transition-colors;
   }
 
   .products-count {
-    @apply text-sm text-gray-600 font-medium whitespace-nowrap;
+    @apply text-xs text-[#6B7280] font-medium whitespace-nowrap;
   }
 
   .filtros {
-    @apply mb-12 p-6 bg-white rounded-lg shadow-sm border border-gray-100;
+    @apply mb-6 p-4 bg-white rounded border border-[#E5E7EB] shadow-sm;
   }
 
   .form-filtros {
@@ -80,20 +87,18 @@
   }
 
   @media (min-width: 640px) {
-    .form-filtros {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .form-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
   @media (min-width: 1024px) {
-    .form-filtros {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+    .form-filtros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 
   .input,
   .select {
-    @apply px-3 py-2 border border-gray-300 rounded font-normal text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-colors;
+    @apply px-3 py-2 border border-[#D1D5DB] bg-white text-[#111827] rounded text-sm
+           focus:outline-none focus:border-[#FACC15] focus:ring-1 focus:ring-[#FACC15]/50
+           transition-colors placeholder-[#9CA3AF];
   }
 
   .hidden-label {
@@ -101,91 +106,44 @@
   }
 
   .btn-filter {
-    @apply px-6 py-2 bg-blue-500 text-white border-none rounded font-bold cursor-pointer hover:bg-blue-600 transition-colors;
+    @apply px-5 py-2 bg-[#FACC15] text-[#000000] border-none rounded font-bold cursor-pointer
+           hover:bg-[#EAB308] transition-colors text-sm;
   }
 
+  /* Product Grid */
   .grid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: 1.5rem;
+    gap: 1rem;
     margin-bottom: 3rem;
   }
 
-  @media (min-width: 640px) {
-    .grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
+  @media (min-width: 640px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 768px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1024px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1280px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  @media (min-width: 1536px) { .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 
-  @media (min-width: 768px) {
-    .grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 1.25rem;
-    }
-  }
-
-  @media (min-width: 1280px) {
-    .grid {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 1rem;
-    }
-  }
-
-  @media (min-width: 1536px) {
-    .grid {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 1rem;
-    }
-  }
-
-  @media (min-width: 1800px) {
-    .grid {
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-    }
-  }
-
+  /* Product Card */
   .product-card {
-    @apply bg-white rounded-lg overflow-hidden shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 flex flex-col;
+    @apply bg-white rounded overflow-hidden border border-[#E5E7EB] transition-all duration-200
+           hover:border-[#D1D5DB] hover:shadow-md flex flex-col;
   }
 
   .product-image {
-    @apply w-full h-48 object-cover bg-gray-100;
-  }
-
-  @media (min-width: 1280px) {
-    .product-image {
-      @apply h-56;
-    }
+    @apply w-full h-44 object-cover bg-[#F3F4F6];
   }
 
   .product-info {
-    @apply p-6 flex-1 flex flex-col;
-  }
-
-  @media (min-width: 1536px) {
-    .product-info {
-      @apply p-4;
-    }
+    @apply p-4 flex-1 flex flex-col;
   }
 
   .product-name {
-    @apply text-lg font-bold m-0 mb-2;
-  }
-
-  @media (min-width: 1536px) {
-    .product-name {
-      @apply text-base;
-    }
+    @apply text-sm font-semibold m-0 mb-1 text-[#111827] leading-snug;
   }
 
   .product-description {
-    @apply text-sm text-gray-600 m-0 mb-4;
+    @apply text-xs text-[#6B7280] m-0 mb-3 leading-relaxed;
   }
 
   .product-footer {
@@ -193,66 +151,72 @@
   }
 
   .price {
-    @apply text-xl font-bold text-blue-500;
+    @apply text-base font-bold text-[#111827];
   }
 
   .stock {
-    @apply text-sm text-green-600;
+    @apply text-xs text-green-600 font-medium;
   }
 
   .reviews {
-    @apply text-sm text-amber-500 my-2;
+    @apply text-xs text-[#6B7280] my-1.5;
+  }
+
+  /* Buttons */
+  .add-to-cart-btn {
+    @apply w-full px-3 py-2 bg-[#FACC15] text-[#000000] border-none rounded text-xs font-bold
+           cursor-pointer transition-all mb-1.5 hover:bg-[#EAB308]
+           disabled:bg-[#F3F4F6] disabled:text-[#9CA3AF] disabled:cursor-not-allowed active:scale-[0.98];
   }
 
   .btn-detalles {
-    @apply block mt-4 px-4 py-2 text-center bg-blue-500 text-white no-underline rounded cursor-pointer hover:bg-blue-600 transition-colors border-none font-bold w-full;
+    @apply block px-3 py-1.5 text-center text-xs text-[#6B7280] no-underline rounded
+           border border-[#E5E7EB] cursor-pointer hover:border-[#D1D5DB] hover:text-[#111827]
+           transition-all font-medium w-full;
   }
 
+  /* Empty state */
   .no-productos {
-    @apply text-center py-12 px-4 text-gray-600;
+    @apply text-center py-20 px-4;
   }
 
+  .no-productos p:first-child {
+    @apply text-[#374151] text-lg mb-2;
+  }
+
+  .no-productos p:last-child {
+    @apply text-[#6B7280] text-sm;
+  }
+
+  /* Pagination */
   .paginacion {
-    @apply flex justify-center items-center gap-8 mt-12;
+    @apply flex justify-center items-center gap-6 mt-12;
   }
 
   .btn-pagina {
-    @apply px-6 py-2 bg-blue-500 text-white no-underline rounded hover:bg-blue-600 transition-colors;
+    @apply px-5 py-2 bg-[#FACC15] text-[#000000] no-underline rounded font-bold
+           hover:bg-[#EAB308] transition-colors text-sm;
   }
 
   .pagina-info {
-    @apply text-gray-600;
+    @apply text-[#6B7280] text-sm;
   }
 
-  /* Add to Cart Button en el Grid */
-  .add-to-cart-btn {
-    @apply w-full px-4 py-2 bg-blue-500 text-white border-none rounded text-sm font-bold cursor-pointer transition-all mb-2 hover:bg-blue-600 hover:-translate-y-0.5 hover:shadow-lg disabled:bg-gray-300 disabled:cursor-not-allowed disabled:opacity-60 active:translate-y-0;
-  }
-
+  /* Notification */
   .mini-notification {
-    @apply fixed top-20 right-5 bg-green-500 text-white px-6 py-3 rounded shadow-md z-50;
-    animation: slideInRight 0.3s ease-out;
+    @apply fixed top-20 right-5 bg-[#111827] text-white px-5 py-3 rounded font-semibold
+           shadow-[0_4px_20px_rgba(0,0,0,0.15)] z-50 text-sm border-l-4 border-[#FACC15];
+    animation: slideInRight 0.25s ease-out;
   }
 
   @keyframes slideInRight {
-    from {
-      transform: translateX(400px);
-      opacity: 0;
-    }
-    to {
-      transform: translateX(0);
-      opacity: 1;
-    }
+    from { transform: translateX(400px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
   }
 
-  /* Responsive */
   @media (max-width: 768px) {
-    .hero h1 {
-      @apply text-3xl;
-    }
-
-    .mini-notification {
-      @apply top-16 right-2.5 left-2.5 w-auto;
-    }
+    .hero { @apply py-10; }
+    .hero h1 { @apply text-3xl; }
+    .mini-notification { @apply top-16 right-2.5 left-2.5 w-auto text-center; }
   }
 }

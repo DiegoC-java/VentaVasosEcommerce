@@ -1,57 +1,63 @@
 @tailwind components;
 
-/* Autenticación con Tailwind */
 @layer components {
   .auth-container {
-    @apply flex justify-center items-center min-h-[calc(100vh-200px)] px-4 py-8;
+    @apply flex justify-center items-center min-h-[calc(100vh-200px)] px-4 py-10 bg-[#F9FAFB];
   }
 
   .auth-card {
-    @apply bg-white p-8 rounded-lg shadow-md w-full max-w-md border border-gray-200;
+    @apply bg-white p-8 rounded border border-[#E5E7EB] shadow-sm w-full max-w-md;
   }
 
   .auth-title {
-    @apply text-center mb-8 text-gray-900 text-2xl font-bold;
+    @apply text-center mb-8 text-[#111827] text-2xl font-bold tracking-tight;
   }
 
   .auth-form {
-    @apply flex flex-col gap-6;
+    @apply flex flex-col gap-5;
   }
 
   .auth-group {
-    @apply flex flex-col gap-2;
+    @apply flex flex-col gap-1.5;
   }
 
   .auth-label {
-    @apply font-semibold text-gray-900 text-sm;
+    @apply font-medium text-[#374151] text-xs uppercase tracking-wide;
   }
 
   .auth-input {
-    @apply px-3 py-2 border border-gray-300 rounded-lg text-base focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition;
+    @apply px-3 py-2.5 border border-[#D1D5DB] bg-white text-[#111827] rounded text-sm
+           focus:outline-none focus:border-[#FACC15] focus:ring-1 focus:ring-[#FACC15]/40
+           transition placeholder-[#9CA3AF];
   }
 
   .auth-button {
-    @apply px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-base font-bold cursor-pointer transition duration-300 border-0 disabled:bg-gray-300 disabled:cursor-not-allowed;
+    @apply px-4 py-2.5 bg-[#FACC15] hover:bg-[#EAB308] text-[#000000] rounded text-sm font-bold
+           cursor-pointer transition-colors border-0
+           disabled:bg-[#F3F4F6] disabled:text-[#9CA3AF] disabled:cursor-not-allowed;
   }
 
   .auth-error {
-    @apply bg-red-100 text-red-800 px-3 py-2 rounded-lg mb-4 border border-red-300 text-sm;
+    @apply bg-red-50 text-[#EF4444] px-3 py-2.5 rounded mb-4 border border-red-200 text-xs;
   }
 
   .auth-redirect {
-    @apply text-center mt-6 text-gray-600 text-sm;
+    @apply text-center mt-6 text-[#6B7280] text-sm;
   }
 
   .auth-link {
-    @apply text-blue-500 no-underline font-bold hover:underline;
+    @apply text-[#111827] underline font-semibold hover:text-[#FACC15] transition-colors;
   }
 
   .google-login-btn {
-    @apply w-full flex items-center justify-center gap-3 px-4 py-3 bg-white border-2 border-gray-300 rounded-lg text-gray-700 font-semibold text-base cursor-pointer transition duration-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply w-full flex items-center justify-center gap-3 px-4 py-2.5 bg-white border border-[#D1D5DB]
+           rounded text-[#374151] font-medium text-sm cursor-pointer transition-all
+           hover:bg-[#F9FAFB] hover:border-[#9CA3AF] hover:text-[#111827]
+           disabled:opacity-40 disabled:cursor-not-allowed;
   }
 
   .google-login-btn.loading {
-    @apply opacity-70;
+    @apply opacity-50;
   }
 
   .google-icon {
@@ -59,12 +65,12 @@
   }
 
   .auth-divider {
-    @apply flex items-center gap-4 my-6 text-gray-500 text-sm;
+    @apply flex items-center gap-4 my-5 text-[#9CA3AF] text-xs uppercase tracking-widest;
   }
 
   .auth-divider::before,
   .auth-divider::after {
     content: '';
-    @apply flex-1 border-t border-gray-300;
+    @apply flex-1 border-t border-[#E5E7EB];
   }
 }

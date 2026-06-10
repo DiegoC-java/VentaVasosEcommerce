@@ -85,7 +85,7 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
 
             <div className="product-meta">
               <p className="product-rating">
-                ⭐ {producto.rating.toString()} ({producto.reviews} reseñas)
+                {producto.rating.toString()} / 5 ({producto.reviews} reseñas)
               </p>
               <p className="product-category">
                 Material: <strong>{formatMaterialLabel(producto.material)}</strong>

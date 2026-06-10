@@ -89,7 +89,7 @@ export function ReviewSection({ productId }: ReviewSectionProps) {
 
               return (
                 <div key={star} className="rating-bar-container">
-                  <span className="rating-bar-label">{star}★</span>
+                  <span className="rating-bar-label">{star}</span>
                   <div className="rating-bar-wrapper">
                     <div
                       className="rating-bar-fill"

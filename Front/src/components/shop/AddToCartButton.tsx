@@ -41,11 +41,11 @@ export function AddToCartButton({ id, nombre, precio, imagenUrl, stock }: AddToC
         className="add-to-cart-btn"
         title={stock === 0 ? 'Producto agotado' : 'Agregar al carrito'}
       >
-        {isAdding ? '⏳ Agregando...' : '🛒 Agregar'}
+        {isAdding ? 'Agregando...' : 'Agregar'}
       </button>
       {showNotification && (
         <div className="mini-notification">
-          ✅ Agregado al carrito
+          Agregado al carrito
         </div>
       )}
     </>

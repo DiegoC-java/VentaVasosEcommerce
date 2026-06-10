@@ -36,11 +36,7 @@ export default function StatsCards() {
   };
 
   if (loading) {
-    return (
-      <div className="admin-loading">
-        <div>Cargando estadísticas...</div>
-      </div>
-    );
+    return <div className="admin-loading"><div>Cargando estadísticas...</div></div>;
   }
 
   if (error) {
@@ -55,43 +51,33 @@ export default function StatsCards() {
   }
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('es-CL', {
-      style: 'currency',
-      currency: 'CLP',
-    }).format(amount);
+    return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(amount);
   };
 
   return (
     <div className="admin-stats-grid">
-      {/* Total Productos */}
       <div className="admin-stat-card">
         <div className="admin-stat-header">
           <div>
             <div className="admin-stat-title">Total Productos</div>
             <div className="admin-stat-value">{stats.totalProducts}</div>
           </div>
-          <div className="admin-stat-icon blue">📦</div>
+          <div className="admin-stat-icon blue">PD</div>
         </div>
-        <div className="admin-stat-change positive">
-          +12% desde el mes pasado
-        </div>
+        <div className="admin-stat-change positive">+12% desde el mes pasado</div>
       </div>
 
-      {/* Órdenes Pendientes */}
       <div className="admin-stat-card">
         <div className="admin-stat-header">
           <div>
             <div className="admin-stat-title">Órdenes Pendientes</div>
             <div className="admin-stat-value">{stats.pendingOrders}</div>
           </div>
-          <div className="admin-stat-icon orange">⏳</div>
+          <div className="admin-stat-icon orange">OR</div>
         </div>
-        <div className="admin-stat-change">
-          {stats.totalOrders} órdenes totales
-        </div>
+        <div className="admin-stat-change">{stats.totalOrders} órdenes totales</div>
       </div>
 
-      {/* Ingresos Mensuales */}
       <div className="admin-stat-card">
         <div className="admin-stat-header">
           <div>
@@ -100,25 +86,20 @@ export default function StatsCards() {
               {formatCurrency(stats.revenueThisMonth || 0)}
             </div>
           </div>
-          <div className="admin-stat-icon green">💰</div>
+          <div className="admin-stat-icon green">$</div>
         </div>
-        <div className="admin-stat-change">
-          Total: {formatCurrency(stats.totalRevenue)}
-        </div>
+        <div className="admin-stat-change">Total: {formatCurrency(stats.totalRevenue)}</div>
       </div>
 
-      {/* Stock Bajo */}
       <div className="admin-stat-card">
         <div className="admin-stat-header">
           <div>
             <div className="admin-stat-title">Stock Bajo</div>
             <div className="admin-stat-value">{stats.lowStockProducts}</div>
           </div>
-          <div className="admin-stat-icon purple">⚠️</div>
+          <div className="admin-stat-icon purple">!</div>
         </div>
-        <div className="admin-stat-change" style={{ color: '#f97316' }}>
-          Requiere atención
-        </div>
+        <div className="admin-stat-change" style={{ color: '#f97316' }}>Requiere atención</div>
       </div>
     </div>
   );

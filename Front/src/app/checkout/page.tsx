@@ -48,7 +48,7 @@ export default function CheckoutPage() {
 
       {error && (
         <div className="checkout-error">
-          ❌ {error}
+          {error}
         </div>
       )}
 

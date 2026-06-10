@@ -1,35 +1,39 @@
-FROM node:20-alpine
-
+# Stage 1: Install dependencies
+FROM node:20-alpine AS deps
 WORKDIR /app
-
-# Instalar dumb-init y netcat para health checks
-RUN apk add --no-cache dumb-init ca-certificates netcat-openbsd
-
-# Copiar package files del Frontend
 COPY Front/package.json Front/package-lock.json* ./
-
-# Instalar todas las dependencias
 RUN npm ci --legacy-peer-deps || npm install --legacy-peer-deps
 
-# Copiar todo el código del Frontend
+# Stage 2: Build the app
+FROM node:20-alpine AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
 COPY Front/ .
-
-# Build de Next.js
+RUN mkdir -p /app/public
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-# Copiar el script de entrypoint
+# Stage 3: Production runner (standalone output only)
+FROM node:20-alpine AS runner
+WORKDIR /app
+
+RUN apk add --no-cache dumb-init ca-certificates netcat-openbsd
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
 COPY Front/entrypoint.sh /app/entrypoint.sh
 RUN chmod +x /app/entrypoint.sh
 
-# Exponer puerto
 EXPOSE 3000
 
-# Health check - el proceso debe finalizar para que Docker lo considere exitoso
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=5 \
   CMD node -e "const req=require('http').get('http://localhost:3000',(r)=>{r.resume(); if(r.statusCode===200){process.exit(0)} process.exit(1)}); req.on('error',()=>process.exit(1)); req.setTimeout(8000,()=>{req.destroy(); process.exit(1)});"
 
-# Usar dumb-init para manejar signals correctamente
 ENTRYPOINT ["dumb-init", "--"]
-
-# Comando para correr
 CMD ["sh", "/app/entrypoint.sh"]

@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { 
-  getAllUsers, 
-  User, 
-  UserFilters, 
-  updateUserRole, 
-  deleteUser 
+import {
+  getAllUsers,
+  User,
+  UserFilters,
+  updateUserRole,
+  deleteUser,
 } from '@/services/adminService';
 
 export default function UsuariosAdminPage() {
@@ -41,15 +41,10 @@ export default function UsuariosAdminPage() {
     }
   };
 
-  const handleSearch = () => {
-    fetchUsers();
-  };
+  const handleSearch = () => fetchUsers();
 
   const handleUpdateRole = async (userId: number, newRole: User['role']) => {
-    if (!confirm(`¿Cambiar rol del usuario a: ${newRole}?`)) {
-      return;
-    }
-
+    if (!confirm(`¿Cambiar rol del usuario a: ${newRole}?`)) return;
     try {
       await updateUserRole(userId, newRole);
       alert('Rol actualizado exitosamente');
@@ -61,10 +56,7 @@ export default function UsuariosAdminPage() {
   };
 
   const handleDelete = async (userId: number) => {
-    if (!confirm('¿Está seguro de eliminar este usuario? Esta acción no se puede deshacer.')) {
-      return;
-    }
-
+    if (!confirm('¿Está seguro de eliminar este usuario? Esta acción no se puede deshacer.')) return;
     try {
       await deleteUser(userId);
       alert('Usuario eliminado exitosamente');
@@ -81,29 +73,21 @@ export default function UsuariosAdminPage() {
       driver: { label: 'Conductor', className: 'info' },
       customer: { label: 'Cliente', className: 'success' },
     };
-
     const roleInfo = roleMap[role] || { label: role, className: 'info' };
     return <span className={`admin-badge ${roleInfo.className}`}>{roleInfo.label}</span>;
   };
 
-  const getStatusBadge = (isActive: boolean) => {
-    return isActive ? (
-      <span className="admin-badge success">Activo</span>
-    ) : (
-      <span className="admin-badge danger">Inactivo</span>
-    );
-  };
+  const getStatusBadge = (isActive: boolean) => isActive ? (
+    <span className="admin-badge success">Activo</span>
+  ) : (
+    <span className="admin-badge danger">Inactivo</span>
+  );
 
   const formatDate = (dateString: string | null | undefined) => {
     if (!dateString) return 'Fecha no disponible';
     const date = new Date(dateString);
     if (Number.isNaN(date.getTime())) return 'Fecha invalida';
-
-    return date.toLocaleDateString('es-CL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
+    return date.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric' });
   };
 
   const filteredUsers = users.filter((user) => {
@@ -112,10 +96,8 @@ export default function UsuariosAdminPage() {
       user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (user.phone && user.phone.includes(searchTerm))
     );
-
     const matchesRole = !filterRole || user.role === filterRole;
     const matchesActive = filterActive === undefined || user.is_active === filterActive;
-
     return matchesSearch && matchesRole && matchesActive;
   });
 
@@ -132,12 +114,11 @@ export default function UsuariosAdminPage() {
         <h1 className="admin-header-title">Gestión de Usuarios</h1>
         <div className="admin-header-actions">
           <button className="admin-btn admin-btn-secondary" onClick={fetchUsers}>
-            🔄 Refrescar
+            Refrescar
           </button>
         </div>
       </div>
 
-      {/* Stats Rápidas */}
       <div className="admin-stats-grid" style={{ marginBottom: '30px' }}>
         <div className="admin-stat-card">
           <div className="admin-stat-title">Total Usuarios</div>
@@ -157,7 +138,6 @@ export default function UsuariosAdminPage() {
         </div>
       </div>
 
-      {/* Tabla de Usuarios */}
       <div className="admin-table-container">
         <div className="admin-table-header">
           <h2 className="admin-table-title">Usuarios ({filteredUsers.length})</h2>
@@ -192,7 +172,7 @@ export default function UsuariosAdminPage() {
               <option value="false">Inactivos</option>
             </select>
             <button className="admin-btn admin-btn-primary" onClick={handleSearch}>
-              🔍 Buscar
+              Buscar
             </button>
           </div>
         </div>
@@ -201,12 +181,10 @@ export default function UsuariosAdminPage() {
           <div className="admin-loading">Cargando usuarios...</div>
         ) : error ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon">⚠️</div>
             <div className="admin-empty-text">{error}</div>
           </div>
         ) : filteredUsers.length === 0 ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon">👥</div>
             <div className="admin-empty-text">
               {searchTerm || filterRole || filterActive !== undefined
                 ? 'No se encontraron usuarios con los filtros aplicados'
@@ -231,23 +209,13 @@ export default function UsuariosAdminPage() {
               <tbody>
                 {filteredUsers.map((user) => (
                   <tr key={user.id}>
-                    <td>
-                      <strong>#{user.id}</strong>
-                    </td>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{user.name}</div>
-                    </td>
-                    <td>
-                      <div style={{ fontSize: '13px', color: '#64748b' }}>
-                        {user.email}
-                      </div>
-                    </td>
+                    <td><strong>#{user.id}</strong></td>
+                    <td><div style={{ fontWeight: 600 }}>{user.name}</div></td>
+                    <td><div style={{ fontSize: '13px', color: '#6B7280' }}>{user.email}</div></td>
                     <td>{user.phone || '-'}</td>
                     <td>{getRoleBadge(user.role)}</td>
                     <td>{getStatusBadge(user.is_active)}</td>
-                    <td style={{ fontSize: '13px', color: '#64748b' }}>
-                      {formatDate(user.created_at)}
-                    </td>
+                    <td style={{ fontSize: '13px', color: '#6B7280' }}>{formatDate(user.created_at)}</td>
                     <td>
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                         <select
@@ -264,7 +232,7 @@ export default function UsuariosAdminPage() {
                           className="admin-btn admin-btn-danger admin-btn-sm"
                           onClick={() => handleDelete(user.id)}
                         >
-                          🗑️
+                          Eliminar
                         </button>
                       </div>
                     </td>
@@ -278,4 +246,3 @@ export default function UsuariosAdminPage() {
     </>
   );
 }
-

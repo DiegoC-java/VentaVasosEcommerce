@@ -27,7 +27,6 @@ interface ProductsListProps {
 
 function formatMaterialLabel(material?: string) {
   if (!material) return '-';
-
   return material
     .toLowerCase()
     .replace(/[_-]+/g, ' ')
@@ -71,10 +70,7 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('¿Estás seguro de que deseas eliminar este producto? Esta acción no se puede deshacer.')) {
-      return;
-    }
-
+    if (!confirm('¿Estás seguro de que deseas eliminar este producto? Esta acción no se puede deshacer.')) return;
     try {
       await deleteProduct(id);
       alert('Producto eliminado exitosamente');
@@ -85,9 +81,7 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
     }
   };
 
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page);
-  };
+  const handlePageChange = (page: number) => setCurrentPage(page);
 
   const materials = Array.from(
     new Set(
@@ -98,10 +92,7 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
   );
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('es-CL', {
-      style: 'currency',
-      currency: 'CLP',
-    }).format(amount);
+    return new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(amount);
   };
 
   const getStockBadge = (stock: number) => {
@@ -120,25 +111,17 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
             placeholder="Buscar por nombre o SKU..."
             className="admin-search-input"
             value={searchTerm}
-            onChange={(e) => {
-              setSearchTerm(e.target.value);
-              setCurrentPage(1);
-            }}
+            onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
           />
           <select
             className="admin-form-select"
             style={{ width: '180px' }}
             value={filterMaterial}
-            onChange={(e) => {
-              setFilterMaterial(e.target.value);
-              setCurrentPage(1);
-            }}
+            onChange={(e) => { setFilterMaterial(e.target.value); setCurrentPage(1); }}
           >
             <option value="">Todos los materiales</option>
             {materials.map((material) => (
-              <option key={material} value={material}>
-                {formatMaterialLabel(material)}
-              </option>
+              <option key={material} value={material}>{formatMaterialLabel(material)}</option>
             ))}
           </select>
         </div>
@@ -148,7 +131,6 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
         <div className="admin-loading">Cargando productos...</div>
       ) : products.length === 0 ? (
         <div className="admin-empty">
-          <div className="admin-empty-icon">📦</div>
           <div className="admin-empty-text">
             {searchTerm || filterMaterial
               ? 'No se encontraron productos con los filtros aplicados'
@@ -174,44 +156,34 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
               <tbody>
                 {products.map((product) => (
                   <tr key={product.id}>
-                    <td>
-                      <strong>{product.sku}</strong>
-                    </td>
+                    <td><strong>{product.sku}</strong></td>
                     <td>
                       <div style={{ maxWidth: '200px' }}>
                         <div style={{ fontWeight: 600 }}>{product.name}</div>
                         {product.color && (
-                          <div style={{ fontSize: '12px', color: '#64748b' }}>
-                            Color: {product.color}
-                          </div>
+                          <div style={{ fontSize: '12px', color: '#6B7280' }}>Color: {product.color}</div>
                         )}
                       </div>
                     </td>
                     <td>{formatMaterialLabel(product.material)}</td>
                     <td>{product.capacity ? `${product.capacity} ml` : '-'}</td>
-                    <td>
-                      <strong>{formatCurrency(product.base_price_clp)}</strong>
-                    </td>
+                    <td><strong>{formatCurrency(product.base_price_clp)}</strong></td>
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                         {getStockBadge(product.stock)}
-                        <span style={{ fontSize: '12px', color: '#64748b' }}>
-                          {product.stock} unidades
-                        </span>
+                        <span style={{ fontSize: '12px', color: '#6B7280' }}>{product.stock} unidades</span>
                       </div>
                     </td>
                     <td>
                       {product.weight || product.height ? (
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>
+                        <div style={{ fontSize: '12px', color: '#6B7280' }}>
                           {product.weight && <div>Peso: {product.weight}g</div>}
                           {product.height && product.width && product.length && (
-                            <div>
-                              {product.height}×{product.width}×{product.length} cm
-                            </div>
+                            <div>{product.height}×{product.width}×{product.length} cm</div>
                           )}
                         </div>
                       ) : (
-                        <span style={{ color: '#94a3b8' }}>Sin datos</span>
+                        <span style={{ color: '#9CA3AF' }}>Sin datos</span>
                       )}
                     </td>
                     <td>
@@ -220,13 +192,13 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
                           onClick={() => onEdit(product)}
                           className="admin-btn admin-btn-secondary admin-btn-sm"
                         >
-                          ✏️ Editar
+                          Editar
                         </button>
                         <button
                           onClick={() => handleDelete(product.id)}
                           className="admin-btn admin-btn-danger admin-btn-sm"
                         >
-                          🗑️
+                          Eliminar
                         </button>
                       </div>
                     </td>
@@ -235,7 +207,7 @@ export default function ProductsList({ onEdit, refreshTrigger }: ProductsListPro
               </tbody>
             </table>
           </div>
-          
+
           {totalPages > 1 && (
             <Pagination
               currentPage={currentPage}

@@ -39,7 +39,7 @@ export default function ProductosAdminPage() {
             onClick={handleCreate}
             className="admin-btn admin-btn-primary"
           >
-            ➕ Crear Producto
+            Crear Producto
           </button>
         </div>
       </div>

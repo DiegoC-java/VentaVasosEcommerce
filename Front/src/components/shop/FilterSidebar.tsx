@@ -102,7 +102,7 @@ export function FilterSidebar() {
   return (
     <div className="sidebar-container">
       <div className="sidebar">
-        <h2 className="sidebar-title">🔍 Filtros</h2>
+        <h2 className="sidebar-title">Filtros</h2>
 
         {/* Filtro por Material/Categoría */}
         <div className="filter-section">

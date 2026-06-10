@@ -308,10 +308,10 @@ export default function OrdenesAdminPage() {
             className="admin-btn admin-btn-primary"
             onClick={() => setShowCreateForm((prev) => !prev)}
           >
-            ➕ Crear Orden Manual
+            Crear Orden Manual
           </button>
           <button className="admin-btn admin-btn-secondary" onClick={fetchOrders}>
-            🔄 Refrescar
+            Refrescar
           </button>
         </div>
       </div>
@@ -557,12 +557,10 @@ export default function OrdenesAdminPage() {
           <div className="admin-loading">Cargando órdenes...</div>
         ) : error ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon">⚠️</div>
             <div className="admin-empty-text">{error}</div>
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="admin-empty">
-            <div className="admin-empty-icon">📦</div>
             <div className="admin-empty-text">
               {searchTerm || filterStatus
                 ? 'No se encontraron órdenes con los filtros aplicados'
@@ -612,7 +610,7 @@ export default function OrdenesAdminPage() {
                             className="admin-btn admin-btn-success admin-btn-sm"
                             onClick={() => handleUpdateStatus(order.id, 'CONFIRMED')}
                           >
-                            ✓ Confirmar
+                            Confirmar
                           </button>
                         )}
                         {order.status === 'CONFIRMED' && (
@@ -620,7 +618,7 @@ export default function OrdenesAdminPage() {
                             className="admin-btn admin-btn-primary admin-btn-sm"
                             onClick={() => handleUpdateStatus(order.id, 'DISPATCHED')}
                           >
-                            📦 Despachar
+                            Despachar
                           </button>
                         )}
                         {order.status === 'DISPATCHED' && (
@@ -628,7 +626,7 @@ export default function OrdenesAdminPage() {
                             className="admin-btn admin-btn-info admin-btn-sm"
                             onClick={() => handleUpdateStatus(order.id, 'IN_TRANSIT')}
                           >
-                            🚚 En Tránsito
+                            En Tránsito
                           </button>
                         )}
                         {order.status === 'IN_TRANSIT' && (
@@ -636,7 +634,7 @@ export default function OrdenesAdminPage() {
                             className="admin-btn admin-btn-success admin-btn-sm"
                             onClick={() => handleUpdateStatus(order.id, 'DELIVERED')}
                           >
-                            ✓ Entregada
+                            Entregada
                           </button>
                         )}
                         {order.payment_status === 'PENDING' && (
@@ -644,20 +642,20 @@ export default function OrdenesAdminPage() {
                             className="admin-btn admin-btn-warning admin-btn-sm"
                             onClick={() => handleUpdatePaymentStatus(order.id, 'APPROVED')}
                           >
-                            💰 Aprobar Pago
+                            Aprobar Pago
                           </button>
                         )}
                         <button
                           className="admin-btn admin-btn-secondary admin-btn-sm"
                           onClick={() => handleEditOrder(order)}
                         >
-                          ✏️ Editar
+                          Editar
                         </button>
                         <button
                           className="admin-btn admin-btn-danger admin-btn-sm"
                           onClick={() => handleDeleteOrder(order)}
                         >
-                          🗑️ Borrar
+                          Borrar
                         </button>
                       </div>
                     </td>
