@@ -2,7 +2,7 @@
 set -e
 
 echo "========================================"
-echo "Iniciando aplicación Vasos Copiapó"
+echo "Iniciando aplicación chakanaglass"
 echo "========================================"
 echo ""
 

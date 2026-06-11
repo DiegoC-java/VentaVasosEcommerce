@@ -1,4 +1,4 @@
-// Schema Prisma - VentaVasosEcommerce
+// Schema Prisma - chakanaglass
 // Base de datos unificada para CRUD del Frontend
 
 generator client {

@@ -164,8 +164,9 @@
 
   /* Buttons */
   .add-to-cart-btn {
-    @apply w-full px-3 py-2 bg-[#FACC15] text-[#000000] border-none rounded text-xs font-bold
-           cursor-pointer transition-all mb-1.5 hover:bg-[#EAB308]
+    @apply block w-full px-3 py-1.5 text-center text-xs font-medium leading-4
+           bg-[#FACC15] text-[#000000] border-none rounded
+           cursor-pointer transition-all hover:bg-[#EAB308]
            disabled:bg-[#F3F4F6] disabled:text-[#9CA3AF] disabled:cursor-not-allowed active:scale-[0.98];
   }
 

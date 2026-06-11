@@ -96,7 +96,7 @@ services:
       - "${FRONTEND_PORT:-3000}:3000"
     environment:
       # NextAuth
-      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-https://chakanaglass.cl}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-change_me_nextauth_secret}
       
       # Google OAuth
@@ -113,7 +113,7 @@ services:
       
       # App
       NODE_ENV: ${NODE_ENV:-production}
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api/v1}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://chakanaglass.cl/api/v1}
       API_URL: ${API_URL:-http://api-gateway:8080/api/v1}
     depends_on:
       api-gateway:
@@ -263,8 +263,8 @@ services:
       REDIS_PORT: ${REDIS_PORT:-6379}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-change_me_redis_password}
       RESEND_API_KEY: "${RESEND_API_KEY:-}"
-      RESEND_FROM_EMAIL: "${RESEND_FROM_EMAIL:-noreply@vasos.cl}"
-      RESEND_FROM_NAME: "${RESEND_FROM_NAME:-VentaVasos Ecommerce}"
+      RESEND_FROM_EMAIL: "${RESEND_FROM_EMAIL:-noreply@chakanaglass.cl}"
+      RESEND_FROM_NAME: "${RESEND_FROM_NAME:-chakanaglass}"
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:
       redis:
@@ -316,9 +316,9 @@ services:
       sh -c "
       certbot certonly --webroot -w /var/www/certbot
       --email $$SSL_EMAIL --agree-tos --no-eff-email
-      -d $$SSL_DOMAIN || true;
+      -d $$SSL_DOMAIN -d www.$$SSL_DOMAIN || true;
       while :; do
-        certbot renew --webroot -w /var/www/certbot;
+        certbot renew --webroot -w /var/www/certbot --quiet;
         sleep 12h;
       done"
     depends_on:
@@ -356,7 +356,7 @@ services:
     container_name: vasos-pgadmin
     restart: unless-stopped
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@vasos.cl}
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@chakanaglass.cl}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-change_me_pgadmin_password}
       PGADMIN_LISTEN_PORT: ${PGADMIN_LISTEN_PORT:-80}
     ports:

@@ -17,7 +17,7 @@ test.describe('E-commerce Pages Suite', () => {
   // HOME PAGE TESTS
   test('HOME: Debe cargar correctamente', async ({ page }) => {
     await page.goto(`${BASE_URL}/`);
-    await expect(page).toHaveTitle(/Vasos Copiapo|Vasos Copiapó|Venta de vasos/i);
+    await expect(page).toHaveTitle(/chakanaglass|Venta de vasos/i);
     await expect(page.locator('header')).toBeVisible();
     await expect(page.locator('nav')).toBeVisible();
   });

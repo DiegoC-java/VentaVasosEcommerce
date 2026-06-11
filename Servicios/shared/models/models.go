@@ -88,6 +88,7 @@ type Coupon struct {
 	UsageLimit        *int       `json:"usage_limit,omitempty"`
 	UsedCount         int        `json:"used_count"`
 	IsActive          bool       `json:"is_active"`
+	IsPublic          bool       `json:"is_public"`
 	ValidFrom         time.Time  `json:"valid_from"`
 	ValidUntil        *time.Time `json:"valid_until,omitempty"`
 	CreatedAt         time.Time  `json:"created_at"`

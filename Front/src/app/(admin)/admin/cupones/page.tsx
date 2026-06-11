@@ -7,6 +7,7 @@ import {
   deleteCoupon,
   formatDiscount,
   getAdminCoupons,
+  setCouponPublic,
   type Coupon,
   type CreateCouponRequest,
 } from '@/services/couponService';
@@ -123,6 +124,19 @@ export default function CuponesAdminPage() {
       await loadCoupons();
     } catch (err) {
       const message = err instanceof Error ? err.message : 'No se pudo eliminar el cupon';
+      setError(message);
+    }
+  };
+
+  const handleTogglePublic = async (coupon: Coupon) => {
+    setError(null);
+    setSuccess(null);
+    try {
+      await setCouponPublic(coupon.id, !coupon.is_public);
+      setSuccess(`Cupon ${coupon.code} ${!coupon.is_public ? 'publicado' : 'ocultado'} correctamente`);
+      await loadCoupons();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'No se pudo actualizar el cupon';
       setError(message);
     }
   };
@@ -308,13 +322,14 @@ export default function CuponesAdminPage() {
                 <th>Usos</th>
                 <th>Válido Hasta</th>
                 <th>Estado</th>
+                <th>Visibilidad</th>
                 <th>Acciones</th>
               </tr>
             </thead>
             <tbody>
               {coupons.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="text-center py-8 text-gray-500">
+                  <td colSpan={10} className="text-center py-8 text-gray-500">
                     No hay cupones disponibles
                   </td>
                 </tr>
@@ -349,6 +364,22 @@ export default function CuponesAdminPage() {
                       </span>
                     </td>
                     <td>
+                      <span
+                        className={`badge ${
+                          coupon.is_public ? 'badge-success' : 'badge-danger'
+                        }`}
+                      >
+                        {coupon.is_public ? 'Publico' : 'Privado'}
+                      </span>
+                    </td>
+                    <td className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePublic(coupon)}
+                        className={`admin-btn ${coupon.is_public ? 'bg-[#374151] text-white hover:bg-[#111827]' : 'bg-[#FACC15] text-[#000000] hover:bg-[#EAB308]'}`}
+                      >
+                        {coupon.is_public ? 'Ocultar' : 'Publicar'}
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteCoupon(coupon)}

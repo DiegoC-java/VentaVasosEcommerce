@@ -15,6 +15,7 @@ export interface Coupon {
   usage_limit?: number;
   used_count: number;
   is_active: boolean;
+  is_public: boolean;
   valid_from: string;
   valid_until?: string;
   created_at: string;
@@ -104,6 +105,10 @@ export async function deleteCoupon(id: number): Promise<{ message: string }> {
 
 export async function clearCoupons(): Promise<{ message: string; deleted_count: number }> {
   return apiClient.delete<{ message: string; deleted_count: number }>('/admin/coupons');
+}
+
+export async function setCouponPublic(id: number, isPublic: boolean): Promise<{ message: string }> {
+  return apiClient.put<{ message: string }>(`/admin/coupons/${id}/publish`, { is_public: isPublic });
 }
 
 /**

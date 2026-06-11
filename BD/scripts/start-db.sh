@@ -1,7 +1,7 @@
 #!/bin/bash
 # Script para iniciar las bases de datos fácilmente
 
-echo "🚀 Iniciando bases de datos VentaVasosEcommerce..."
+echo "🚀 Iniciando bases de datos chakanaglass..."
 echo ""
 
 cd "$(dirname "$0")/.."
@@ -48,7 +48,7 @@ echo ""
 echo "📚 Credenciales:"
 echo "  PostgreSQL: postgres / postgres_dev_2026"
 echo "  Redis: redis_dev_2026"
-echo "  PgAdmin: admin@vasos.cl / admin123"
+echo "  PgAdmin: admin@chakanaglass.cl / admin123"
 echo ""
 echo "📋 Comandos útiles:"
 echo "  Ver logs:      docker-compose logs -f"

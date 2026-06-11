@@ -13,10 +13,10 @@ export interface UsuarioActual {
 }
 
 export async function obtenerUsuarioActual(): Promise<UsuarioActual | null> {
+  // Primero intentar obtener sesión de NextAuth (Google OAuth)
+  // Wrapped in its own try/catch so a NextAuth failure doesn't block cookie-based auth
   try {
-    // Primero intentar obtener sesión de NextAuth (Google OAuth)
     const session = await getServerSession(authOptions);
-    
     if (session?.user) {
       return {
         id: parseInt(session.user.id),
@@ -26,31 +26,26 @@ export async function obtenerUsuarioActual(): Promise<UsuarioActual | null> {
         profilePicture: session.user.image || undefined,
       };
     }
+  } catch {
+    // NextAuth unavailable or misconfigured — fall through to cookie auth
+  }
 
-    // Si no hay sesión de NextAuth, intentar con cookie tradicional
+  // Cookie-based auth
+  try {
     const cookieStore = await cookies();
     const token = cookieStore.get('auth_token')?.value;
 
-    if (!token) {
-      return null;
-    }
+    if (!token) return null;
 
-    // Verificar el token con el API Gateway
     const response = await fetch(`${API_URL}/auth/me`, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-      },
+      headers: { 'Authorization': `Bearer ${token}` },
+      cache: 'no-store',
     });
 
-    if (!response.ok) {
-      return null;
-    }
+    if (!response.ok) return null;
 
     const data = await response.json();
-    
-    if (!data.success) {
-      return null;
-    }
+    if (!data.success) return null;
 
     const user = data.data;
     return {

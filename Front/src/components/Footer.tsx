@@ -3,7 +3,7 @@ export default function Footer() {
     <footer className="footer">
       <div className="footer-container">
         <div>
-          <h3 className="footer-title">Vasos Copiapó</h3>
+          <h3 className="footer-title">chakanaglass</h3>
           <p>Vasos de calidad para toda ocasión</p>
         </div>
 
@@ -18,14 +18,14 @@ export default function Footer() {
 
         <div>
           <h3 className="footer-title">Contacto</h3>
-          <p>Email: info@vasoscopiapo.cl</p>
+          <p>Email: info@chakanaglass.cl</p>
           <p>Teléfono: +56 9 1234 5678</p>
         </div>
       </div>
 
       <div className="footer-divider"></div>
       <p className="footer-copyright">
-        © 2026 Vasos Copiapó. Todos los derechos reservados.
+        © 2026 chakanaglass. Todos los derechos reservados.
       </p>
     </footer>
   );

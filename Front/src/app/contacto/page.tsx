@@ -18,7 +18,7 @@ export default function ContactoPage() {
             lineHeight: 1.7,
           }}
         >
-          <p><strong>Email:</strong> info@vasoscopiapo.cl</p>
+          <p><strong>Email:</strong> info@chakanaglass.cl</p>
           <p><strong>Telefono:</strong> +56 9 1234 5678</p>
           <p><strong>Horario:</strong> Lunes a Viernes, 09:00 a 18:00</p>
         </section>

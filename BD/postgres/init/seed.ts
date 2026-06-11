@@ -11,12 +11,12 @@ async function main() {
   console.log('👥 Creando usuarios...');
   
   const admin = await prisma.user.upsert({
-    where: { email: 'admin@vasos.cl' },
+    where: { email: 'admin@chakanaglass.cl' },
     update: {
       passwordHash: ADMIN_PASSWORD_HASH,
     },
     create: {
-      email: 'admin@vasos.cl',
+      email: 'admin@chakanaglass.cl',
       passwordHash: ADMIN_PASSWORD_HASH,
       role: 'ADMIN',
       firstName: 'Admin',
@@ -28,10 +28,10 @@ async function main() {
   });
 
   const driver1 = await prisma.user.upsert({
-    where: { email: 'driver@vasos.cl' },
+    where: { email: 'driver@chakanaglass.cl' },
     update: {},
     create: {
-      email: 'driver@vasos.cl',
+      email: 'driver@chakanaglass.cl',
       passwordHash: '$2b$12$5cyBriwz9ITUht3TNaq/R.Azy4TZApRdUmrwbGvfFSSFe6/s9xnKO',
       role: 'DRIVER',
       firstName: 'Juan',
@@ -59,10 +59,10 @@ async function main() {
   });
 
   const driver2 = await prisma.user.upsert({
-    where: { email: 'driver2@vasos.cl' },
+    where: { email: 'driver2@chakanaglass.cl' },
     update: {},
     create: {
-      email: 'driver2@vasos.cl',
+      email: 'driver2@chakanaglass.cl',
       passwordHash: '$2b$12$5cyBriwz9ITUht3TNaq/R.Azy4TZApRdUmrwbGvfFSSFe6/s9xnKO',
       role: 'DRIVER',
       firstName: 'Pedro',
@@ -316,8 +316,8 @@ async function main() {
   console.log('✨ Seed completado exitosamente!');
   console.log('');
   console.log('📝 Datos de prueba:');
-  console.log('   Admin: admin@vasos.cl / admindiegokwk14@');
-  console.log('   Driver: driver@vasos.cl / admin123');
+  console.log('   Admin: admin@chakanaglass.cl / admindiegokwk14@');
+  console.log('   Driver: driver@chakanaglass.cl / admin123');
   console.log('   Cliente: cliente@example.com / admin123');
 }
 

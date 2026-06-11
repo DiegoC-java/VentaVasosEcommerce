@@ -9,9 +9,10 @@ interface AddToCartProps {
   precio: number;
   imagenUrl?: string;
   stock: number;
+  className?: string;
 }
 
-export function AddToCartButton({ id, nombre, precio, imagenUrl, stock }: AddToCartProps) {
+export function AddToCartButton({ id, nombre, precio, imagenUrl, stock, className }: AddToCartProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [showNotification, setShowNotification] = useState(false);
 
@@ -38,7 +39,7 @@ export function AddToCartButton({ id, nombre, precio, imagenUrl, stock }: AddToC
       <button
         onClick={handleAddToCart}
         disabled={stock === 0 || isAdding}
-        className="add-to-cart-btn"
+        className={className ?? 'add-to-cart-btn'}
         title={stock === 0 ? 'Producto agotado' : 'Agregar al carrito'}
       >
         {isAdding ? 'Agregando...' : 'Agregar'}

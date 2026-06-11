@@ -643,3 +643,7 @@ func (s *OrderService) DeleteCouponByID(ctx context.Context, id int) error {
 func (s *OrderService) DeleteAllCoupons(ctx context.Context) (int64, error) {
 	return s.repo.DeleteAllCoupons(ctx)
 }
+
+func (s *OrderService) SetCouponPublic(ctx context.Context, id int, isPublic bool) error {
+	return s.repo.SetCouponPublic(ctx, id, isPublic)
+}

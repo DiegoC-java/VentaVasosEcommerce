@@ -49,12 +49,16 @@ func (r *OrderRepository) ensureOrderSchema(ctx context.Context) error {
 }
 
 func (r *OrderRepository) ensureCouponSchema(ctx context.Context) error {
-	query := `
-		ALTER TABLE coupons
-		ADD COLUMN IF NOT EXISTS target_material VARCHAR(50)
-	`
-	_, err := r.db.Exec(ctx, query)
-	return err
+	queries := []string{
+		`ALTER TABLE coupons ADD COLUMN IF NOT EXISTS target_material VARCHAR(50)`,
+		`ALTER TABLE coupons ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT FALSE`,
+	}
+	for _, q := range queries {
+		if _, err := r.db.Exec(ctx, q); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // isDeadlockError checks if the error is a deadlock or serialization failure
@@ -549,7 +553,7 @@ func (r *OrderRepository) GetOrderNotificationData(ctx context.Context, orderID 
 func (r *OrderRepository) ValidateCoupon(ctx context.Context, code string, userID int, subtotal float64, productIDs []int) (*models.Coupon, error) {
 	query := `
 		SELECT id, code, discount_type, discount_value, target_material, min_purchase_amount,
-		       max_discount_amount, usage_limit, used_count, is_active, 
+		       max_discount_amount, usage_limit, used_count, is_active, is_public,
 		       valid_from, valid_until, created_at, updated_at
 		FROM coupons
 		WHERE code = $1 AND is_active = true
@@ -567,6 +571,7 @@ func (r *OrderRepository) ValidateCoupon(ctx context.Context, code string, userI
 		&coupon.UsageLimit,
 		&coupon.UsedCount,
 		&coupon.IsActive,
+		&coupon.IsPublic,
 		&coupon.ValidFrom,
 		&coupon.ValidUntil,
 		&coupon.CreatedAt,
@@ -702,10 +707,11 @@ func (r *OrderRepository) ApplyCoupon(ctx context.Context, couponID, userID, ord
 func (r *OrderRepository) GetActiveCoupons(ctx context.Context) ([]models.Coupon, error) {
 	query := `
 		SELECT id, code, discount_type, discount_value, target_material, min_purchase_amount,
-		       max_discount_amount, usage_limit, used_count, is_active, 
+		       max_discount_amount, usage_limit, used_count, is_active, is_public,
 		       valid_from, valid_until, created_at, updated_at
 		FROM coupons
-		WHERE is_active = true 
+		WHERE is_active = true
+		  AND is_public = true
 		  AND (valid_until IS NULL OR valid_until >= NOW())
 		ORDER BY created_at DESC
 	`
@@ -730,6 +736,7 @@ func (r *OrderRepository) GetActiveCoupons(ctx context.Context) ([]models.Coupon
 			&coupon.UsageLimit,
 			&coupon.UsedCount,
 			&coupon.IsActive,
+			&coupon.IsPublic,
 			&coupon.ValidFrom,
 			&coupon.ValidUntil,
 			&coupon.CreatedAt,
@@ -747,7 +754,7 @@ func (r *OrderRepository) GetActiveCoupons(ctx context.Context) ([]models.Coupon
 func (r *OrderRepository) GetAllCoupons(ctx context.Context) ([]models.Coupon, error) {
 	query := `
 		SELECT id, code, discount_type, discount_value, target_material, min_purchase_amount,
-		       max_discount_amount, usage_limit, used_count, is_active,
+		       max_discount_amount, usage_limit, used_count, is_active, is_public,
 		       valid_from, valid_until, created_at, updated_at
 		FROM coupons
 		ORDER BY created_at DESC
@@ -773,6 +780,7 @@ func (r *OrderRepository) GetAllCoupons(ctx context.Context) ([]models.Coupon, e
 			&coupon.UsageLimit,
 			&coupon.UsedCount,
 			&coupon.IsActive,
+			&coupon.IsPublic,
 			&coupon.ValidFrom,
 			&coupon.ValidUntil,
 			&coupon.CreatedAt,
@@ -792,9 +800,9 @@ func (r *OrderRepository) CreateCoupon(ctx context.Context, coupon *models.Coupo
 		INSERT INTO coupons (
 			code, discount_type, discount_value, target_material,
 			min_purchase_amount, max_discount_amount, usage_limit,
-			is_active, valid_from, valid_until
+			is_active, is_public, valid_from, valid_until
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 		RETURNING id, used_count, created_at, updated_at
 	`
 
@@ -809,9 +817,24 @@ func (r *OrderRepository) CreateCoupon(ctx context.Context, coupon *models.Coupo
 		coupon.MaxDiscountAmount,
 		coupon.UsageLimit,
 		coupon.IsActive,
+		coupon.IsPublic,
 		coupon.ValidFrom,
 		coupon.ValidUntil,
 	).Scan(&coupon.ID, &coupon.UsedCount, &coupon.CreatedAt, &coupon.UpdatedAt)
+}
+
+func (r *OrderRepository) SetCouponPublic(ctx context.Context, id int, isPublic bool) error {
+	cmdTag, err := r.db.Exec(ctx,
+		`UPDATE coupons SET is_public = $1, updated_at = NOW() WHERE id = $2`,
+		isPublic, id,
+	)
+	if err != nil {
+		return err
+	}
+	if cmdTag.RowsAffected() == 0 {
+		return fmt.Errorf("cupón no encontrado")
+	}
+	return nil
 }
 
 func (r *OrderRepository) DeleteCouponByID(ctx context.Context, id int) error {

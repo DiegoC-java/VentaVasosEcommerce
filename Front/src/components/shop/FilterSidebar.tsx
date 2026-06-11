@@ -3,13 +3,11 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
-const MATERIALES = [
-  'Plástico',
-  'Vidrio',
-  'Acero Inoxidable',
-  'Cerámica',
-  'Papel',
-  'Biodegradable',
+const MATERIALES: { value: string; label: string }[] = [
+  { value: 'acero',    label: 'Acero' },
+  { value: 'vidrio',   label: 'Vidrio' },
+  { value: 'plástico', label: 'Plástico' },
+  { value: 'cerámica', label: 'Cerámica' },
 ];
 
 /**
@@ -114,8 +112,8 @@ export function FilterSidebar() {
           >
             <option value="">Todos los materiales</option>
             {MATERIALES.map((mat) => (
-              <option key={mat} value={mat}>
-                {mat}
+              <option key={mat.value} value={mat.value}>
+                {mat.label}
               </option>
             ))}
           </select>

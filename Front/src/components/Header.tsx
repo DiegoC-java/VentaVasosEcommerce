@@ -9,7 +9,7 @@ export default async function Header() {
     <header className="header">
       <div className="header-container">
         <Link href="/" className="logo">
-          VASOS COPIAPÓ
+          chakanaglass
         </Link>
 
         <div className="header-search">

@@ -13,7 +13,6 @@ interface ProductDetailProps {
 
 function formatMaterialLabel(material?: string) {
   if (!material) return 'Sin especificar';
-
   return material
     .toLowerCase()
     .replace(/[_-]+/g, ' ')
@@ -31,103 +30,135 @@ function getProductCapacity(producto: any) {
   return Number(producto?.capacity ?? producto?.capacity_ml ?? 0);
 }
 
-/**
- * ProductDetailReference - Detalle de Producto
- * Muestra información completa del producto con reseñas
- */
 export default async function ProductDetailReference({ params }: ProductDetailProps) {
   const { id } = await params;
   const productId = parseInt(id, 10);
 
-  if (isNaN(productId)) {
-    notFound();
-  }
+  if (isNaN(productId)) notFound();
 
-  // Llamar al catalog-service a través del API Gateway
   const response = await fetch(`${API_URL}/products/${productId}`);
-  
-  if (!response.ok) {
-    notFound();
-  }
+  if (!response.ok) notFound();
 
   const data = await response.json();
-  
-  if (!data.success) {
-    notFound();
-  }
+  if (!data.success) notFound();
 
   const producto = data.data;
   const productPrice = getProductPrice(producto);
   const productCapacity = getProductCapacity(producto);
 
-  if (!producto || producto.stock === 0) {
-    notFound();
-  }
+  if (!producto || producto.stock === 0) notFound();
+
+  const hasImage = producto.images && producto.images[0];
 
   return (
     <>
       <div className="product-detail-container">
-        <Link href="/" className="back-link">← Volver al catálogo</Link>
+        {/* Breadcrumb */}
+        <nav className="flex items-center gap-2 text-sm text-[#9CA3AF] mb-6">
+          <Link href="/productos" className="hover:text-[#111827] transition-colors no-underline">Productos</Link>
+          <span>/</span>
+          <span className="text-[#374151] font-medium truncate max-w-[200px]">{producto.name}</span>
+        </nav>
 
+        {/* Main Card */}
         <div className="product-detail-content">
-          {producto.images && producto.images[0] && (
-            <div className="product-image-section">
+          {/* Image */}
+          <div className="product-image-section">
+            {hasImage ? (
               <img
                 src={producto.images[0]}
                 alt={producto.name}
                 className="product-detail-image"
               />
-            </div>
-          )}
+            ) : (
+              <div className="w-full aspect-square max-w-md flex flex-col items-center justify-center bg-[#F3F4F6] rounded border border-[#E5E7EB] text-[#9CA3AF]">
+                <div className="w-16 h-16 mb-3 opacity-30">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
+                    <rect x="3" y="3" width="18" height="18" rx="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <path d="M21 15l-5-5L5 21"/>
+                  </svg>
+                </div>
+                <span className="text-sm">Sin imagen</span>
+              </div>
+            )}
+          </div>
 
+          {/* Info */}
           <div className="product-info-section">
             <h1 className="product-detail-title">{producto.name}</h1>
 
-            <div className="product-meta">
-              <p className="product-rating">
-                {producto.rating.toString()} / 5 ({producto.reviews} reseñas)
-              </p>
-              <p className="product-category">
-                Material: <strong>{formatMaterialLabel(producto.material)}</strong>
-              </p>
+            {/* Rating */}
+            {producto.reviews > 0 && (
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-sm font-semibold text-[#111827]">{producto.rating.toFixed(1)}</span>
+                <div className="flex gap-0.5">
+                  {[1,2,3,4,5].map((star) => (
+                    <span
+                      key={star}
+                      className={`text-sm ${star <= Math.round(producto.rating) ? 'text-[#FACC15]' : 'text-[#D1D5DB]'}`}
+                    >
+                      ★
+                    </span>
+                  ))}
+                </div>
+                <span className="text-sm text-[#6B7280]">({producto.reviews} reseñas)</span>
+              </div>
+            )}
+
+            {/* Tags */}
+            <div className="flex flex-wrap gap-2 mb-5">
+              {producto.material && (
+                <span className="px-3 py-1 bg-[#F3F4F6] text-[#374151] text-xs font-medium rounded">
+                  {formatMaterialLabel(producto.material)}
+                </span>
+              )}
               {productCapacity > 0 && (
-                <p className="product-capacity">
-                  Capacidad: <strong>{productCapacity}ml</strong>
-                </p>
+                <span className="px-3 py-1 bg-[#F3F4F6] text-[#374151] text-xs font-medium rounded">
+                  {productCapacity} ml
+                </span>
               )}
               {producto.color && (
-                <p className="product-color">
-                  Color: <strong>{producto.color}</strong>
-                </p>
+                <span className="px-3 py-1 bg-[#F3F4F6] text-[#374151] text-xs font-medium rounded capitalize">
+                  {producto.color}
+                </span>
               )}
             </div>
 
-            <div className="product-price-section">
-              <span className="product-detail-price">
-                ${productPrice.toLocaleString('es-CL')}
-              </span>
-              <span className={`product-stock ${producto.stock > 0 ? 'in-stock' : 'out-of-stock'}`}>
+            {/* Price + Stock */}
+            <div className="flex items-end gap-4 py-5 border-t border-b border-[#E5E7EB] mb-5">
+              <span className="product-detail-price">${productPrice.toLocaleString('es-CL')}</span>
+              <span className={`product-stock mb-1 ${producto.stock > 0 ? 'in-stock' : 'out-of-stock'}`}>
                 {producto.stock > 0 ? `${producto.stock} disponibles` : 'Agotado'}
               </span>
             </div>
 
-            <p className="product-detail-description">
-              {producto.description || 'Sin descripción disponible'}
-            </p>
+            {/* Description */}
+            {producto.description && (
+              <p className="product-detail-description">{producto.description}</p>
+            )}
 
+            {/* Specs */}
             {(producto.weight || producto.height || producto.width || producto.length) && (
-              <div style={{ marginBottom: '16px', color: '#334155', fontSize: '14px' }}>
-                <p style={{ marginBottom: '8px', fontWeight: 600 }}>Especificaciones:</p>
-                {producto.weight && <p style={{ margin: '0 0 4px 0' }}>Peso: <strong>{producto.weight} g</strong></p>}
-                {producto.height && <p style={{ margin: '0 0 4px 0' }}>Altura: <strong>{producto.height} cm</strong></p>}
-                {(producto.height || producto.width || producto.length) && (
-                  <p style={{ margin: 0 }}>
-                    Medidas: <strong>{producto.height || '-'} x {producto.width || '-'} x {producto.length || '-'} cm</strong>
-                  </p>
-                )}
+              <div className="mb-5 p-4 bg-[#F9FAFB] rounded border border-[#E5E7EB]">
+                <p className="text-xs font-semibold text-[#6B7280] uppercase tracking-wide mb-2">Especificaciones</p>
+                <div className="grid grid-cols-2 gap-1 text-sm text-[#374151]">
+                  {producto.weight && (
+                    <span>Peso: <strong>{producto.weight} g</strong></span>
+                  )}
+                  {producto.height && (
+                    <span>Altura: <strong>{producto.height} cm</strong></span>
+                  )}
+                  {(producto.width || producto.length) && (
+                    <span className="col-span-2">
+                      Medidas: <strong>{producto.height || '-'} × {producto.width || '-'} × {producto.length || '-'} cm</strong>
+                    </span>
+                  )}
+                </div>
               </div>
             )}
 
+            {/* Actions */}
             <div className="product-actions">
               <AddToCartButton
                 id={producto.id}
@@ -135,17 +166,16 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
                 precio={producto.base_price_clp}
                 imagenUrl={producto.images?.[0]}
                 stock={producto.stock}
+                className="detail-add-to-cart-btn"
               />
               <FavoriteButton productId={productId} />
             </div>
           </div>
         </div>
 
-        {/* Sección de Reviews */}
-        <div className="mt-12">
-          <ReviewSection
-            productId={productId}
-          />
+        {/* Reviews */}
+        <div className="mt-10">
+          <ReviewSection productId={productId} />
         </div>
       </div>
       <Footer />

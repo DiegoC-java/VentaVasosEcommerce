@@ -684,6 +684,7 @@ func (h *OrderHandler) CreateCoupon(w http.ResponseWriter, r *http.Request) {
 		isActive = *req.IsActive
 	}
 
+	// New coupons are private by default; admin must explicitly publish them
 	modelCoupon := &models.Coupon{
 		Code:              req.Code,
 		DiscountType:      req.DiscountType,
@@ -693,6 +694,7 @@ func (h *OrderHandler) CreateCoupon(w http.ResponseWriter, r *http.Request) {
 		MaxDiscountAmount: req.MaxDiscountAmount,
 		UsageLimit:        req.UsageLimit,
 		IsActive:          isActive,
+		IsPublic:          false,
 		ValidFrom:         validFrom,
 		ValidUntil:        validUntil,
 	}
@@ -736,4 +738,34 @@ func (h *OrderHandler) DeleteAllCoupons(w http.ResponseWriter, r *http.Request) 
 		"message":       "Coupons cleared successfully",
 		"deleted_count": deleted,
 	})
+}
+
+func (h *OrderHandler) PublishCoupon(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	vars := mux.Vars(r)
+
+	id, err := strconv.Atoi(vars["id"])
+	if err != nil || id <= 0 {
+		response.BadRequest(w, "Invalid coupon ID")
+		return
+	}
+
+	var req struct {
+		IsPublic bool `json:"is_public"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		response.BadRequest(w, "Invalid request body")
+		return
+	}
+
+	if err := h.service.SetCouponPublic(ctx, id, req.IsPublic); err != nil {
+		response.BadRequest(w, err.Error())
+		return
+	}
+
+	msg := "Coupon published successfully"
+	if !req.IsPublic {
+		msg = "Coupon unpublished successfully"
+	}
+	response.Success(w, map[string]string{"message": msg})
 }

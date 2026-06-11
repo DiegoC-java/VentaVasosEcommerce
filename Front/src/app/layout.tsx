@@ -13,8 +13,13 @@ import '@/Diseño/cart.css';
 import '@/Diseño/checkout.css';
 
 export const metadata: Metadata = {
-  title: 'Vasos Copiapó - Venta de vasos de calidad',
+  title: 'chakanaglass - Venta de vasos de calidad',
   description: 'Los mejores vasos para todas tus ocasiones',
+  icons: {
+    icon: '/indigena.webp',
+    shortcut: '/indigena.webp',
+    apple: '/indigena.webp',
+  },
 };
 
 export default function RootLayout({

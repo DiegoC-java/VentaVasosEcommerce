@@ -1,7 +1,7 @@
 {
   "name": "vasos-prisma-client",
   "version": "1.0.0",
-  "description": "Prisma Client para VentaVasosEcommerce",
+  "description": "Prisma Client para chakanaglass",
   "private": true,
   "prisma": {
     "seed": "ts-node seed.ts"

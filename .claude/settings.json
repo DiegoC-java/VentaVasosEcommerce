@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker exec *)",
+      "Bash(curl -sk https://localhost/mi-cuenta -o /dev/null -w \"%{http_code}\")",
+      "Bash(find /home/diegomessi/Documentos/GitHub/VentaVasosEcommerce -name \"indigena.webp\" 2>/dev/null; find /home/diegomessi -maxdepth 3 -name \"indigena.webp\" 2>/dev/null)",
+      "Read(//home/diegomessi/**)",
+      "Bash(identify /home/diegomessi/Documentos/GitHub/VentaVasosEcommerce/Front/public/indigena.webp)",
+      "Bash(npx tsc *)",
+      "Bash(go build *)"
+    ]
+  }
+}

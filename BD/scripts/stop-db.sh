@@ -1,7 +1,7 @@
 #!/bin/bash
 # Script para detener las bases de datos
 
-echo "🛑 Deteniendo bases de datos VentaVasosEcommerce..."
+echo "🛑 Deteniendo bases de datos chakanaglass..."
 
 cd "$(dirname "$0")/.."
 

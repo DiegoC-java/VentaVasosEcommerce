@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { obtenerUsuarioActual } from '@/lib/auth-utils';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
@@ -23,7 +25,7 @@ async function getUserOrders(userId: number, token: string): Promise<Order[]> {
     });
     if (!response.ok) return [];
     const data = await response.json();
-    return data.success ? data.data : [];
+    return data.success ? (data.data || []) : [];
   } catch {
     return [];
   }
