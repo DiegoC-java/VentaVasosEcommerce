@@ -30,10 +30,73 @@
     }
   }
 
-  .product-image-section { @apply flex items-center justify-center; }
+  .product-image-section { @apply flex items-start justify-center w-full; }
 
   .product-detail-image {
     @apply w-full max-w-md h-auto rounded object-cover border border-[#E5E7EB];
+  }
+
+  /* Out-of-stock banner */
+  .out-of-stock-banner {
+    @apply flex items-center gap-2 bg-red-50 border border-red-200 text-red-700
+           text-sm font-medium px-4 py-3 rounded mb-4;
+  }
+
+  /* Image Gallery */
+  .gallery-wrapper {
+    @apply flex flex-col gap-3 w-full;
+  }
+
+  .gallery-main {
+    @apply relative w-full rounded overflow-hidden border border-[#E5E7EB] bg-[#F3F4F6];
+  }
+
+  .gallery-main-image {
+    @apply w-full aspect-square object-cover block;
+  }
+
+  .gallery-arrow {
+    @apply absolute top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center
+           bg-white/80 backdrop-blur-sm border border-[#E5E7EB] rounded-full
+           text-xl text-[#374151] cursor-pointer hover:bg-white transition-all shadow-sm
+           leading-none;
+  }
+
+  .gallery-arrow-left  { @apply left-2; }
+  .gallery-arrow-right { @apply right-2; }
+
+  .gallery-counter {
+    @apply absolute bottom-2 right-3 text-xs text-white bg-black/50 px-2 py-0.5 rounded-full;
+  }
+
+  .gallery-thumbnails {
+    @apply flex gap-2 overflow-x-auto pb-1;
+  }
+
+  .gallery-thumb {
+    @apply flex-shrink-0 w-16 h-16 rounded overflow-hidden border-2 border-transparent
+           cursor-pointer transition-all hover:border-[#D1D5DB] bg-[#F3F4F6] p-0;
+  }
+
+  .gallery-thumb.active {
+    @apply border-[#FACC15];
+  }
+
+  .gallery-thumb img {
+    @apply w-full h-full object-cover;
+  }
+
+  .gallery-empty {
+    @apply w-full aspect-square flex flex-col items-center justify-center
+           bg-[#F3F4F6] rounded border border-[#E5E7EB] text-[#9CA3AF];
+  }
+
+  .gallery-empty svg {
+    @apply w-16 h-16 mb-3 opacity-30;
+  }
+
+  .gallery-empty span {
+    @apply text-sm;
   }
 
   .product-info-section { @apply flex flex-col justify-start; }

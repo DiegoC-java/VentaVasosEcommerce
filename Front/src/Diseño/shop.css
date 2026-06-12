@@ -130,8 +130,34 @@
            hover:border-[#D1D5DB] hover:shadow-md flex flex-col;
   }
 
+  .product-card.out-of-stock {
+    @apply opacity-70 grayscale-[40%];
+  }
+
+  .product-image-wrapper {
+    @apply relative;
+  }
+
   .product-image {
     @apply w-full h-44 object-cover bg-[#F3F4F6];
+  }
+
+  .stock-overlay {
+    @apply absolute inset-0 flex items-center justify-center
+           bg-black/50 backdrop-blur-[1px];
+  }
+
+  .stock-overlay span {
+    @apply bg-red-600 text-white text-sm font-bold px-4 py-1.5 rounded-full
+           uppercase tracking-wide shadow-md;
+  }
+
+  .stock.in-stock {
+    @apply text-green-600;
+  }
+
+  .stock.no-stock {
+    @apply text-red-500;
   }
 
   .product-info {

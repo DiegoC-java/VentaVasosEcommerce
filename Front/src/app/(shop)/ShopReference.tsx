@@ -87,14 +87,21 @@ export async function ShopReference({ searchParams }: PageProps) {
             <>
               <section className="grid">
                 {productos.map((producto) => (
-                  <div key={producto.id} className="product-card">
-                    {producto.images && producto.images[0] && (
-                      <img
-                        src={producto.images[0]}
-                        alt={producto.name}
-                        className="product-image"
-                      />
-                    )}
+                  <div key={producto.id} className={`product-card${producto.stock === 0 ? ' out-of-stock' : ''}`}>
+                    <div className="product-image-wrapper">
+                      {producto.images && producto.images[0] && (
+                        <img
+                          src={producto.images[0]}
+                          alt={producto.name}
+                          className="product-image"
+                        />
+                      )}
+                      {producto.stock === 0 && (
+                        <div className="stock-overlay">
+                          <span>Sin stock</span>
+                        </div>
+                      )}
+                    </div>
                     <div className="product-info">
                       <h3 className="product-name">{producto.name}</h3>
                       <p className="product-description">
@@ -104,8 +111,8 @@ export async function ShopReference({ searchParams }: PageProps) {
                         <span className="price">
                           ${producto.base_price_clp.toLocaleString('es-CL')}
                         </span>
-                        <span className="stock">
-                          {producto.stock > 0 ? '✓ En stock' : '✗ Sin stock'}
+                        <span className={producto.stock > 0 ? 'stock in-stock' : 'stock no-stock'}>
+                          {producto.stock > 0 ? `✓ ${producto.stock} disponibles` : '✗ Sin stock'}
                         </span>
                       </div>
                       {producto.reviews && producto.reviews > 0 && (

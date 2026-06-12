@@ -4,6 +4,7 @@ import Footer from '@/components/Footer';
 import { ReviewSection } from '@/components/ReviewSection';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { AddToCartButton } from '@/components/shop/AddToCartButton';
+import { ProductImageGallery } from '@/components/shop/ProductImageGallery';
 
 const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
 
@@ -46,9 +47,9 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
   const productPrice = getProductPrice(producto);
   const productCapacity = getProductCapacity(producto);
 
-  if (!producto || producto.stock === 0) notFound();
+  if (!producto) notFound();
 
-  const hasImage = producto.images && producto.images[0];
+  const images: string[] = producto.images ?? [];
 
   return (
     <>
@@ -60,28 +61,18 @@ export default async function ProductDetailReference({ params }: ProductDetailPr
           <span className="text-[#374151] font-medium truncate max-w-[200px]">{producto.name}</span>
         </nav>
 
+        {/* Banner sin stock */}
+        {producto.stock === 0 && (
+          <div className="out-of-stock-banner">
+            <span>⚠ Este producto está agotado actualmente — no se puede agregar al carrito.</span>
+          </div>
+        )}
+
         {/* Main Card */}
         <div className="product-detail-content">
-          {/* Image */}
+          {/* Gallery */}
           <div className="product-image-section">
-            {hasImage ? (
-              <img
-                src={producto.images[0]}
-                alt={producto.name}
-                className="product-detail-image"
-              />
-            ) : (
-              <div className="w-full aspect-square max-w-md flex flex-col items-center justify-center bg-[#F3F4F6] rounded border border-[#E5E7EB] text-[#9CA3AF]">
-                <div className="w-16 h-16 mb-3 opacity-30">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
-                    <rect x="3" y="3" width="18" height="18" rx="2"/>
-                    <circle cx="8.5" cy="8.5" r="1.5"/>
-                    <path d="M21 15l-5-5L5 21"/>
-                  </svg>
-                </div>
-                <span className="text-sm">Sin imagen</span>
-              </div>
-            )}
+            <ProductImageGallery images={images} productName={producto.name} />
           </div>
 
           {/* Info */}
