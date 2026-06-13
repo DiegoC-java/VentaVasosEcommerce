@@ -180,9 +180,6 @@ export default function CartPage() {
                       </Link>
                     </h3>
                     <p className="item-price">{formatCLP(item.precio)}</p>
-                    <p className="item-qty-label">
-                      Cantidad: <strong>{item.cantidad}</strong>
-                    </p>
                   </div>
 
                   <div className="quantity-control">
@@ -239,10 +236,6 @@ export default function CartPage() {
               <div className="summary-row">
                 <span>IVA (19%):</span>
                 <span>{formatCLP(impuestos)}</span>
-              </div>
-              <div className="summary-row">
-                <span>Envío:</span>
-                <span className="free-shipping">Retiro gratis</span>
               </div>
             </div>
 

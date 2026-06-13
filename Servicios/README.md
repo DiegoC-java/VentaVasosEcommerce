@@ -105,7 +105,8 @@ Gestiona el ciclo de vida de una compra:
 Servicio de emails desacoplado:
 
 - Se suscribe a canales Redis publicados por `order-service`
-- Envía emails transaccionales vía Resend (confirmación de orden, cambio de estado, etc.)
+- Envía email de confirmación de orden **solo cuando MercadoPago aprueba el pago** (webhook `payment.updated` con `status=approved`), no en la creación de la orden
+- Template HTML profesional con detalle de productos, totales y dirección de retiro
 - Sin endpoints HTTP propios salvo `/health` y `/ready`
 
 ---

@@ -230,7 +230,7 @@ https://chakanaglass.cl/api/auth/callback/google
 | `/` | Página de inicio |
 | `/productos` | Catálogo con filtros, orden y paginación |
 | `/productos/[id]` | Detalle de producto con galería y reseñas |
-| `/cupones` | Cupones publicados por el admin |
+| `/cupones` | Cupones publicados por el admin + ingreso manual de código (se guarda en localStorage y se aplica automáticamente en checkout) |
 | `/contacto` | Página de contacto con mapa |
 | `/tracking` | Rastreo de pedidos por número de orden |
 | `/login` | Login con email/contraseña o Google |
@@ -247,7 +247,7 @@ https://chakanaglass.cl/api/auth/callback/google
 | `/mi-cuenta/editar` | Editar nombre y teléfono |
 | `/favoritos` | Lista de productos favoritos |
 | `/carrito` | Carrito de compras |
-| `/checkout` | Flujo: carrito → envío → pago → confirmación |
+| `/checkout` | Flujo: carrito → pago → confirmación (retiro en tienda) |
 | `/checkout/success` | Pago aprobado |
 | `/checkout/failure` | Pago rechazado |
 | `/checkout/pending` | Pago pendiente |
@@ -262,7 +262,7 @@ https://chakanaglass.cl/api/auth/callback/google
 | `/admin/usuarios` | Gestión de usuarios y roles |
 | `/admin/cupones` | Crear y publicar cupones |
 | `/admin/reportes` | Reportes de ventas, CSV/PDF |
-| `/admin/envios` | Gestión de envíos |
+| `/admin/envios` | Gestión de retiros en tienda |
 
 ---
 

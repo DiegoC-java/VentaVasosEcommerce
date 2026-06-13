@@ -98,12 +98,6 @@ function OrderSummary({ totals }: { totals: OrderTotals }) {
         <span>IVA (19%)</span>
         <span>{formatCLP(totals.tax)}</span>
       </div>
-      <div className="checkout-summary-row">
-        <span>Envío</span>
-        <span className={totals.shipping === 0 ? 'checkout-summary-free' : ''}>
-          {totals.shipping === 0 ? '¡Gratis!' : formatCLP(totals.shipping)}
-        </span>
-      </div>
       <div className="checkout-summary-row total">
         <span>Total</span>
         <span>{formatCLP(totals.total)}</span>

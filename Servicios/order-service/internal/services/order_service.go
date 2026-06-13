@@ -131,13 +131,6 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID int, deliveryAddr
 		"coupon_code":  couponCode,
 	}).Info("Order created successfully")
 
-	if email, err := s.repo.GetUserEmailByID(ctx, userID); err == nil && email != "" {
-		s.enqueueEmailNotification(ctx, email,
-			fmt.Sprintf("Orden #%s confirmada", order.OrderNumber),
-			fmt.Sprintf("Tu orden #%s fue creada exitosamente. Total: $%.0f CLP", order.OrderNumber, order.TotalAmount),
-		)
-	}
-
 	return order, nil
 }
 

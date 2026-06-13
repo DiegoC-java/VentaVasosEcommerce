@@ -1,22 +1,21 @@
 'use client';
 
-import { CartItem, ShippingInfo, OrderTotals } from '@/types/checkout';
+import { CartItem, OrderTotals } from '@/types/checkout';
 import { STORE_INFO } from '@/constants/checkout';
 import { formatCLP } from '@/lib/formatters';
 
 interface PaymentStepProps {
   cartItems: CartItem[];
-  shippingInfo: ShippingInfo;
   totals: OrderTotals;
 }
 
-export function PaymentStep({ cartItems, shippingInfo, totals }: PaymentStepProps) {
+export function PaymentStep({ cartItems, totals }: PaymentStepProps) {
   return (
     <div className="step-payment">
       <h2 className="checkout-content-title">Confirmar y Pagar</h2>
-      
+
       <div className="checkout-review">
-        <ShippingReview shippingInfo={shippingInfo} />
+        <PickupReview />
         <ProductsReview cartItems={cartItems} />
         <TotalsReview totals={totals} />
         <PaymentMethod />
@@ -25,18 +24,13 @@ export function PaymentStep({ cartItems, shippingInfo, totals }: PaymentStepProp
   );
 }
 
-function ShippingReview({ shippingInfo }: { shippingInfo: ShippingInfo }) {
+function PickupReview() {
   return (
     <div className="checkout-review-section">
       <h3 className="checkout-review-title">🏪 Retiro en tienda</h3>
       <p className="checkout-review-text">{STORE_INFO.name}</p>
       <p className="checkout-review-text">{STORE_INFO.address}</p>
       <p className="checkout-review-text">{STORE_INFO.hours}</p>
-      {shippingInfo.notes && (
-        <p className="checkout-review-text checkout-review-notes">
-          Notas: {shippingInfo.notes}
-        </p>
-      )}
     </div>
   );
 }
@@ -64,13 +58,15 @@ function TotalsReview({ totals }: { totals: OrderTotals }) {
         <span>Subtotal</span>
         <span>{formatCLP(totals.subtotal)}</span>
       </div>
+      {totals.discount > 0 && (
+        <div className="checkout-review-item">
+          <span>Descuento</span>
+          <span className="text-green-600">-{formatCLP(totals.discount)}</span>
+        </div>
+      )}
       <div className="checkout-review-item">
         <span>IVA (19%)</span>
         <span>{formatCLP(totals.tax)}</span>
-      </div>
-      <div className="checkout-review-item">
-        <span>Envío</span>
-        <span>Retiro gratis</span>
       </div>
       <div className="checkout-review-item total">
         <span>Total a pagar</span>

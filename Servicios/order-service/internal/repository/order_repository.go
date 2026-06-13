@@ -549,6 +549,21 @@ func (r *OrderRepository) GetOrderNotificationData(ctx context.Context, orderID 
 	return email, orderNumber, totalAmount, nil
 }
 
+func (r *OrderRepository) GetOrderNotificationDataByOrderNumber(ctx context.Context, orderNumber string) (string, float64, error) {
+	query := `
+		SELECT u.email, o.total_amount
+		FROM orders o
+		JOIN users u ON u.id = o.user_id
+		WHERE o.order_number = $1
+	`
+	var email string
+	var totalAmount float64
+	if err := r.db.QueryRow(ctx, query, orderNumber).Scan(&email, &totalAmount); err != nil {
+		return "", 0, err
+	}
+	return email, totalAmount, nil
+}
+
 // Coupon operations
 func (r *OrderRepository) ValidateCoupon(ctx context.Context, code string, userID int, subtotal float64, productIDs []int) (*models.Coupon, error) {
 	query := `

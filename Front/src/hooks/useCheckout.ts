@@ -2,12 +2,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { CartItem, CheckoutStep, ShippingInfo, OrderTotals } from '@/types/checkout';
+import { CartItem, CheckoutStep, OrderTotals } from '@/types/checkout';
 import { CHECKOUT_STEPS, SHIPPING_CONFIG, STORE_INFO } from '@/constants/checkout';
 import { obtenerCarrito, limpiarCarrito } from '@/lib/cartUtils';
 import { addToCart, clearServerCart, createOrder } from '@/services/orderService';
 import { checkStockAvailability } from '@/services/productService';
-import { sanitizeText } from '@/lib/sanitize';
 import { getAuthToken } from '@/lib/auth-client';
 import { createPayment } from '@/services/paymentService';
 import type { CouponValidationResult } from '@/services/couponService';
@@ -16,14 +15,12 @@ interface UseCheckoutReturn {
   currentStep: CheckoutStep;
   currentStepIndex: number;
   cartItems: CartItem[];
-  shippingInfo: ShippingInfo;
   totals: OrderTotals;
   isLoading: boolean;
   isProcessing: boolean;
   isLoggedIn: boolean;
   error: string;
   appliedCoupon: CouponValidationResult | null;
-  setShippingInfo: (info: ShippingInfo) => void;
   handleCouponApplied: (result: CouponValidationResult) => void;
   handleCouponRemoved: () => void;
   goToNextStep: () => Promise<void>;
@@ -34,11 +31,10 @@ interface UseCheckoutReturn {
 function calculateTotals(cartItems: CartItem[], discount: number = 0): OrderTotals {
   const subtotal = cartItems.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
   const subtotalAfterDiscount = Math.max(0, subtotal - discount);
-  const shipping = 0; // retiro en tienda, sin costo de envío
   const tax = Math.round(subtotalAfterDiscount * SHIPPING_CONFIG.taxRate);
-  const total = subtotalAfterDiscount + shipping + tax;
+  const total = subtotalAfterDiscount + tax;
 
-  return { subtotal, shipping, tax, discount, total };
+  return { subtotal, tax, discount, total };
 }
 
 export function useCheckout(): UseCheckoutReturn {
@@ -51,14 +47,14 @@ export function useCheckout(): UseCheckoutReturn {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   
-  const [shippingInfo, setShippingInfo] = useState<ShippingInfo>({
-    notes: '',
-  });
-
   useEffect(() => {
     setCartItems(obtenerCarrito());
     setIsLoading(false);
     setIsLoggedIn(Boolean(getAuthToken()));
+    const stored = localStorage.getItem('chakana_saved_coupon');
+    if (stored) {
+      try { setAppliedCoupon(JSON.parse(stored)); } catch {}
+    }
   }, []);
 
   const currentStepIndex = CHECKOUT_STEPS.findIndex(s => s.key === currentStep);
@@ -105,12 +101,7 @@ export function useCheckout(): UseCheckoutReturn {
     setError('');
 
     try {
-      const sanitizedNotes = sanitizeText(shippingInfo.notes);
-      const fullAddress = [
-        `Retiro en tienda - ${STORE_INFO.name}`,
-        STORE_INFO.address,
-        sanitizedNotes ? `Notas: ${sanitizedNotes}` : '',
-      ].filter(Boolean).join(', ');
+      const fullAddress = `Retiro en tienda - ${STORE_INFO.name}, ${STORE_INFO.address}`;
 
       await clearServerCart();
 
@@ -152,7 +143,7 @@ export function useCheckout(): UseCheckoutReturn {
     } finally {
       setIsProcessing(false);
     }
-  }, [cartItems, shippingInfo, appliedCoupon]);
+  }, [cartItems, appliedCoupon]);
 
   const goToNextStep = useCallback(async (): Promise<void> => {
     setError('');
@@ -171,8 +162,6 @@ export function useCheckout(): UseCheckoutReturn {
       const stockOk = await validateStock();
       if (!stockOk) return;
 
-      setCurrentStep('shipping');
-    } else if (currentStep === 'shipping') {
       setCurrentStep('payment');
     } else if (currentStep === 'payment') {
       await processOrder();
@@ -191,14 +180,12 @@ export function useCheckout(): UseCheckoutReturn {
     currentStep,
     currentStepIndex,
     cartItems,
-    shippingInfo,
     totals,
     isLoading,
     isProcessing,
     isLoggedIn,
     error,
     appliedCoupon,
-    setShippingInfo,
     handleCouponApplied,
     handleCouponRemoved,
     goToNextStep,

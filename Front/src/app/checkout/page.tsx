@@ -4,7 +4,6 @@ import { useCheckout } from '@/hooks/useCheckout';
 import {
   CheckoutProgress,
   CartStep,
-  ShippingStep,
   PaymentStep,
   ConfirmationStep,
   CheckoutNavigation,
@@ -15,12 +14,10 @@ export default function CheckoutPage() {
     currentStep,
     currentStepIndex,
     cartItems,
-    shippingInfo,
     totals,
     isLoading,
     isProcessing,
     error,
-    setShippingInfo,
     handleCouponApplied,
     handleCouponRemoved,
     goToNextStep,
@@ -56,9 +53,7 @@ export default function CheckoutPage() {
         <StepContent
           currentStep={currentStep}
           cartItems={cartItems}
-          shippingInfo={shippingInfo}
           totals={totals}
-          onShippingChange={setShippingInfo}
           onCouponApplied={handleCouponApplied}
           onCouponRemoved={handleCouponRemoved}
         />
@@ -79,9 +74,7 @@ export default function CheckoutPage() {
 interface StepContentProps {
   currentStep: string;
   cartItems: any[];
-  shippingInfo: any;
   totals: any;
-  onShippingChange: (info: any) => void;
   onCouponApplied: (result: any) => void;
   onCouponRemoved: () => void;
 }
@@ -89,9 +82,7 @@ interface StepContentProps {
 function StepContent({
   currentStep,
   cartItems,
-  shippingInfo,
   totals,
-  onShippingChange,
   onCouponApplied,
   onCouponRemoved,
 }: StepContentProps) {
@@ -105,29 +96,18 @@ function StepContent({
           onCouponRemoved={onCouponRemoved}
         />
       );
-    
-    case 'shipping':
-      return (
-        <ShippingStep
-          shippingInfo={shippingInfo}
-          onChange={onShippingChange}
-          totals={totals}
-          itemCount={cartItems.length}
-        />
-      );
-    
+
     case 'payment':
       return (
         <PaymentStep
           cartItems={cartItems}
-          shippingInfo={shippingInfo}
           totals={totals}
         />
       );
-    
+
     case 'confirmation':
       return <ConfirmationStep />;
-    
+
     default:
       return null;
   }

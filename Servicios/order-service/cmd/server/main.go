@@ -37,7 +37,7 @@ func main() {
 	orderService := services.NewOrderService(orderRepo, redisClient.GetClient())
 	orderHandler := handlers.NewOrderHandler(orderService)
 	paymentService := services.NewPaymentService()
-	paymentHandler := handlers.NewPaymentHandler(orderRepo, paymentService)
+	paymentHandler := handlers.NewPaymentHandler(orderRepo, paymentService, redisClient.GetClient())
 	healthHandler := handlers.NewHealthHandler(database.GetPool(), redisClient.GetClient())
 
 	// Setup router

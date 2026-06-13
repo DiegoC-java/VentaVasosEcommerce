@@ -2,9 +2,8 @@ import { StepConfig } from '@/types/checkout';
 
 export const CHECKOUT_STEPS: StepConfig[] = [
   { key: 'cart', label: 'Carrito', icon: '1' },
-  { key: 'shipping', label: 'Retiro', icon: '2' },
-  { key: 'payment', label: 'Pago', icon: '3' },
-  { key: 'confirmation', label: 'Confirmación', icon: '4' },
+  { key: 'payment', label: 'Pago', icon: '2' },
+  { key: 'confirmation', label: 'Confirmación', icon: '3' },
 ];
 
 export const CHILE_REGIONS = [
