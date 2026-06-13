@@ -130,8 +130,22 @@
            hover:border-[#D1D5DB] hover:shadow-md flex flex-col;
   }
 
+  .product-card:hover { cursor: pointer; }
+
   .product-card.out-of-stock {
     @apply opacity-70 grayscale-[40%];
+  }
+
+  .product-card-clickable-area {
+    @apply flex-1 flex flex-col no-underline text-inherit;
+  }
+
+  .product-card-clickable-area .product-info {
+    @apply flex-1 flex flex-col;
+  }
+
+  .product-card-actions {
+    @apply px-4 pb-4;
   }
 
   .product-image-wrapper {

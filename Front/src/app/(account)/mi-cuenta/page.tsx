@@ -96,7 +96,6 @@ export default async function MiCuentaPage() {
             { href: '/productos', label: 'Tienda', desc: 'Explorar productos' },
             { href: '/carrito', label: 'Carrito', desc: 'Ver mi carrito' },
             { href: '/cupones', label: 'Cupones', desc: 'Ver descuentos' },
-            { href: '/tracking', label: 'Rastrear Pedido', desc: 'Ver ubicación' },
           ].map((item) => (
             <Link
               key={item.href}

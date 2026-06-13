@@ -7,9 +7,10 @@ import { isAuthenticated } from '@/lib/auth-client';
 interface FavoriteButtonProps {
   productId: number;
   className?: string;
+  onRemoved?: () => void;
 }
 
-export function FavoriteButton({ productId, className = '' }: FavoriteButtonProps) {
+export function FavoriteButton({ productId, className = '', onRemoved }: FavoriteButtonProps) {
   const [isFavorite, setIsFavorite] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isAuth, setIsAuth] = useState(false);
@@ -45,6 +46,7 @@ export function FavoriteButton({ productId, className = '' }: FavoriteButtonProp
       if (isFavorite) {
         await removeFromFavorites(productId);
         setIsFavorite(false);
+        onRemoved?.();
       } else {
         await addToFavorites(productId);
         setIsFavorite(true);

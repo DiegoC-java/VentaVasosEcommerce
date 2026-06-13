@@ -88,39 +88,43 @@ export async function ShopReference({ searchParams }: PageProps) {
               <section className="grid">
                 {productos.map((producto) => (
                   <div key={producto.id} className={`product-card${producto.stock === 0 ? ' out-of-stock' : ''}`}>
-                    <div className="product-image-wrapper">
-                      {producto.images && producto.images[0] && (
-                        <img
-                          src={producto.images[0]}
-                          alt={producto.name}
-                          className="product-image"
-                        />
-                      )}
-                      {producto.stock === 0 && (
-                        <div className="stock-overlay">
-                          <span>Sin stock</span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="product-info">
-                      <h3 className="product-name">{producto.name}</h3>
-                      <p className="product-description">
-                        {producto.description?.substring(0, 80)}...
-                      </p>
-                      <div className="product-footer">
-                        <span className="price">
-                          ${producto.base_price_clp.toLocaleString('es-CL')}
-                        </span>
-                        <span className={producto.stock > 0 ? 'stock in-stock' : 'stock no-stock'}>
-                          {producto.stock > 0 ? `✓ ${producto.stock} disponibles` : '✗ Sin stock'}
-                        </span>
+                    <Link href={`/productos/${producto.id}`} className="product-card-clickable-area">
+                      <div className="product-image-wrapper">
+                        {producto.images && producto.images[0] && (
+                          <img
+                            src={producto.images[0]}
+                            alt={producto.name}
+                            className="product-image"
+                          />
+                        )}
+                        {producto.stock === 0 && (
+                          <div className="stock-overlay">
+                            <span>Sin stock</span>
+                          </div>
+                        )}
                       </div>
-                      {producto.reviews && producto.reviews > 0 && (
-                        <p className="reviews">
-                          {producto.rating.toFixed(1)} / 5{' '}
-                          ({producto.reviews})
+                      <div className="product-info">
+                        <h3 className="product-name">{producto.name}</h3>
+                        <p className="product-description">
+                          {producto.description?.substring(0, 80)}...
                         </p>
-                      )}
+                        <div className="product-footer">
+                          <span className="price">
+                            ${producto.base_price_clp.toLocaleString('es-CL')}
+                          </span>
+                          <span className={producto.stock > 0 ? 'stock in-stock' : 'stock no-stock'}>
+                            {producto.stock > 0 ? `✓ ${producto.stock} disponibles` : '✗ Sin stock'}
+                          </span>
+                        </div>
+                        {producto.reviews && producto.reviews > 0 && (
+                          <p className="reviews">
+                            {producto.rating.toFixed(1)} / 5{' '}
+                            ({producto.reviews})
+                          </p>
+                        )}
+                      </div>
+                    </Link>
+                    <div className="product-card-actions">
                       <AddToCartButton
                         id={producto.id}
                         nombre={producto.name}
@@ -128,9 +132,6 @@ export async function ShopReference({ searchParams }: PageProps) {
                         imagenUrl={producto.images?.[0]}
                         stock={producto.stock}
                       />
-                      <Link href={`/productos/${producto.id}`} className="btn-detalles">
-                        Ver detalles
-                      </Link>
                     </div>
                   </div>
                 ))}

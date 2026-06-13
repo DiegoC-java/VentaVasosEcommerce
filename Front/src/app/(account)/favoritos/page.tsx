@@ -27,103 +27,110 @@ export default function FavoritosPage() {
     }
   };
 
+  const handleRemoved = (productId: number) => {
+    setProducts((prev) => prev.filter((p) => p.id !== productId));
+  };
+
   if (loading) {
     return (
-      <div className="mi-cuenta-container">
-        <div className="text-center py-12">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-red-600"></div>
-          <p className="mt-4 text-gray-600">Cargando favoritos...</p>
+      <div className="favs-page">
+        <div className="favs-hero">
+          <h1 className="favs-title">Mis Favoritos</h1>
+        </div>
+        <div className="favs-loading">
+          <div className="favs-spinner" />
+          <p>Cargando favoritos...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mi-cuenta-container">
-      <h1 className="title">Mis Favoritos</h1>
+    <div className="favs-page">
+      <div className="favs-hero">
+        <h1 className="favs-title">Mis Favoritos</h1>
+        {products.length > 0 && (
+          <p className="favs-count">{products.length} producto{products.length !== 1 ? 's' : ''} guardado{products.length !== 1 ? 's' : ''}</p>
+        )}
+      </div>
 
       {products.length === 0 ? (
-        <div className="card text-center py-12">
-          <div className="mb-4"></div>
-          <h2 className="text-xl font-semibold text-gray-700 mb-2">
-            No tienes productos favoritos
-          </h2>
-          <p className="text-gray-500 mb-6">
-            Agrega productos a tu lista de favoritos para encontrarlos fácilmente más tarde
+        <div className="favs-empty">
+          <p className="favs-empty-title">No tienes productos favoritos</p>
+          <p className="favs-empty-sub">
+            Agrega productos a tu lista de favoritos para encontrarlos fácilmente
           </p>
-          <Link 
-            href="/productos"
-            className="inline-flex items-center px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-          >
+          <Link href="/productos" className="favs-empty-btn">
             Explorar Productos
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <section className="favs-grid">
           {products.map((product) => (
-            <div key={product.id} className="card p-0 overflow-hidden hover:shadow-xl transition">
-              <Link href={`/productos/${product.id}`}>
-                {product.images?.[0] ? (
-                  <img
-                    src={product.images[0]}
-                    alt={product.name}
-                    className="w-full h-48 object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-48 bg-[#F3F4F6] flex items-center justify-center text-sm text-[#9CA3AF] font-medium">
-                    Sin imagen
-                  </div>
-                )}
-              </Link>
-              
-              <div className="p-4">
-                <Link href={`/productos/${product.id}`}>
-                  <h3 className="font-semibold text-lg text-gray-800 mb-2 hover:text-blue-600">
-                    {product.name}
-                  </h3>
-                </Link>
-                
-                <p className="text-gray-600 text-sm mb-3 line-clamp-2">
-                  {product.description || 'Sin descripción'}
-                </p>
-
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-2xl font-bold text-blue-600">
-                    ${product.base_price_clp.toLocaleString('es-CL')}
-                  </span>
-                  <span className={`text-sm px-2 py-1 rounded ${
-                    product.stock > 0 
-                      ? 'bg-green-100 text-green-800' 
-                      : 'bg-red-100 text-red-800'
-                  }`}>
-                    {product.stock > 0 ? `${product.stock} disponibles` : 'Sin stock'}
-                  </span>
+            <div
+              key={product.id}
+              className={`product-card${product.stock === 0 ? ' out-of-stock' : ''}`}
+            >
+              <Link href={`/productos/${product.id}`} className="product-card-clickable-area">
+                <div className="product-image-wrapper">
+                  {product.images?.[0] ? (
+                    <img
+                      src={product.images[0]}
+                      alt={product.name}
+                      className="product-image"
+                    />
+                  ) : (
+                    <div className="product-image bg-[#F3F4F6] flex items-center justify-center text-xs text-[#9CA3AF] font-medium">
+                      Sin imagen
+                    </div>
+                  )}
+                  {product.stock === 0 && (
+                    <div className="stock-overlay">
+                      <span>Sin stock</span>
+                    </div>
+                  )}
                 </div>
-
-                {product.rating && product.rating > 0 && (
-                  <div className="flex items-center gap-2 mb-3 text-sm text-gray-600">
-                    <span>{product.rating.toFixed(1)} estrellas</span>
-                    <span>({product.reviews || 0} reseñas)</span>
+                <div className="product-info">
+                  <h3 className="product-name">{product.name}</h3>
+                  <p className="product-description">
+                    {product.description?.substring(0, 80)}...
+                  </p>
+                  <div className="product-footer">
+                    <span className="price">
+                      ${product.base_price_clp.toLocaleString('es-CL')}
+                    </span>
+                    <span className={product.stock > 0 ? 'stock in-stock' : 'stock no-stock'}>
+                      {product.stock > 0 ? `✓ ${product.stock} disponibles` : '✗ Sin stock'}
+                    </span>
                   </div>
-                )}
-
-                <div className="flex gap-2">
-                  <AddToCartButton
-                    id={product.id.toString()}
-                    nombre={product.name}
-                    precio={product.base_price_clp}
-                    imagenUrl={product.images?.[0]}
-                    stock={product.stock}
-                  />
+                  {product.rating && product.rating > 0 && (
+                    <p className="reviews">
+                      {product.rating.toFixed(1)} / 5 ({product.reviews || 0})
+                    </p>
+                  )}
+                </div>
+              </Link>
+              <div className="product-card-actions">
+                <div className="favs-card-actions">
+                  <div className="flex-1 min-w-0">
+                    <AddToCartButton
+                      id={product.id.toString()}
+                      nombre={product.name}
+                      precio={product.base_price_clp}
+                      imagenUrl={product.images?.[0]}
+                      stock={product.stock}
+                    />
+                  </div>
                   <FavoriteButton
                     productId={product.id}
-                    className="flex-shrink-0"
+                    onRemoved={() => handleRemoved(product.id)}
+                    className="favs-remove-btn"
                   />
                 </div>
               </div>
             </div>
           ))}
-        </div>
+        </section>
       )}
     </div>
   );

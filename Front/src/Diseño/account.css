@@ -24,4 +24,72 @@
   .mi-cuenta-container .card h2 {
     @apply text-xl font-bold text-[#111827] mb-4 mt-6 first:mt-0;
   }
+
+  /* Favoritos Page */
+  .favs-page {
+    @apply w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8;
+  }
+
+  .favs-hero {
+    @apply mb-8 pb-6 border-b border-[#E5E7EB];
+  }
+
+  .favs-title {
+    @apply text-3xl font-bold text-[#111827] mb-1;
+  }
+
+  .favs-count {
+    @apply text-sm text-[#6B7280] mt-1;
+  }
+
+  .favs-loading {
+    @apply flex flex-col items-center justify-center py-20 gap-4 text-[#6B7280];
+  }
+
+  .favs-spinner {
+    @apply w-8 h-8 rounded-full border-2 border-[#E5E7EB] border-b-[#FACC15];
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .favs-empty {
+    @apply bg-white rounded border border-[#E5E7EB] text-center py-16 px-8 shadow-sm;
+  }
+
+  .favs-empty-title {
+    @apply text-xl font-semibold text-[#374151] mb-2;
+  }
+
+  .favs-empty-sub {
+    @apply text-sm text-[#6B7280] mb-8;
+  }
+
+  .favs-empty-btn {
+    @apply inline-block px-6 py-3 bg-[#FACC15] text-[#000000] no-underline rounded
+           font-bold hover:bg-[#EAB308] transition-colors;
+  }
+
+  .favs-grid {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  @media (min-width: 640px)  { .favs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 768px)  { .favs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1024px) { .favs-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1280px) { .favs-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+  .favs-card-actions {
+    @apply flex gap-2;
+  }
+
+  .favs-remove-btn {
+    @apply flex-shrink-0 px-3 py-1.5 text-xs font-medium rounded border border-[#E5E7EB]
+           bg-white text-[#9CA3AF] hover:text-[#EF4444] hover:border-red-200 hover:bg-red-50
+           transition-all cursor-pointer;
+  }
 }

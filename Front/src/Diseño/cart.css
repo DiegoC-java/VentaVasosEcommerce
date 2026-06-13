@@ -126,6 +126,10 @@
     @apply m-0 text-base text-[#111827] font-semibold;
   }
 
+  .cart-item-name-link {
+    @apply text-[#111827] no-underline hover:text-[#FACC15] transition-colors;
+  }
+
   .item-price {
     @apply m-0 text-sm font-semibold text-[#111827];
   }

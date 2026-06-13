@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { formatCLP } from '@/lib/formatters';
 import { guardarCarrito, obtenerCarrito } from '@/lib/cartUtils';
 
 interface CartItem {
@@ -96,9 +97,8 @@ export default function CartPage() {
 
   const subtotal = cartItems.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
   const totalUnits = cartItems.reduce((sum, item) => sum + item.cantidad, 0);
-  const envio = subtotal > 50000 ? 0 : 5000;
   const impuestos = Math.round(subtotal * 0.19);
-  const total = subtotal + envio + impuestos;
+  const total = subtotal + impuestos;
 
   if (isLoading) {
     return <div className="cart-container"><p>Cargando carrito...</p></div>;
@@ -156,7 +156,7 @@ export default function CartPage() {
           <div className="cart-items-section">
             <div className="cart-header">
               <span>
-                {cartItems.length} producto{cartItems.length !== 1 ? 's' : ''} diferentes — {totalUnits} unidad{totalUnits !== 1 ? 'es' : ''}
+                <strong>{totalUnits}</strong> unidad{totalUnits !== 1 ? 'es' : ''} · {cartItems.length} producto{cartItems.length !== 1 ? 's' : ''}
               </span>
               <button onClick={clearCart} className="clear-cart-btn">
                 Vaciar carrito
@@ -173,10 +173,14 @@ export default function CartPage() {
                   )}
 
                   <div className="cart-item-details">
-                    <h3>{item.nombre}</h3>
-                    <p className="item-price">${item.precio.toLocaleString('es-CL')}</p>
+                    <h3>
+                      <Link href={`/productos/${item.id}`} className="cart-item-name-link">
+                        {item.nombre}
+                      </Link>
+                    </h3>
+                    <p className="item-price">{formatCLP(item.precio)}</p>
                     <p className="item-qty-label">
-                      Cantidad seleccionada: <strong>{item.cantidad}</strong> unidad{item.cantidad !== 1 ? 'es' : ''}
+                      Cantidad: <strong>{item.cantidad}</strong>
                     </p>
                   </div>
 
@@ -206,9 +210,9 @@ export default function CartPage() {
 
                   <div className="cart-item-total">
                     <div className="item-total-formula">
-                      ${item.precio.toLocaleString('es-CL')} × {item.cantidad}
+                      {formatCLP(item.precio)} × {item.cantidad}
                     </div>
-                    ${(item.precio * item.cantidad).toLocaleString('es-CL')}
+                    {formatCLP(item.precio * item.cantidad)}
                   </div>
 
                   <button
@@ -229,29 +233,21 @@ export default function CartPage() {
             <div className="summary-section">
               <div className="summary-row">
                 <span>Subtotal:</span>
-                <span>${subtotal.toLocaleString('es-CL')}</span>
+                <span>{formatCLP(subtotal)}</span>
               </div>
               <div className="summary-row">
                 <span>IVA (19%):</span>
-                <span>${impuestos.toLocaleString('es-CL')}</span>
+                <span>{formatCLP(impuestos)}</span>
               </div>
               <div className="summary-row">
                 <span>Envío:</span>
-                <span className={envio === 0 ? 'free-shipping' : ''}>
-                  {envio === 0 ? 'GRATIS' : `$${envio.toLocaleString('es-CL')}`}
-                </span>
+                <span className="free-shipping">Retiro gratis</span>
               </div>
             </div>
 
-            {envio > 0 && (
-              <div className="shipping-hint">
-                Envío gratis para compras mayores a $50.000
-              </div>
-            )}
-
             <div className="summary-row total">
               <span>Total:</span>
-              <span>${total.toLocaleString('es-CL')}</span>
+              <span>{formatCLP(total)}</span>
             </div>
 
             <Link
