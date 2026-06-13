@@ -121,6 +121,31 @@
   .checkout-empty { @apply text-center py-12; }
   .checkout-empty p { @apply text-[#6B7280] mb-4; }
 
+  /* Pickup card */
+  .checkout-pickup-card {
+    @apply flex items-start gap-4 p-4 bg-yellow-50 border-2 border-[#FACC15] rounded-lg mb-5;
+  }
+
+  .checkout-pickup-icon { @apply text-3xl flex-shrink-0; }
+
+  .checkout-pickup-details { @apply flex flex-col gap-1; }
+
+  .checkout-pickup-name {
+    @apply text-base font-bold text-[#111827] m-0;
+  }
+
+  .checkout-pickup-address,
+  .checkout-pickup-hours,
+  .checkout-pickup-phone {
+    @apply text-sm text-[#374151] m-0;
+  }
+
+  .checkout-pickup-map { @apply mb-5 flex flex-col gap-2; }
+
+  .checkout-map-link {
+    @apply text-sm text-[#374151] hover:text-[#111827] underline self-end;
+  }
+
   /* Shipping Form */
   .checkout-shipping-form { @apply flex flex-col gap-5; }
 

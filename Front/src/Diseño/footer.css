@@ -18,7 +18,7 @@
   }
 
   @media (min-width: 1024px) {
-    .footer-container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .footer-container { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 
   .footer-title {
@@ -52,6 +52,18 @@
   .footer-social a {
     @apply inline-flex items-center justify-center w-8 h-8 rounded bg-[#374151] text-[#9CA3AF]
            text-sm transition-all duration-150 hover:bg-[#FACC15] hover:text-[#000000];
+  }
+
+  .footer-hours { @apply text-sm leading-relaxed mt-1; }
+
+  .footer-store-address { @apply text-sm mb-2; }
+
+  .footer-map-wrapper {
+    @apply rounded overflow-hidden mb-2;
+  }
+
+  .footer-map-link {
+    @apply text-xs text-[#9CA3AF] hover:text-white no-underline transition-colors;
   }
 
   @media (max-width: 768px) {

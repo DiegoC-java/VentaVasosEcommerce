@@ -9,9 +9,6 @@ export interface CartItem {
 export type CheckoutStep = 'cart' | 'shipping' | 'payment' | 'confirmation';
 
 export interface ShippingInfo {
-  address: string;
-  city: string;
-  region: string;
   notes: string;
 }
 

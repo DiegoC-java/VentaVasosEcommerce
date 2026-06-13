@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { migrarCarritoAlUsuario, tieneCarritoInvitado } from '@/lib/cartUtils';
 import { addToCart, clearServerCart } from '@/services/orderService';
 import { buildAuthCookie } from '@/lib/session-config';
@@ -23,6 +24,7 @@ interface AuthResult {
 export function useAuth(options: UseAuthOptions = {}) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const router = useRouter();
   const { redirectTo = '/productos' } = options;
 
   const syncCartToServer = async (userId: number) => {
@@ -58,9 +60,11 @@ export function useAuth(options: UseAuthOptions = {}) {
         ? '/admin'
         : redirectTo;
 
-      // Usar window.location.href para forzar una recarga completa del servidor
-      // Esto es necesario para que el servidor de Next.js recargue y vea la cookie
-      window.location.href = finalRedirect;
+      // router.refresh() invalida el caché del router de Next.js para que el middleware
+      // vea la cookie recién seteada en todas las navegaciones posteriores.
+      // router.push() navega sin recargar la página completa.
+      router.refresh();
+      router.push(finalRedirect);
     } else {
       setError(resultado.error || 'Error en la operación');
     }

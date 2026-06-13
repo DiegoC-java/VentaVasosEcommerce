@@ -31,6 +31,20 @@ const nextConfig = {
   headers: async () => {
     const isDev = process.env.NODE_ENV === 'development';
 
+    // Extraer solo el origen (scheme+host+port) de la URL de la API para el CSP.
+    // La spec de CSP requiere que las URLs con path sin trailing slash solo coincidan
+    // con esa URL exacta, bloqueando las sub-rutas. Usando solo el origen se permite
+    // cualquier path bajo ese host.
+    const apiOrigin = (() => {
+      try {
+        const raw = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+        const u = new URL(raw);
+        return `${u.protocol}//${u.host}`;
+      } catch {
+        return 'http://localhost:8080';
+      }
+    })();
+
     // CSP: en dev permite 'unsafe-eval' para hot-reload de Next.js
     const cspDirectives = [
       "default-src 'self'",
@@ -45,9 +59,9 @@ const nextConfig = {
       // Imágenes: propio + MinIO + S3 + Cloudinary + Google (avatares OAuth)
       "img-src 'self' data: blob: https: http://localhost:* http://minio:*",
       // Conexiones: API gateway + MercadoPago
-      `connect-src 'self' ${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080'} https://api.mercadopago.com https://accounts.google.com`,
-      // Frames: solo MercadoPago checkout
-      "frame-src https://www.mercadopago.com https://www.mercadolibre.com",
+      `connect-src 'self' ${apiOrigin} https://api.mercadopago.com https://accounts.google.com`,
+      // Frames: MercadoPago checkout + OpenStreetMap (mapa tienda en footer)
+      "frame-src https://www.mercadopago.com https://www.mercadolibre.com https://www.openstreetmap.org",
       // Objetos: ninguno
       "object-src 'none'",
       // Base URI: solo propio

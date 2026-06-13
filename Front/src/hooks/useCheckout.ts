@@ -3,11 +3,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { CartItem, CheckoutStep, ShippingInfo, OrderTotals } from '@/types/checkout';
-import { CHECKOUT_STEPS, SHIPPING_CONFIG, DEFAULT_COORDINATES } from '@/constants/checkout';
+import { CHECKOUT_STEPS, SHIPPING_CONFIG, STORE_INFO } from '@/constants/checkout';
 import { obtenerCarrito, limpiarCarrito } from '@/lib/cartUtils';
 import { addToCart, clearServerCart, createOrder } from '@/services/orderService';
 import { checkStockAvailability } from '@/services/productService';
-import { sanitizeAddress, sanitizeText } from '@/lib/sanitize';
+import { sanitizeText } from '@/lib/sanitize';
 import { getAuthToken } from '@/lib/auth-client';
 import { createPayment } from '@/services/paymentService';
 import type { CouponValidationResult } from '@/services/couponService';
@@ -34,9 +34,7 @@ interface UseCheckoutReturn {
 function calculateTotals(cartItems: CartItem[], discount: number = 0): OrderTotals {
   const subtotal = cartItems.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
   const subtotalAfterDiscount = Math.max(0, subtotal - discount);
-  const shipping = subtotalAfterDiscount > SHIPPING_CONFIG.freeShippingThreshold 
-    ? 0 
-    : SHIPPING_CONFIG.defaultShippingCost;
+  const shipping = 0; // retiro en tienda, sin costo de envío
   const tax = Math.round(subtotalAfterDiscount * SHIPPING_CONFIG.taxRate);
   const total = subtotalAfterDiscount + shipping + tax;
 
@@ -54,9 +52,6 @@ export function useCheckout(): UseCheckoutReturn {
   const [appliedCoupon, setAppliedCoupon] = useState<CouponValidationResult | null>(null);
   
   const [shippingInfo, setShippingInfo] = useState<ShippingInfo>({
-    address: '',
-    city: '',
-    region: 'Metropolitana',
     notes: '',
   });
 
@@ -105,36 +100,15 @@ export function useCheckout(): UseCheckoutReturn {
     }
   }, [cartItems]);
 
-  const validateShipping = useCallback((): boolean => {
-    const address = sanitizeAddress(shippingInfo.address);
-    const city = sanitizeText(shippingInfo.city);
-
-    if (!address || address.length < 10) {
-      setError('La dirección debe tener al menos 10 caracteres');
-      return false;
-    }
-
-    if (!city || city.length < 2) {
-      setError('Ingresa una ciudad válida');
-      return false;
-    }
-
-    return true;
-  }, [shippingInfo]);
-
   const processOrder = useCallback(async (): Promise<void> => {
     setIsProcessing(true);
     setError('');
 
     try {
-      const sanitizedAddress = sanitizeAddress(shippingInfo.address);
-      const sanitizedCity = sanitizeText(shippingInfo.city);
       const sanitizedNotes = sanitizeText(shippingInfo.notes);
-
       const fullAddress = [
-        sanitizedAddress,
-        sanitizedCity,
-        shippingInfo.region,
+        `Retiro en tienda - ${STORE_INFO.name}`,
+        STORE_INFO.address,
         sanitizedNotes ? `Notas: ${sanitizedNotes}` : '',
       ].filter(Boolean).join(', ');
 
@@ -149,8 +123,8 @@ export function useCheckout(): UseCheckoutReturn {
 
       const orderData: any = {
         delivery_address: fullAddress,
-        latitude: DEFAULT_COORDINATES.latitude,
-        longitude: DEFAULT_COORDINATES.longitude,
+        latitude: STORE_INFO.latitude,
+        longitude: STORE_INFO.longitude,
       };
 
       if (appliedCoupon) {
@@ -199,12 +173,11 @@ export function useCheckout(): UseCheckoutReturn {
 
       setCurrentStep('shipping');
     } else if (currentStep === 'shipping') {
-      if (!validateShipping()) return;
       setCurrentStep('payment');
     } else if (currentStep === 'payment') {
       await processOrder();
     }
-  }, [currentStep, isLoggedIn, cartItems, router, validateStock, validateShipping, processOrder]);
+  }, [currentStep, isLoggedIn, cartItems, router, validateStock, processOrder]);
 
   const goToPreviousStep = useCallback((): void => {
     setError('');

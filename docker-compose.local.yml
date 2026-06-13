@@ -5,11 +5,23 @@ services:
     build:
       args:
         NEXT_PUBLIC_API_URL: http://localhost:8080/api/v1
+        NEXT_PUBLIC_STORE_NAME: Chakana Glass
+        NEXT_PUBLIC_STORE_ADDRESS: ${STORE_ADDRESS:-Copiapó, Atacama}
+        NEXT_PUBLIC_STORE_HOURS: ${STORE_HOURS:-Lunes a Viernes 9:00-18:00}
+        NEXT_PUBLIC_STORE_PHONE: ${STORE_PHONE:-+56 9 XXXX XXXX}
+        NEXT_PUBLIC_STORE_LAT: ${STORE_LAT:--27.3668}
+        NEXT_PUBLIC_STORE_LNG: ${STORE_LNG:--70.3323}
     environment:
       NEXTAUTH_URL: http://localhost:3000
       NEXT_PUBLIC_API_URL: http://localhost:8080/api/v1
       API_URL: http://api-gateway:8080/api/v1
       NODE_ENV: development
+      NEXT_PUBLIC_STORE_NAME: Chakana Glass
+      NEXT_PUBLIC_STORE_ADDRESS: ${STORE_ADDRESS:-Copiapó, Atacama}
+      NEXT_PUBLIC_STORE_HOURS: ${STORE_HOURS:-Lunes a Viernes 9:00-18:00}
+      NEXT_PUBLIC_STORE_PHONE: ${STORE_PHONE:-+56 9 XXXX XXXX}
+      NEXT_PUBLIC_STORE_LAT: ${STORE_LAT:--27.3668}
+      NEXT_PUBLIC_STORE_LNG: ${STORE_LNG:--70.3323}
 
   api-gateway:
     environment:

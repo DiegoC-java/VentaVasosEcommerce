@@ -1,6 +1,7 @@
 'use client';
 
 import { CartItem, ShippingInfo, OrderTotals } from '@/types/checkout';
+import { STORE_INFO } from '@/constants/checkout';
 import { formatCLP } from '@/lib/formatters';
 
 interface PaymentStepProps {
@@ -27,11 +28,10 @@ export function PaymentStep({ cartItems, shippingInfo, totals }: PaymentStepProp
 function ShippingReview({ shippingInfo }: { shippingInfo: ShippingInfo }) {
   return (
     <div className="checkout-review-section">
-      <h3 className="checkout-review-title">Dirección de envío</h3>
-      <p className="checkout-review-text">{shippingInfo.address}</p>
-      <p className="checkout-review-text">
-        {shippingInfo.city}, {shippingInfo.region}
-      </p>
+      <h3 className="checkout-review-title">🏪 Retiro en tienda</h3>
+      <p className="checkout-review-text">{STORE_INFO.name}</p>
+      <p className="checkout-review-text">{STORE_INFO.address}</p>
+      <p className="checkout-review-text">{STORE_INFO.hours}</p>
       {shippingInfo.notes && (
         <p className="checkout-review-text checkout-review-notes">
           Notas: {shippingInfo.notes}
@@ -70,9 +70,7 @@ function TotalsReview({ totals }: { totals: OrderTotals }) {
       </div>
       <div className="checkout-review-item">
         <span>Envío</span>
-        <span>
-          {totals.shipping === 0 ? '¡Gratis!' : formatCLP(totals.shipping)}
-        </span>
+        <span>Retiro gratis</span>
       </div>
       <div className="checkout-review-item total">
         <span>Total a pagar</span>

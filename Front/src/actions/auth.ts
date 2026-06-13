@@ -65,6 +65,7 @@ export async function register(datos: unknown) {
       secure: secureCookie,
       sameSite: 'lax',
       path: '/',
+      maxAge: 60 * 60 * 24 * 7, // 7 días
     });
 
     return {
@@ -121,6 +122,7 @@ export async function login(datos: unknown) {
       secure: secureCookie,
       sameSite: 'lax',
       path: '/',
+      maxAge: 60 * 60 * 24 * 7, // 7 días
     });
 
     return {
