@@ -28,6 +28,7 @@ export function AddToCartButton({ id, nombre, precio, imagenUrl, stock, classNam
       imagenUrl,
     });
 
+    window.dispatchEvent(new Event('cart-updated'));
     setShowNotification(true);
     setIsAdding(false);
     

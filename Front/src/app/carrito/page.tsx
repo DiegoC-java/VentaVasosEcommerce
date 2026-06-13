@@ -49,6 +49,7 @@ export default function CartPage() {
   useEffect(() => {
     if (!isLoading) {
       guardarCarrito(cartItems);
+      window.dispatchEvent(new Event('cart-updated'));
     }
   }, [cartItems, isLoading]);
 

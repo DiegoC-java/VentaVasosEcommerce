@@ -35,6 +35,16 @@
     @apply bg-[#FACC15] text-[#000000] font-bold hover:bg-[#EAB308] hover:text-[#000000] ml-1;
   }
 
+  .cart-nav-link {
+    @apply relative;
+  }
+
+  .cart-badge {
+    @apply absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1
+           bg-[#FACC15] text-[#000000] text-[10px] font-bold
+           rounded-full flex items-center justify-center leading-none;
+  }
+
   /* Search Bar */
   .search-container {
     @apply relative w-full;

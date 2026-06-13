@@ -1,6 +1,7 @@
 import { obtenerUsuarioActual } from '@/lib/auth-utils';
 import Link from 'next/link';
 import { SearchBar } from './SearchBar';
+import { CartBadge } from './CartBadge';
 
 export default async function Header() {
   const usuario = await obtenerUsuarioActual();
@@ -20,9 +21,7 @@ export default async function Header() {
           <Link href="/productos" className="nav-link">
             Productos
           </Link>
-          <Link href="/carrito" className="nav-link">
-            Carrito
-          </Link>
+          <CartBadge />
 
           {usuario ? (
             <>
