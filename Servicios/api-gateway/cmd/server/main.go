@@ -44,7 +44,7 @@ func main() {
 
 	// Initialize handlers
 	healthHandler := handlers.NewHealthHandler(redis)
-	authHandler := handlers.NewAuthHandler(database.GetPool())
+	authHandler := handlers.NewAuthHandler(database.GetPool(), redis)
 
 	// Setup router
 	router := mux.NewRouter()
@@ -53,15 +53,30 @@ func main() {
 	router.HandleFunc("/health", healthHandler.Health).Methods("GET")
 	router.HandleFunc("/ready", healthHandler.Ready).Methods("GET")
 
+	// Swagger UI
+	router.HandleFunc("/docs", handlers.SwaggerUI).Methods("GET")
+	router.HandleFunc("/docs/", handlers.SwaggerUI).Methods("GET")
+	router.HandleFunc("/docs/openapi.json", handlers.SwaggerSpec).Methods("GET")
+	router.HandleFunc("/docs/static/swagger-ui.css", handlers.SwaggerStaticCSS).Methods("GET")
+	router.HandleFunc("/docs/static/swagger-ui-bundle.js", handlers.SwaggerStaticJS).Methods("GET")
+
+	// Security headers en todas las rutas
+	router.Use(middleware.SecurityHeaders)
+	router.Use(middleware.LimitBodySize(2 << 20)) // 2 MB max body
+
 	// API routes with rate limiting
 	api := router.PathPrefix("/api/v1").Subrouter()
 	api.Use(rateLimiter.Limit)
 	api.Use(middleware.LoggingMiddleware)
+	api.Use(middleware.ValidateContentType)
 
 	// Authentication routes (public)
 	api.HandleFunc("/auth/login", authHandler.Login).Methods("POST", "OPTIONS")
 	api.HandleFunc("/auth/register", authHandler.Register).Methods("POST", "OPTIONS")
 	api.HandleFunc("/auth/google", authHandler.GoogleAuth).Methods("POST", "OPTIONS")
+	api.HandleFunc("/auth/forgot-password", authHandler.ForgotPassword).Methods("POST", "OPTIONS")
+	api.HandleFunc("/auth/reset-password", authHandler.ResetPassword).Methods("POST", "OPTIONS")
+	api.HandleFunc("/auth/verify-email", authHandler.VerifyEmail).Methods("GET", "OPTIONS")
 
 	// Public products (no auth)
 	api.HandleFunc("/products", serviceProxy.ProxyToCatalog).Methods("GET", "OPTIONS")

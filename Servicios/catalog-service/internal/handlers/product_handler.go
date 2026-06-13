@@ -9,6 +9,7 @@ import (
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/catalog-service/internal/services"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/models"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/response"
+	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/sanitize"
 )
 
 type ProductHandler struct {
@@ -67,6 +68,7 @@ func (h *ProductHandler) UpsertProductReview(w http.ResponseWriter, r *http.Requ
 		response.BadRequest(w, "Rating must be between 1 and 5")
 		return
 	}
+	req.Comment = sanitize.Text(req.Comment, 1000)
 
 	if err := h.service.UpsertReview(ctx, productID, userID, req.Rating, req.Comment); err != nil {
 		response.InternalError(w, err.Error())
@@ -174,6 +176,12 @@ func (h *ProductHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	product.Name = sanitize.Text(product.Name, 255)
+	product.Description = sanitize.Text(product.Description, 2000)
+	product.SKU = sanitize.AlphaNum(product.SKU)
+	product.Material = sanitize.Text(product.Material, 100)
+	product.Color = sanitize.Text(product.Color, 100)
+
 	// Validate required fields
 	if product.SKU == "" || product.Name == "" || product.BasePriceCLP <= 0 {
 		response.BadRequest(w, "Missing required fields: sku, name, base_price_clp")
@@ -206,6 +214,12 @@ func (h *ProductHandler) UpdateProduct(w http.ResponseWriter, r *http.Request) {
 	}
 
 	product.ID = id
+	product.Name = sanitize.Text(product.Name, 255)
+	product.Description = sanitize.Text(product.Description, 2000)
+	product.SKU = sanitize.AlphaNum(product.SKU)
+	product.Material = sanitize.Text(product.Material, 100)
+	product.Color = sanitize.Text(product.Color, 100)
+
 	if err := h.service.UpdateProduct(ctx, &product); err != nil {
 		response.InternalError(w, err.Error())
 		return

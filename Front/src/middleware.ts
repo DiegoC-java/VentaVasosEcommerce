@@ -8,6 +8,10 @@ const PUBLIC_ROUTES = [
   '/register',
   '/productos',
   '/cupones',
+  '/contacto',
+  '/recuperar-password',
+  '/reset-password',
+  '/verify-email',
   '/api/logout',
 ];
 
@@ -82,8 +86,8 @@ export async function middleware(request: NextRequest) {
   // Verificar cookie tradicional
   const authToken = request.cookies.get('auth_token')?.value;
 
-  // En login/register: si ya hay sesion valida, redirigir a la ruta adecuada.
-  if (pathname === '/login' || pathname === '/register') {
+  // En login/register/recuperar-password: si ya hay sesion valida, redirigir
+  if (pathname === '/login' || pathname === '/register' || pathname === '/recuperar-password') {
     if (nextAuthToken || (authToken && !isTokenExpired(authToken))) {
       let userRole = 'CUSTOMER';
 

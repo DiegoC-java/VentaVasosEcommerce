@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"encoding/csv"
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -12,6 +12,7 @@ import (
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/order-service/internal/services"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/models"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/response"
+	"github.com/xuri/excelize/v2"
 )
 
 type OrderHandler struct {
@@ -508,6 +509,34 @@ func (h *OrderHandler) CancelOrder(w http.ResponseWriter, r *http.Request) {
 	response.Success(w, map[string]string{"message": "Order cancelled successfully"})
 }
 
+// statusColor maps order status to a hex fill color for Excel rows.
+func statusColor(status string) string {
+	switch status {
+	case "DELIVERED":
+		return "C6EFCE" // verde claro
+	case "CONFIRMED", "IN_TRANSIT", "DISPATCHED":
+		return "FFEB9C" // amarillo claro
+	case "CANCELLED":
+		return "FFC7CE" // rojo claro
+	default:
+		return "FFFFFF"
+	}
+}
+
+// paymentColor maps payment status to fill color.
+func paymentColor(ps string) string {
+	switch ps {
+	case "APPROVED":
+		return "C6EFCE"
+	case "PENDING":
+		return "FFEB9C"
+	case "REJECTED", "CANCELLED":
+		return "FFC7CE"
+	default:
+		return "FFFFFF"
+	}
+}
+
 func (h *OrderHandler) ExportOrdersCSV(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	orders, err := h.service.GetAllOrders(ctx)
@@ -516,24 +545,189 @@ func (h *OrderHandler) ExportOrdersCSV(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "text/csv")
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=orders_%s.csv", time.Now().Format("2006-01-02")))
+	f := excelize.NewFile()
+	defer f.Close()
 
-	csvWriter := csv.NewWriter(w)
-	defer csvWriter.Flush()
+	sheet := "Órdenes"
+	f.SetSheetName("Sheet1", sheet)
 
-	_ = csvWriter.Write([]string{"id", "order_number", "user_id", "total_amount", "status", "payment_status", "created_at"})
-	for _, order := range orders {
-		_ = csvWriter.Write([]string{
-			strconv.Itoa(order.ID),
-			order.OrderNumber,
-			strconv.Itoa(order.UserID),
-			fmt.Sprintf("%.2f", order.TotalAmount),
-			order.Status,
-			order.PaymentStatus,
-			order.CreatedAt.Format(time.RFC3339),
-		})
+	// ── Estilos ────────────────────────────────────────────────────────────────
+
+	// Encabezado oscuro (color brand ChaKana Glass)
+	headerStyle, _ := f.NewStyle(&excelize.Style{
+		Fill: excelize.Fill{Type: "pattern", Color: []string{"1A1A2E"}, Pattern: 1},
+		Font: &excelize.Font{Bold: true, Color: "E2B04A", Size: 12, Family: "Arial"},
+		Alignment: &excelize.Alignment{
+			Horizontal: "center", Vertical: "center", WrapText: true,
+		},
+		Border: []excelize.Border{
+			{Type: "bottom", Color: "E2B04A", Style: 2},
+		},
+	})
+
+	// Celda normal
+	normalStyle, _ := f.NewStyle(&excelize.Style{
+		Font:      &excelize.Font{Family: "Arial", Size: 10, Color: "374151"},
+		Alignment: &excelize.Alignment{Horizontal: "left", Vertical: "center"},
+		Border: []excelize.Border{
+			{Type: "bottom", Color: "E5E7EB", Style: 1},
+			{Type: "right", Color: "E5E7EB", Style: 1},
+		},
+	})
+
+	// Celda numérica (moneda)
+	moneyStyle, _ := f.NewStyle(&excelize.Style{
+		Font:         &excelize.Font{Family: "Arial", Size: 10, Color: "1F2937"},
+		Alignment:    &excelize.Alignment{Horizontal: "right", Vertical: "center"},
+		NumFmt:       177, // formato número con separador de miles
+		Border: []excelize.Border{
+			{Type: "bottom", Color: "E5E7EB", Style: 1},
+			{Type: "right", Color: "E5E7EB", Style: 1},
+		},
+	})
+
+	// Estilo de totales
+	totalStyle, _ := f.NewStyle(&excelize.Style{
+		Fill: excelize.Fill{Type: "pattern", Color: []string{"1A1A2E"}, Pattern: 1},
+		Font: &excelize.Font{Bold: true, Color: "E2B04A", Size: 11, Family: "Arial"},
+		Alignment: &excelize.Alignment{Horizontal: "right", Vertical: "center"},
+		Border: []excelize.Border{
+			{Type: "top", Color: "E2B04A", Style: 2},
+		},
+	})
+
+	totalLabelStyle, _ := f.NewStyle(&excelize.Style{
+		Fill: excelize.Fill{Type: "pattern", Color: []string{"1A1A2E"}, Pattern: 1},
+		Font: &excelize.Font{Bold: true, Color: "E2B04A", Size: 11, Family: "Arial"},
+		Alignment: &excelize.Alignment{Horizontal: "left", Vertical: "center"},
+		Border: []excelize.Border{
+			{Type: "top", Color: "E2B04A", Style: 2},
+		},
+	})
+
+	// ── Título del reporte ─────────────────────────────────────────────────────
+	f.MergeCell(sheet, "A1", "H1")
+	f.SetCellValue(sheet, "A1", fmt.Sprintf("ChaKana Glass · Reporte de Órdenes · %s", time.Now().Format("02/01/2006 15:04")))
+	titleStyle, _ := f.NewStyle(&excelize.Style{
+		Fill: excelize.Fill{Type: "pattern", Color: []string{"0F3460"}, Pattern: 1},
+		Font: &excelize.Font{Bold: true, Color: "E2B04A", Size: 14, Family: "Arial"},
+		Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "center"},
+	})
+	f.SetCellStyle(sheet, "A1", "H1", titleStyle)
+	f.SetRowHeight(sheet, 1, 36)
+
+	// ── Encabezados ────────────────────────────────────────────────────────────
+	headers := []string{"ID", "Número de Orden", "Usuario ID", "Total (CLP)", "Estado", "Estado Pago", "Región", "Fecha"}
+	cols := []string{"A", "B", "C", "D", "E", "F", "G", "H"}
+	for i, h := range headers {
+		cell := cols[i] + "2"
+		f.SetCellValue(sheet, cell, h)
+		f.SetCellStyle(sheet, cell, cell, headerStyle)
 	}
+	f.SetRowHeight(sheet, 2, 28)
+
+	// ── Filas de datos ─────────────────────────────────────────────────────────
+	var totalRevenue float64
+	for idx, order := range orders {
+		row := idx + 3
+		rowStr := strconv.Itoa(row)
+
+		rowFillHex := statusColor(order.Status)
+		rowFillStyle, _ := f.NewStyle(&excelize.Style{
+			Fill: excelize.Fill{Type: "pattern", Color: []string{rowFillHex}, Pattern: 1},
+			Font: &excelize.Font{Family: "Arial", Size: 10, Color: "374151"},
+			Alignment: &excelize.Alignment{Horizontal: "left", Vertical: "center"},
+			Border: []excelize.Border{
+				{Type: "bottom", Color: "E5E7EB", Style: 1},
+				{Type: "right", Color: "E5E7EB", Style: 1},
+			},
+		})
+
+		payFillHex := paymentColor(order.PaymentStatus)
+		payFillStyle, _ := f.NewStyle(&excelize.Style{
+			Fill: excelize.Fill{Type: "pattern", Color: []string{payFillHex}, Pattern: 1},
+			Font: &excelize.Font{Family: "Arial", Size: 10, Color: "374151"},
+			Alignment: &excelize.Alignment{Horizontal: "center", Vertical: "center"},
+			Border: []excelize.Border{
+				{Type: "bottom", Color: "E5E7EB", Style: 1},
+				{Type: "right", Color: "E5E7EB", Style: 1},
+			},
+		})
+
+		moneyFillStyle, _ := f.NewStyle(&excelize.Style{
+			Fill: excelize.Fill{Type: "pattern", Color: []string{rowFillHex}, Pattern: 1},
+			Font: &excelize.Font{Family: "Arial", Size: 10, Bold: true, Color: "1F2937"},
+			Alignment: &excelize.Alignment{Horizontal: "right", Vertical: "center"},
+			Border: []excelize.Border{
+				{Type: "bottom", Color: "E5E7EB", Style: 1},
+				{Type: "right", Color: "E5E7EB", Style: 1},
+			},
+			CustomNumFmt: func() *string { s := `#,##0`; return &s }(),
+		})
+
+		_ = normalStyle
+		_ = moneyStyle
+
+		f.SetCellValue(sheet, "A"+rowStr, order.ID)
+		f.SetCellValue(sheet, "B"+rowStr, order.OrderNumber)
+		f.SetCellValue(sheet, "C"+rowStr, order.UserID)
+		f.SetCellValue(sheet, "D"+rowStr, order.TotalAmount)
+		f.SetCellValue(sheet, "E"+rowStr, order.Status)
+		f.SetCellValue(sheet, "F"+rowStr, order.PaymentStatus)
+		f.SetCellValue(sheet, "G"+rowStr, order.Region)
+		f.SetCellValue(sheet, "H"+rowStr, order.CreatedAt.Format("02/01/2006 15:04"))
+
+		f.SetCellStyle(sheet, "A"+rowStr, "C"+rowStr, rowFillStyle)
+		f.SetCellStyle(sheet, "D"+rowStr, "D"+rowStr, moneyFillStyle)
+		f.SetCellStyle(sheet, "E"+rowStr, "E"+rowStr, rowFillStyle)
+		f.SetCellStyle(sheet, "F"+rowStr, "F"+rowStr, payFillStyle)
+		f.SetCellStyle(sheet, "G"+rowStr, "H"+rowStr, rowFillStyle)
+		f.SetRowHeight(sheet, row, 22)
+
+		totalRevenue += order.TotalAmount
+	}
+
+	// ── Fila de totales ────────────────────────────────────────────────────────
+	totalRow := len(orders) + 3
+	totalRowStr := strconv.Itoa(totalRow)
+	f.MergeCell(sheet, "A"+totalRowStr, "C"+totalRowStr)
+	f.SetCellValue(sheet, "A"+totalRowStr, fmt.Sprintf("TOTAL  (%d órdenes)", len(orders)))
+	f.SetCellStyle(sheet, "A"+totalRowStr, "C"+totalRowStr, totalLabelStyle)
+	f.SetCellValue(sheet, "D"+totalRowStr, totalRevenue)
+	f.SetCellStyle(sheet, "D"+totalRowStr, "D"+totalRowStr, totalStyle)
+	f.SetCellStyle(sheet, "E"+totalRowStr, "H"+totalRowStr, totalLabelStyle)
+	f.SetRowHeight(sheet, totalRow, 28)
+
+	// ── Ancho de columnas ──────────────────────────────────────────────────────
+	colWidths := map[string]float64{"A": 8, "B": 28, "C": 12, "D": 18, "E": 18, "F": 18, "G": 18, "H": 22}
+	for col, w := range colWidths {
+		f.SetColWidth(sheet, col, col, w)
+	}
+
+	// ── Freeze pane (fijar fila de encabezado) ─────────────────────────────────
+	f.SetPanes(sheet, &excelize.Panes{
+		Freeze:      true,
+		Split:       false,
+		XSplit:      0,
+		YSplit:      2,
+		TopLeftCell: "A3",
+		ActivePane:  "bottomLeft",
+	})
+
+	// ── Filtro automático ──────────────────────────────────────────────────────
+	f.AutoFilter(sheet, "A2:H2", nil)
+
+	var buf bytes.Buffer
+	if err := f.Write(&buf); err != nil {
+		response.InternalError(w, "Failed to generate Excel")
+		return
+	}
+
+	filename := fmt.Sprintf("ordenes_chakana_%s.xlsx", time.Now().Format("2006-01-02"))
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
+	w.Header().Set("Content-Length", strconv.Itoa(buf.Len()))
+	w.Write(buf.Bytes())
 }
 
 func (h *OrderHandler) ExportOrdersPDF(w http.ResponseWriter, r *http.Request) {

@@ -70,6 +70,14 @@ export default function LoginPage() {
         onChange={(e) => setPassword(e.target.value)}
         placeholder="Mínimo 8 caracteres"
       />
+      <div style={{ textAlign: 'right', marginTop: '-8px' }}>
+        <Link
+          href="/recuperar-password"
+          style={{ color: '#667eea', fontSize: '13px', textDecoration: 'none' }}
+        >
+          ¿Olvidaste tu contraseña?
+        </Link>
+      </div>
     </AuthForm>
   );
 }

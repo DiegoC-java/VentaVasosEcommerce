@@ -1,0 +1,31 @@
+# Override para desarrollo local — NO subir a producción
+# Uso: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+services:
+  frontend:
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8080/api/v1
+    environment:
+      NEXTAUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:8080/api/v1
+      API_URL: http://api-gateway:8080/api/v1
+      NODE_ENV: development
+
+  api-gateway:
+    environment:
+      LOG_LEVEL: debug
+
+  catalog-service:
+    environment:
+      MINIO_PUBLIC_URL: http://localhost:9100
+      LOG_LEVEL: debug
+
+  order-service:
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      LOG_LEVEL: debug
+
+  # Nginx NO se levanta en local — sus puertos 80/443 redirigen a producción
+  nginx:
+    profiles:
+      - production

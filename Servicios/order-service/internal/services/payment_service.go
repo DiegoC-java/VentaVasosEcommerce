@@ -125,10 +125,9 @@ func (s *PaymentService) CreatePreference(ctx context.Context, orderNumber strin
 			Failure: fmt.Sprintf("%s/checkout/failure", baseURL),
 			Pending: fmt.Sprintf("%s/checkout/pending", baseURL),
 		},
-		AutoReturn:          "approved",
 		NotificationURL:     fmt.Sprintf("%s/api/webhooks/mercadopago", baseURL),
 		ExternalReference:   orderNumber,
-		StatementDescriptor: "VENTAVASOS",
+		StatementDescriptor: "CHAKANAGLASS",
 	}
 	if customerEmail != "" {
 		mpReq.Payer = &preference.PayerRequest{Email: customerEmail}

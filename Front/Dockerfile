@@ -11,6 +11,11 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY Front/ .
 RUN mkdir -p /app/public
 ENV NEXT_TELEMETRY_DISABLED=1
+# NEXT_PUBLIC_* vars must be baked at build time — pass via docker-compose build.args
+ARG NEXT_PUBLIC_API_URL=https://chakanaglass.cl/api/v1
+ARG NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY=""
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY=$NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY
 RUN npm run build
 
 # Stage 3: Production runner (standalone output only)

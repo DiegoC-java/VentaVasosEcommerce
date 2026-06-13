@@ -12,6 +12,7 @@
     "@auth/prisma-adapter": "^1.0.12",
     "bcryptjs": "^3.0.3",
     "clsx": "2.0.0",
+    "dompurify": "^3.4.9",
     "dotenv": "16.3.1",
     "ioredis": "5.3.2",
     "jsonwebtoken": "^9.0.3",

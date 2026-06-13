@@ -48,15 +48,14 @@ export default function ReportesAdminPage() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `ordenes_${new Date().toISOString().split('T')[0]}.csv`;
+      a.download = `ordenes_chakana_${new Date().toISOString().split('T')[0]}.xlsx`;
       document.body.appendChild(a);
       a.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
-      alert('CSV exportado exitosamente');
     } catch (error: any) {
-      console.error('Error exporting CSV:', error);
-      alert(error.message || 'Error al exportar CSV');
+      console.error('Error exporting Excel:', error);
+      alert(error.message || 'Error al exportar Excel');
     }
   };
 
@@ -110,7 +109,7 @@ export default function ReportesAdminPage() {
             Refrescar
           </button>
           <button className="admin-btn admin-btn-success" onClick={handleExportCSV}>
-            Exportar CSV
+            Exportar Excel
           </button>
           <button className="admin-btn admin-btn-danger" onClick={handleExportPDF}>
             Exportar PDF

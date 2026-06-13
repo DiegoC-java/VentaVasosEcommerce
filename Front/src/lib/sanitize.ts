@@ -173,6 +173,26 @@ export function sanitizeFormData<T extends Record<string, unknown>>(
   return result;
 }
 
+/**
+ * Sanitiza HTML arbitrario usando DOMPurify (solo cliente).
+ * Usar ÚNICAMENTE cuando sea estrictamente necesario renderizar HTML del usuario
+ * (ej: descripciones de productos con formato).
+ * Nunca pasar a dangerouslySetInnerHTML sin llamar esta función primero.
+ */
+export function sanitizeHtml(dirty: string): string {
+  if (typeof window === 'undefined') {
+    // SSR: escapar todo, no se puede usar DOMPurify
+    return escapeHtml(dirty);
+  }
+  // Importación dinámica para evitar errores de SSR
+  const DOMPurify = require('dompurify');
+  return DOMPurify.sanitize(dirty, {
+    ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'p', 'br', 'ul', 'ol', 'li', 'span'],
+    ALLOWED_ATTR: [],
+    FORBID_CONTENTS: ['script', 'style', 'iframe', 'object', 'embed'],
+  }) as string;
+}
+
 export default {
   escapeHtml,
   sanitizeText,
@@ -184,4 +204,5 @@ export default {
   sanitizeInteger,
   sanitizeUrl,
   sanitizeFormData,
+  sanitizeHtml,
 };
