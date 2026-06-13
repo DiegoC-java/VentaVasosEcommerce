@@ -19,8 +19,8 @@ services:
     command: >
       postgres
         -c listen_addresses='*'
-        -c max_connections=100
-        -c shared_buffers=256MB
+        -c max_connections=50
+        -c shared_buffers=128MB
         -c log_min_duration_statement=200
         -c timezone=America/Santiago
     healthcheck:
@@ -66,7 +66,7 @@ services:
       redis-server
         --requirepass ${REDIS_PASSWORD:-change_me_redis_password}
         --bind 0.0.0.0
-        --maxmemory 512mb
+        --maxmemory 256mb
         --maxmemory-policy allkeys-lru
         --appendonly yes
         --save 3600 1
@@ -165,7 +165,7 @@ services:
     networks:
       - vasos-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -206,7 +206,7 @@ services:
     networks:
       - vasos-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8081/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -246,7 +246,7 @@ services:
     networks:
       - vasos-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8082/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8082/health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -275,7 +275,7 @@ services:
     networks:
       - vasos-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8084/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8084/health"]
       interval: 30s
       timeout: 5s
       retries: 3

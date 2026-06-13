@@ -47,7 +47,11 @@ function ResetPasswordForm() {
 
       if (res.ok) {
         setSuccess(true);
-        setTimeout(() => router.push('/login'), 2500);
+        setTimeout(() => {
+          window.close();
+          // Fallback si el browser bloquea el cierre (tab abierta sin window.open())
+          setTimeout(() => router.push('/login'), 800);
+        }, 2000);
       } else {
         const data = await res.json().catch(() => ({}));
         setError(data?.message || 'El enlace expiró o es inválido. Solicita uno nuevo.');
@@ -78,12 +82,11 @@ function ResetPasswordForm() {
           textAlign: 'center',
           boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
         }}>
-          <div style={{ fontSize: '56px', marginBottom: '16px' }}>✅</div>
           <h2 style={{ color: '#1a1a2e', fontSize: '22px', fontWeight: 'bold', marginBottom: '12px' }}>
             ¡Contraseña actualizada!
           </h2>
           <p style={{ color: '#6b7280', fontSize: '15px', lineHeight: '1.6' }}>
-            Tu contraseña fue cambiada exitosamente. Redirigiendo al inicio de sesión...
+            Tu contraseña fue cambiada exitosamente. Esta ventana se cerrará en un momento.
           </p>
         </div>
       </div>

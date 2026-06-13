@@ -1,7 +1,7 @@
 # Multi-stage build for Catalog Service
 
 # Stage 1: Builder
-FROM golang:1.21-alpine AS builder
+FROM golang:1.24-alpine AS builder
 
 WORKDIR /app
 
@@ -25,22 +25,17 @@ WORKDIR /app/catalog-service
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -o /catalog-service ./cmd/server
 
 # Stage 2: Runtime
-FROM alpine:latest
+FROM alpine:3.21
 
-# Install ca-certificates for HTTPS && curl for healthcheck
-RUN apk --no-cache add ca-certificates curl tzdata
+RUN apk --no-cache add ca-certificates tzdata
 
 WORKDIR /root/
 
-# Copy binary from builder
 COPY --from=builder /catalog-service .
 
-# Expose port
 EXPOSE 8081
 
-# Health check
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD curl -f http://localhost:8081/health || exit 1
+  CMD wget -qO- http://localhost:8081/health || exit 1
 
-# Run the binary
 CMD ["./catalog-service"]

@@ -24,13 +24,16 @@ func NewEmailService() *EmailService {
 	fromName := os.Getenv("RESEND_FROM_NAME")
 
 	if fromEmail == "" {
-		fromEmail = "noreply@ventavasos.cl"
+		fromEmail = "noreply@chakanaglass.cl"
 	}
 	if fromName == "" {
-		fromName = "VentaVasos Ecommerce"
+		fromName = "ChaKana Glass"
 	}
 
 	mockMode := apiKey == "" || apiKey == "re_your_resend_api_key"
+	if mockMode {
+		logger.Warn("RESEND_API_KEY no configurado — los emails solo se simularán (mock mode). Configura la variable para enviar emails reales.")
+	}
 
 	return &EmailService{
 		apiKey:    apiKey,

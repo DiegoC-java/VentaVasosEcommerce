@@ -134,7 +134,7 @@ func (s *NotificationService) NotifyOrderConfirmed(ctx context.Context, email, o
 		Te notificaremos cuando sea despachada.
 		
 		¡Gracias por tu compra!
-		VentaVasos Team
+		ChaKana Glass
 	`, orderNumber, totalCLP)
 
 	return s.email.Send(ctx, email, subject, body)
@@ -151,7 +151,7 @@ func (s *NotificationService) NotifyShipmentDispatched(ctx context.Context, emai
 		Rastrea tu pedido en tiempo real:
 		%s
 		
-		VentaVasos Team
+		ChaKana Glass
 	`, orderNumber, trackingURL)
 
 	return s.email.Send(ctx, email, subject, body)
