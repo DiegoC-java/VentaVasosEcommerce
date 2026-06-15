@@ -1,18 +1,19 @@
-import { logout } from '@/actions/auth';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { AUTH_TOKEN_COOKIE_NAME } from '@/lib/session-config';
 
 export async function GET() {
-  // Verificar si hay sesión de NextAuth (Google)
-  const session = await getServerSession(authOptions);
-  
-  if (session) {
-    // Si hay sesión de NextAuth, redirigir a NextAuth signout
-    redirect('/api/auth/signout');
-  }
-  
-  // Si no, usar logout tradicional (cookie)
-  await logout();
+  const cookieStore = await cookies();
+
+  // Limpiar cookie JWT del backend
+  cookieStore.delete(AUTH_TOKEN_COOKIE_NAME);
+
+  // Limpiar sesiones de NextAuth (Google OAuth y credentials)
+  cookieStore.delete('next-auth.session-token');
+  cookieStore.delete('__Secure-next-auth.session-token');
+  cookieStore.delete('next-auth.csrf-token');
+  cookieStore.delete('__Host-next-auth.csrf-token');
+  cookieStore.delete('next-auth.callback-url');
+
   redirect('/');
 }
