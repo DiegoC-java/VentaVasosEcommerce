@@ -1,6 +1,6 @@
 module github.com/tu-org/VentaVasosEcommerce/Servicios/notification-service
 
-go 1.23
+go 1.24.0
 
 replace github.com/tu-org/VentaVasosEcommerce/Servicios/shared => ../shared
 
@@ -15,5 +15,6 @@ require (
 require (
 	github.com/cespare/xxhash/v2 v2.2.0 // indirect
 	github.com/dgryski/go-rendezvous v0.0.0-20200823014737-9f7001d12a5f // indirect
-	golang.org/x/sys v0.16.0 // indirect
+	github.com/stretchr/testify v1.11.1 // indirect
+	golang.org/x/sys v0.41.0 // indirect
 )

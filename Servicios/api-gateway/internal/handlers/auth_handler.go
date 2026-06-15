@@ -171,13 +171,12 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Set cookie in the browser (HttpOnly=false for client-side reading)
 	http.SetCookie(w, &http.Cookie{
 		Name:     "auth_token",
 		Value:    token,
 		Path:     "/",
-		HttpOnly: false, // Allow JavaScript to read it
-		Secure:   false, // false for HTTP localhost
+		HttpOnly: true,
+		Secure:   os.Getenv("APP_ENV") == "production",
 		SameSite: http.SameSiteLaxMode,
 	})
 
@@ -277,13 +276,12 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Set cookie in the browser (HttpOnly=false for client-side reading)
 	http.SetCookie(w, &http.Cookie{
 		Name:     "auth_token",
 		Value:    token,
 		Path:     "/",
-		HttpOnly: false, // Allow JavaScript to read it
-		Secure:   false, // false for HTTP localhost
+		HttpOnly: true,
+		Secure:   os.Getenv("APP_ENV") == "production",
 		SameSite: http.SameSiteLaxMode,
 	})
 
@@ -441,8 +439,8 @@ func (h *AuthHandler) GoogleAuth(w http.ResponseWriter, r *http.Request) {
 		Name:     "auth_token",
 		Value:    token,
 		Path:     "/",
-		HttpOnly: false,
-		Secure:   false,
+		HttpOnly: true,
+		Secure:   os.Getenv("APP_ENV") == "production",
 		SameSite: http.SameSiteLaxMode,
 	})
 

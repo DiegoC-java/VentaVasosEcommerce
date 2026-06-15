@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/jackc/pgx/v5"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/order-service/internal/services"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/models"
 	"github.com/tu-org/VentaVasosEcommerce/Servicios/shared/response"
@@ -152,6 +153,13 @@ func (h *OrderHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	vars := mux.Vars(r)
 
+	callerID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || callerID == 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
+	callerRole := r.Header.Get("X-User-Role")
+
 	id, err := strconv.Atoi(vars["id"])
 	if err != nil {
 		response.BadRequest(w, "Invalid order ID")
@@ -160,7 +168,16 @@ func (h *OrderHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
 
 	order, items, err := h.service.GetOrder(ctx, id)
 	if err != nil {
-		response.NotFound(w, "Order not found")
+		if err == pgx.ErrNoRows {
+			response.NotFound(w, "Order not found")
+		} else {
+			response.InternalError(w, "Failed to get order")
+		}
+		return
+	}
+
+	if callerRole != "ADMIN" && order.UserID != callerID {
+		response.Forbidden(w, "Access denied")
 		return
 	}
 
@@ -174,11 +191,23 @@ func (h *OrderHandler) GetOrder(w http.ResponseWriter, r *http.Request) {
 
 func (h *OrderHandler) GetUserOrders(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	vars := mux.Vars(r)
 
+	callerID, err := strconv.Atoi(r.Header.Get("X-User-ID"))
+	if err != nil || callerID == 0 {
+		response.Unauthorized(w, "Invalid or missing user ID")
+		return
+	}
+	callerRole := r.Header.Get("X-User-Role")
+
+	vars := mux.Vars(r)
 	userID, err := strconv.Atoi(vars["user_id"])
 	if err != nil {
 		response.BadRequest(w, "Invalid user ID")
+		return
+	}
+
+	if callerRole != "ADMIN" && userID != callerID {
+		response.Forbidden(w, "Access denied")
 		return
 	}
 

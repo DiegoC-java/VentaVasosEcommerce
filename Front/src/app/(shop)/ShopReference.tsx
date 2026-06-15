@@ -41,10 +41,17 @@ export async function ShopReference({ searchParams }: PageProps) {
     <div className="page">
       {/* Hero Section */}
       <section className="hero">
-        <h1>chakanaglass</h1>
-        <p>
-          Los mejores vasos de calidad para todas tus ocasiones
-        </p>
+        <div className="hero-inner">
+          <div>
+            <h1>chakana<em>glass</em></h1>
+            <p className="hero-tagline">Vasos artesanales · Copiapó, Chile</p>
+          </div>
+          <div className="hero-meta">
+            <strong>{total}</strong>
+            productos
+            <br />en colección
+          </div>
+        </div>
       </section>
 
       {/* Search Results Banner */}

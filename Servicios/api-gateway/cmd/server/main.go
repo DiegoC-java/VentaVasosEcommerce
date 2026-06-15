@@ -129,10 +129,13 @@ func main() {
 	api.HandleFunc("/payments/public-key", serviceProxy.ProxyToOrder).Methods("GET", "OPTIONS")
 	api.HandleFunc("/webhooks/mercadopago", serviceProxy.ProxyToOrder).Methods("POST", "OPTIONS")
 
-	// Admin product management (Catalog)
-	protected.HandleFunc("/products", serviceProxy.ProxyToCatalog).Methods("POST", "OPTIONS")
-	protected.HandleFunc("/products/{id:[0-9]+}", serviceProxy.ProxyToCatalog).Methods("PUT", "DELETE", "OPTIONS")
-	protected.HandleFunc("/products/{id:[0-9]+}/stock", serviceProxy.ProxyToCatalog).Methods("PATCH", "OPTIONS")
+	// Admin product management (Catalog) - ADMIN only, same URL paths as public product routes
+	requireAdmin := middleware.RequireRole("ADMIN")
+	protected.Handle("/products", requireAdmin(http.HandlerFunc(serviceProxy.ProxyToCatalog))).Methods("POST", "OPTIONS")
+	protected.Handle("/products/{id:[0-9]+}", requireAdmin(http.HandlerFunc(serviceProxy.ProxyToCatalog))).Methods("PUT", "DELETE", "OPTIONS")
+	protected.Handle("/products/{id:[0-9]+}/stock", requireAdmin(http.HandlerFunc(serviceProxy.ProxyToCatalog))).Methods("PATCH", "OPTIONS")
+
+	// Customer product actions
 	protected.HandleFunc("/products/{id:[0-9]+}/reviews", serviceProxy.ProxyToCatalog).Methods("POST", "OPTIONS")
 
 	// Image uploads (MinIO via Catalog Service)
