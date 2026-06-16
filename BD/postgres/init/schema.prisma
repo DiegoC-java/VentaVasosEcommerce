@@ -302,6 +302,7 @@ model Coupon {
   usageLimit          Int?          @map("usage_limit")
   usedCount           Int           @default(0) @map("used_count")
   isActive            Boolean       @default(true) @map("is_active")
+  isPublic            Boolean       @default(false) @map("is_public")
   validFrom           DateTime      @map("valid_from") @db.Timestamp(6)
   validUntil          DateTime?     @map("valid_until") @db.Timestamp(6)
   createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamp(6)
