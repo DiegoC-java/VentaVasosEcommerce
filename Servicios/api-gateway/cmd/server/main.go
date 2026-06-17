@@ -152,7 +152,7 @@ func main() {
 
 	// CORS configuration
 	corsHandler := cors.New(cors.Options{
-		AllowedOrigins:   []string{"http://localhost:3000", "https://ventavasos.cl"},
+		AllowedOrigins:   []string{"http://localhost:3000", "http://0.0.0.0:3000", "https://ventavasos.cl"},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Authorization", "Content-Type", "X-User-ID"},
 		AllowCredentials: true,

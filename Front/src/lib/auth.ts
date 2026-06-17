@@ -9,8 +9,13 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 
 // API URL interna para callbacks de servidor (dentro de Docker network)
 const API_URL = process.env.API_URL || 'http://api-gateway:8080/api/v1';
-const isProduction = process.env.NODE_ENV === 'production';
-const nextAuthSessionCookieName = isProduction
+
+// Usar el protocolo de NEXTAUTH_URL para determinar si usar cookies seguras,
+// NO NODE_ENV — en Docker local NODE_ENV=production pero la URL es HTTP.
+const nextAuthUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+const isSecure = nextAuthUrl.startsWith('https://');
+
+const nextAuthSessionCookieName = isSecure
   ? '__Secure-next-auth.session-token'
   : 'next-auth.session-token';
 
@@ -146,10 +151,10 @@ export const authOptions: NextAuthOptions = {
         httpOnly: true,
         sameSite: 'lax',
         path: '/',
-        secure: isProduction,
+        secure: isSecure,
       },
     },
   },
   secret: process.env.NEXTAUTH_SECRET,
-  debug: !isProduction,
+  debug: process.env.NODE_ENV !== 'production',
 };

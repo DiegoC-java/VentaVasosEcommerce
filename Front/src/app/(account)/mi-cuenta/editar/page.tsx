@@ -39,6 +39,11 @@ export default function EditarPerfilPage() {
         region: profile.region || '',
       });
     } catch (err: any) {
+      const msg = (err.message || '').toLowerCase();
+      if (msg.includes('user not found') || msg.includes('sesión inválida') || msg.includes('unauthorized') || msg.includes('not found')) {
+        router.replace('/login');
+        return;
+      }
       setError(err.message || 'Error al cargar el perfil');
     } finally {
       setLoading(false);
