@@ -64,9 +64,8 @@ export class ApiClient {
         clearAuthToken();
         if (typeof window !== 'undefined') {
           const isAdminPath = window.location.pathname.startsWith('/admin');
-          if (!isAdminPath) {
-            window.location.href = '/login';
-          }
+          const redirectParam = isAdminPath ? '?redirect=/admin' : '';
+          window.location.href = `/login${redirectParam}`;
         }
         const error = new Error(`Sesión inválida (${authErrorReason})`);
         (error as any).response = {

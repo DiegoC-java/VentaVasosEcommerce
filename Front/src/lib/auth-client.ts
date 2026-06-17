@@ -16,10 +16,10 @@ export function getAuthToken(): string | null {
   
   const cookies = document.cookie.split(';');
   const authCookie = cookies.find(c => c.trim().startsWith(`${AUTH_TOKEN_COOKIE_NAME}=`));
-  
+
   if (!authCookie) return null;
-  
-  return authCookie.split('=')[1];
+
+  return authCookie.trim().split('=').slice(1).join('=');
 }
 
 function decodeJwtExp(token: string): number | null {

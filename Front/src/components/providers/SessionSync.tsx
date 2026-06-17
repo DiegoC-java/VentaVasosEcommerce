@@ -13,12 +13,15 @@ export function SessionSync() {
   const { data: session, status } = useSession();
 
   useEffect(() => {
+    if (status === 'unauthenticated') {
+      // Limpiar cookie si NextAuth invalida la sesión (ej: después de logout)
+      document.cookie = `auth_token=; Max-Age=0; path=/;`;
+      return;
+    }
+
     if (status === 'authenticated' && session?.user) {
-      // Obtener el token del backend desde la sesión
       const backendToken = (session as any).backendToken || (session.user as any).accessToken;
-      
       if (backendToken) {
-        // Guardar el token en la cookie tradicional para compatibilidad con middleware
         document.cookie = buildAuthCookie(backendToken);
       }
     }

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { formatCLP } from '@/lib/formatters';
 import { guardarCarrito, obtenerCarrito } from '@/lib/cartUtils';
+import { getAuthToken } from '@/lib/auth-client';
 
 interface CartItem {
   id: string;
@@ -87,13 +88,6 @@ export default function CartPage() {
       setStockErrors(prev => prev.filter(e => e.productId !== productId));
       showNotification(`Cantidad ajustada al stock disponible (${availableStock})`, 'info');
     }
-  };
-
-  const getAuthToken = () => {
-    const cookie = document.cookie
-      .split(';')
-      .find((value) => value.trim().startsWith('auth_token='));
-    return cookie ? cookie.split('=')[1] : null;
   };
 
   const subtotal = cartItems.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
